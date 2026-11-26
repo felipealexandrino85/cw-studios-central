@@ -1060,7 +1060,7 @@
 
   let eu = { email: "", papel: null, editor: null };   // quem está logado (papel real, decidido pelo banco)
   let visao = { papel: null, editor: null };           // como a página está sendo vista (gestão pode simular)
-  let D = { demandas: [], editores: [], aovivo: [], edicoes: [], entregas: [], gestores: [], producao: [], ajustes: [], regras: [], posicoes: {}, eventos: {}, jira: [], jiraSync: null, previas: {}, kit: [] };
+  let D = { alertasSis: [], demandas: [], editores: [], aovivo: [], edicoes: [], entregas: [], gestores: [], producao: [], ajustes: [], regras: [], posicoes: {}, eventos: {}, jira: [], jiraSync: null, previas: {}, kit: [] };
   const TRABALHOS = { edicao: "Edição", cortes: "Cortes", capa: "Capa", foto: "Foto", copy: "Copy", roteiro: "Roteiro", outro: "Outros" };
   const CANAIS = { CWIG: "IG Cardápio Web", CHEFSIG: "IG Chefs", CWCAST: "CW Cast", YT: "YouTube", GROWTH: "Growth", CWCREATORS: "CW Creators", CWSTUDIO: "CW Studio" };
   let segmento = "sprint", filtroTrab = new Set(["edicao", "cortes"]), filtroPessoa = "", mostrarConcluidos = false;
@@ -1285,7 +1285,8 @@
         db.from("gestores").select("email").order("email"),
         db.from("demanda_eventos").select("demanda_id,ts,categoria,detalhe").eq("tipo", "refazer").gte("ts", desde), db.rpc("cw_posicoes"),
         db.from("regras").select("*").order("id"), db.from("producao").select("email").order("email"),
-        precisa("kit", 300000, ["kit", "padrao"]) ? db.from("kit_itens").select("*").order("enviado_em", { ascending: false }).limit(500) : Promise.resolve({ data: D.kit }));
+        precisa("kit", 300000, ["kit", "padrao"]) ? db.from("kit_itens").select("*").order("enviado_em", { ascending: false }).limit(500) : Promise.resolve({ data: D.kit }),
+        db.from("alertas").select("chave,nivel,titulo,texto,aberto").is("resolvido", null).order("aberto", { ascending: false }));
     } else if (p === "producao") {
       pedidos.push(db.rpc("cw_ao_vivo"));
     } else if (p === "editor") {
@@ -1299,6 +1300,7 @@
     if (p === "gestor") {
       D.aovivo = r[2].data || []; D.edicoes = r[3].data || []; D.gestores = (r[4].data || []).map((g) => g.email);
       D.ajustes = r[5].data || []; D.posicoes = Object.fromEntries((r[6].data || []).map((x) => [x.id, x.posicao])); D.regras = r[7].data || []; D.producao = (r[8].data || []).map((x) => x.email); D.kit = r[9].data || [];
+      D.alertasSis = r[10].data || [];
     } else if (p === "producao") {
       D.aovivo = r[2].data || [];
     } else if (p === "editor") {
@@ -1495,6 +1497,8 @@
   function alertas() {
     if (eu.papel !== "gestor") return [];
     const out = [], hoje = hojeISO(), amanha = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+    for (const a of D.alertasSis || [])   // os que o banco confere a cada 10 min (limite de API, servidor, disco, robô, erro repetido)
+      out.push({ tom: a.nivel === "critico" ? "critico" : "aviso", rotulo: "Sistema", texto: `${a.titulo}: ${a.texto || ""} (${ha(a.aberto)})` });
     for (const d of D.demandas.filter((d) => !["entregue", "cancelada"].includes(d.status))) {
       const ref = `${codigo(d)} ${d.titulo}`;
       if (d.prazo && d.prazo < hoje) out.push({ tom: "critico", rotulo: "Prazo vencido", texto: `${ref}: venceu em ${dataBR(d.prazo)} (${STATUS[d.status].toLowerCase()})`, demanda: d.id });
@@ -1525,7 +1529,7 @@
     const semRegistro = D.jira.filter((c) => ["edicao", "cortes"].includes(c.trabalho) && c.status_categoria === "indeterminate"
       && !D.edicoes.some((x) => x.jira === c.chave) && !linhasAoVivo().some((l) => l.t.jira === c.chave));
     if (semRegistro.length) out.push({ tom: "neutro", rotulo: "Jira", texto: `${semRegistro.length} card(s) de edição em andamento no Jira sem edição registrada na central: ${semRegistro.slice(0, 4).map((c) => c.chave).join(", ")}${semRegistro.length > 4 ? "…" : ""}` });
-    if (D.jiraSync && D.jiraSync.ok === false) out.push({ tom: "aviso", rotulo: "Jira", texto: "A sincronização com o Jira falhou: " + (D.jiraSync.erro || "erro desconhecido") });
+    if (D.jiraSync && D.jiraSync.ok === false && !(D.alertasSis || []).some((a) => a.chave === "jira")) out.push({ tom: "aviso", rotulo: "Jira", texto: "A sincronização com o Jira falhou: " + (D.jiraSync.erro || "erro desconhecido") });
     for (const e of D.editores.filter((e) => e.ativo && !D.aovivo.some((s) => s.slug === e.slug)))
       out.push({ tom: "neutro", rotulo: "Conexão", texto: `${e.nome} ainda não conectou o Claude à central` });
     const ordem = { critico: 0, aviso: 1, neutro: 2 };
@@ -4975,7 +4979,9 @@
             : c.prioridade > 0 && ["na_fila", "produzindo"].includes(c.estado) ? h("span", { class: "chip tom-aviso", style: "justify-self:start" }, "⚡ ajuste com prioridade") : null,
           c.ajuste_conferido ? h("span", { class: "chip " + (c.ajuste_conferido === "sim" ? "tom-ok" : "tom-critico"), style: "justify-self:start", title: c.ajuste_nota || "" },
             (c.ajuste_conferido === "sim" ? "✅ ajuste conferido" : "❌ ajuste não atendido") + (c.ajuste_nota ? ": " + c.ajuste_nota.slice(0, 90) : "")) : null,
-          c.ajuste_mudancas && !["na_fila", "produzindo"].includes(c.estado) ? h("div", { class: "nota" }, "Mudou: " + c.ajuste_mudancas) : null),
+          c.ajuste_mudancas && !["na_fila", "produzindo"].includes(c.estado) ? h("div", { class: "nota" }, "Mudou: " + c.ajuste_mudancas) : null,
+          avisoConferencia(c) ? h("span", { class: "chip " + (/DEFEITO NA CONFERÊNCIA/.test(c.etapa) ? "tom-critico" : "tom-aviso"), style: "justify-self:start;white-space:normal", title: avisoConferencia(c) },
+            "⚠ " + avisoConferencia(c).slice(0, 110) + (avisoConferencia(c).length > 110 ? "…" : "")) : null),
         td(h("span", { class: "chip " + tom }, rot)), td(["produzindo", "na_fila", "pausado"].includes(c.estado) ? c.etapa || (c.estado === "na_fila" ? "esperando um operário livre" : "") : c.erro || (dur ? `em ${duracao(dur)}` : "")),
         h("td", {}, c.publicacao_id ? h("a", { href: "#publicacao", onclick: (ev) => { ev.preventDefault(); trocarAba("publicacao"); } }, "P-" + String(c.publicacao_id).padStart(4, "0")) : null,
           c.estado === "previa" ? h("button", { class: "botao amarelo peq", onclick: () => verPrevia(c) }, "▶ Ver prévia") : null,
@@ -5170,6 +5176,8 @@
   const textoEdicoes = (ops) => "Edição direta: " + ops.map((o) => ({ headline: `headline "${o.texto}"`, foto_gancho: "trocar a foto do gancho", momento_remover: `tirar momento em ${mmss(o.t)}`,
     pb_remover: `tirar P&B em ${mmss(o.t)}`, momento_trocar: `trocar momento em ${mmss(o.t)}`, momento_adicionar: `pôr momento em ${mmss(o.t)}`,
     trilha_volume: o.delta < 0 ? "trilha mais baixa" : "trilha mais alta", trilha_trocar: "trocar a trilha", palavra: `legenda "${o.de}" → "${o.para}"`, pedido: o.texto }[o.tipo] || o.tipo)).join("; ");
+  // a esteira grava o que a conferência viu na etapa da prévia ("esperando aprovação · ⚠ conferência: ...")
+  function avisoConferencia(c) { return c.estado === "previa" && (c.etapa || "").includes("⚠ conferência: ") ? c.etapa.split("⚠ conferência: ")[1] : null; }
   async function verPrevia(c) {
     const { data } = await db.storage.from("previas").createSignedUrl(c.previa, 3600);
     const nota = campoAjuste();
@@ -5181,6 +5189,7 @@
       data && data.signedUrl ? h("video", { src: data.signedUrl, controls: true, playsinline: true, preload: "metadata", style: "width:100%;max-width:340px;max-height:60vh;border-radius:12px;background:#000;justify-self:center" })
         : h("div", { class: "aviso" }, "Não consegui abrir a prévia."),
       c.ajuste_mudancas ? h("div", { class: "aviso" }, h("b", {}, "O que mudou nesta versão: "), c.ajuste_mudancas) : null,
+      avisoConferencia(c) ? h("div", { class: "aviso" + (/DEFEITO NA CONFERÊNCIA/.test(c.etapa) ? " erro" : "") }, h("b", {}, "A conferência automática viu: "), avisoConferencia(c)) : null,
       ficha ? ficha.el : null,
       h("label", {}, linhaEst() === "reels" ? "Outros pedidos (o FabI.Ano refaz este reel e confere se ficou como você pediu)" : `Outros pedidos, o que a ficha não cobre (o ${nomeLinha()} muda só o que você pedir e confere se ficou certo)`), nota.el, prints.el, msg,
       h("div", { class: "acoes" }, h("button", { class: "botao leve", onclick: umaVez(async () => {
@@ -5969,6 +5978,9 @@
       db.from("servidor_metricas").select("ts,dados").order("ts", { ascending: false }).limit(1).maybeSingle(),
       db.from("ferramentas").select("*").order("nome"),
       gestor ? db.functions.invoke("ferramentas", { body: { acao: "situacao" } }) : Promise.resolve({ data: null })]);
+    const [als, slack] = gestor ? await Promise.all([db.from("alertas").select("chave,nivel,titulo,texto,aberto").is("resolvido", null).order("aberto", { ascending: false }),
+      db.rpc("cw_alertas_slack")]) : [{ data: [] }, { data: null }];
+    D.alertasSis = gestor ? als.data || [] : D.alertasSis;
     if (verRedes) { const c = await db.rpc("cw_contas_lista"); PUB.contas = c.data || []; }
     if (tenho("contas") && !PUB.cofre) {
       try { const { data } = await db.functions.invoke("contas", { body: { acao: "checar" } }); PUB.cofre = data || { ok: false, erro: "sem resposta" }; } catch { PUB.cofre = null; }
@@ -5993,7 +6005,19 @@
         s.tiktok && !s.tiktok_publico && h("span", { class: "chip tom-aviso" }, "TikTok: posts privados até a aprovação do app")) : null;
       return h("div", { class: "card", style: "display:grid;gap:8px;min-width:0;align-content:start" }, h("b", {}, nome), caixa.hidden ? h("span", { class: "nota" }, "Sem conta cadastrada para este canal.") : caixa, extra);
     });
+    const campoSlack = h("input", { type: "url", placeholder: "https://hooks.slack.com/services/…", style: "width:100%" });
+    const msgSlack = h("span", { class: "nota" });
+    const salvarSlack = (url) => umaVez(async () => {
+      const r = await db.rpc("cw_alertas_slack", { p_url: url === undefined ? campoSlack.value.trim() : url });
+      if (r.error) { msgSlack.textContent = r.error.message; return; }
+      desenharConexoes();
+    });
+    const ligadoSlack = slack.data && slack.data.ligado;
     encher($("#cx-corpo"),
+      gestor && h("h3", { class: "grupo" }, `Alertas abertos (${D.alertasSis.length})`),
+      gestor && (D.alertasSis.length ? h("div", { style: "display:grid;gap:6px" }, D.alertasSis.slice().sort((a, b) => (a.nivel === "critico" ? 0 : 1) - (b.nivel === "critico" ? 0 : 1)).map((a) =>
+        h("div", { class: "aviso" + (a.nivel === "critico" ? " erro" : "") }, h("b", {}, a.titulo + ": "), a.texto || "", h("span", { class: "nota" }, " · " + ha(a.aberto)))))
+        : h("p", { class: "nota" }, "Nada parado. O banco confere a cada 10 min limites das APIs, crédito, Claude da esteira, servidor, disco, Drive, Jira, robô de postagem e erro repetido em cortes.")),
       verClaude && h("h3", { class: "grupo" }, "Claude no servidor"),
       verClaude && grade(["esteira", "robos"].map((a) => {
         const c = contaDe[a], ok = c && c.estado === "ok", lim = a === "esteira" ? SRV.limite : null;
@@ -6022,6 +6046,11 @@
           j.erro && h("span", { class: "chip tom-critico", title: j.erro }, "erro na última leitura")),
         cartao("Robô de postagem", roboAtrasado(s) ? "tom-aviso" : s.visto ? "tom-ok" : "tom-neutro", roboAtrasado(s) ? "atrasado" : s.visto ? "rodando" : "ainda não rodou",
           h("span", { class: "nota" }, (s.visto ? "passou " + ha(s.visto) : "sem passagem registrada") + " · roda a cada 30 min, das 7h às 22h")),
+        gestor && cartao("Alertas no Slack", ligadoSlack ? "tom-ok" : "tom-neutro", ligadoSlack ? "ligado" : "desligado",
+          h("span", { class: "nota" }, ligadoSlack ? "Cada alerta novo (e quando ele se resolve) chega no canal do Slack." : "Crie um Incoming Webhook no Slack (app \"Incoming Webhooks\", escolha o canal) e cole o endereço aqui. Ele fica só no banco; a página não mostra de volta."),
+          ligadoSlack ? h("div", {}, h("button", { class: "botao leve peq", onclick: salvarSlack("") }, "Desligar"))
+            : h("div", { style: "display:grid;gap:6px" }, campoSlack, h("div", {}, h("button", { class: "botao amarelo peq", onclick: salvarSlack() }, "Ligar e mandar um teste"))),
+          msgSlack),
         tenho("contas") && cartao("Cofre do robô (GitHub)", PUB.cofre && PUB.cofre.ok ? "tom-ok" : "tom-aviso", PUB.cofre && PUB.cofre.ok ? "ligado" : "sem acesso",
           h("span", { class: "nota" }, PUB.cofre && PUB.cofre.ok ? "A Central consegue guardar os tokens das redes para o robô." : "Sem isso, trocar o token de uma rede não chega ao robô." + (PUB.cofre && PUB.cofre.erro ? " (" + PUB.cofre.erro + ")" : "")))]));
   }
