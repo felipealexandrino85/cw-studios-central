@@ -616,7 +616,7 @@
     <header class="cabeca"><p class="kicker">Operação</p><h1>Demandas</h1><p class="sub" id="dem-sub"></p></header>
     <div class="segmentos" role="tablist" id="segmentos">
       <button role="tab" data-seg="sprint" aria-selected="true">Sprint (Jira) <em id="seg-n-sprint"></em></button>
-      <button role="tab" data-seg="externas" aria-selected="false">Externas <em id="seg-n-externas"></em></button>
+      <button role="tab" data-seg="externas" aria-selected="false" hidden>Externas <em id="seg-n-externas"></em></button>
     </div>
     <div id="seg-sprint" style="display:grid;gap:14px">
       <div class="sprint-barra" id="sprint-barra"></div>
@@ -875,7 +875,7 @@
 
   <!-- editor -->
   <section id="aba-meudia" hidden>
-    <div class="hero"><header class="cabeca"><p class="kicker js-ola">Bem-vindo de volta</p><h1 id="md-titulo">O que vamos editar hoje?</h1><p class="sub">Para pegar uma demanda, peça ao seu Claude: <b>pega a D-0012</b>.</p></header><div class="numeros" id="md-numeros"></div></div>
+    <div class="hero"><header class="cabeca"><p class="kicker js-ola">Bem-vindo de volta</p><h1 id="md-titulo">O que vamos editar hoje?</h1><p class="sub">As demandas chegam pela sprint do Jira.</p></header><div class="numeros" id="md-numeros"></div></div>
     <div id="md-conteudo" style="display:grid;gap:14px"></div>
   </section>
 
@@ -961,16 +961,16 @@
     ["motion", "Legenda e motion"], ["render", "Render"], ["acabamento", "Acabamento (Premiere)"], ["revisao", "Revisão"], ["entrega", "Entrega"]];
   // menu lateral: seções com [id, nome]; "extras" abrem por botão (Pedir edição, no topo)
   const MENU = {
-    gestor: [["Operação", [["inicio", "Início"], ["sala", "Sala"], ["aovivo", "Ao vivo"], ["demandas", "Demandas"]]], ["Programas", [["cast", "CW Cast"], ["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["reels", "FabI.Ano · reels"], ["publicacao", "Publicação"]]],
-             ["Gestão", [["relatorio", "Relatório"], ["agentes", "Oficina"], ["conhecimento", "Conhecimento"], ["biblioteca", "Biblioteca"], ["ferramentas", "Ferramentas"], ["servidor", "Servidor"], ["gestao", "Pessoas"], ["permissoes", "Permissões"]]]],
-    producao: [["Programas", [["cast", "CW Cast"], ["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["reels", "FabI.Ano · reels"], ["publicacao", "Publicação"]]], ["Operação", [["sala", "Sala"], ["aovivo", "Ao vivo"], ["demandas", "Demandas"], ["agentes", "Oficina"]]]],
-    editor: [["Meu trabalho", [["meudia", "Meu dia"], ["escritorio", "Meu computador"], ["agentes", "Oficina"], ["biblioteca", "Biblioteca"], ["ferramentas", "Ferramentas"], ["entregas", "Minhas entregas"]]], ["Time", [["sala", "Sala"], ["aovivo", "Ao vivo"], ["demandas", "Fila"], ["cast", "CW Cast"], ["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["reels", "FabI.Ano · reels"], ["publicacao", "Publicação"]]]],
-    solicitante: [["Pedidos", [["pedidos", "Meus pedidos"], ["pedir", "Pedir edição"]]], ["Time", [["sala", "Sala"]]]],
+    gestor: [["Operação", [["inicio", "Início"], ["sala", "Sala"], ["aovivo", "Ao vivo"], ["demandas", "Demandas"]]], ["Programas", [["cast", "CW Cast"], ["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["publicacao", "Publicação"]]],
+             ["Gestão", [["relatorio", "Relatório"], ["agentes", "Oficina"], ["conhecimento", "Conhecimento"], ["ferramentas", "Ferramentas"], ["servidor", "Servidor"], ["gestao", "Pessoas"], ["permissoes", "Permissões"]]]],
+    producao: [["Programas", [["cast", "CW Cast"], ["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["publicacao", "Publicação"]]], ["Operação", [["sala", "Sala"], ["aovivo", "Ao vivo"], ["demandas", "Demandas"], ["agentes", "Oficina"]]]],
+    editor: [["Meu trabalho", [["meudia", "Meu dia"], ["agentes", "Oficina"], ["ferramentas", "Ferramentas"], ["entregas", "Minhas entregas"]]], ["Time", [["sala", "Sala"], ["aovivo", "Ao vivo"], ["demandas", "Fila"], ["cast", "CW Cast"], ["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["publicacao", "Publicação"]]]],
+    solicitante: [["Time", [["sala", "Sala"]]]],   // Pedir edição e Meus pedidos saíram do menu em 26/11/2026 (sem uso)
   };
-  const EXTRAS = { gestor: ["pedir", "escritorio", "padrao", "kit"], producao: ["pedir"], editor: [], solicitante: [] };   // abas sem item no menu
+  const EXTRAS = { gestor: ["padrao"], producao: [], editor: [], solicitante: [] };   // abas sem item no menu (Meu computador, Kit e Pedir edição saíram em 26/11/2026)
   // permissões extras (aba Permissões): o que a gestão liberou para esta pessoa além do papel dela
   const tenho = (x) => eu.papel === "gestor" || (eu.extras || []).includes(x);
-  const ABAS_ESTEIRA = [["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["reels", "FabI.Ano · reels"]];
+  const ABAS_ESTEIRA = [["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"]];
   const ABAS_EXTRA = { operacao: ABAS_ESTEIRA, estilos: ABAS_ESTEIRA, publicacao: [["publicacao", "Publicação"]], contas: [["publicacao", "Publicação"]],
                        servidor: [["servidor", "Servidor"]], conta_claude: [["servidor", "Servidor"]] };
   function menuDe(papel) {
@@ -982,8 +982,8 @@
   }
   const abasDe = (papel) => menuDe(papel).flatMap(([, itens]) => itens.map(([id]) => id)).concat(EXTRAS[papel] || []);
   // menu enxuto (04/11/2026): abas parecidas viram um item só; dentro da aba aparecem as divisões no topo
-  const GRUPOS_MENU = [["g-inicio", "Início", ["inicio", "aovivo"]], ["g-esteira", "Esteira", ["esteira", "canal2", "dark", "nanquim", "glautin", "reels"]],
-                       ["g-ias", "IAs", ["agentes", "conhecimento", "biblioteca", "ferramentas"]], ["g-pessoas", "Pessoas", ["gestao", "permissoes"]]];
+  const GRUPOS_MENU = [["g-inicio", "Início", ["inicio", "aovivo"]], ["g-esteira", "Esteira", ["esteira", "canal2", "dark", "nanquim", "glautin"]],
+                       ["g-ias", "IAs", ["agentes", "conhecimento", "ferramentas"]], ["g-pessoas", "Pessoas", ["gestao", "permissoes"]]];
   const ICONE_GRUPO = { "g-inicio": "inicio", "g-esteira": "esteira", "g-ias": "agentes", "g-pessoas": "gestao" };
   const GRUPO_LEMBRA = {};   // última divisão aberta de cada grupo
   const nomeNoMenu = (papel, id) => { for (const [, itens] of menuDe(papel)) for (const [k, nome] of itens) if (k === id) return nome; return id; };
@@ -2977,7 +2977,7 @@
           h("p", { style: "margin:0" }, "Eu sou a Dinha, recepcionista do CW Studios. Olha como está o escritório:"),
           h("ul", { style: "margin:0;padding-left:18px;display:grid;gap:2px" }, linhas.map((t) => h("li", {}, t))))),
       h("div", { class: "acoes" },
-        meuSlug() ? h("button", { class: "botao amarelo", onclick: () => { $("#detalhe").close(); abrirChatSala(); } }, "Falar com meu Claude") : null,
+
         meuSlug() ? h("button", { class: "botao leve", onclick: abrirPersonalizar }, "🎨 Meu bonequinho") : null,
         h("button", { class: "botao leve", onclick: () => ir("aovivo") }, "Ver o Ao vivo"),
         aguardando && ["gestor", "producao"].includes(eu.papel) ? h("button", { class: "botao leve", onclick: () => ir("publicacao") }, "Ir para a Publicação") : null,
@@ -3106,6 +3106,7 @@
       oi: "Opa! Chico Moelas aqui. Eu checo cada corte que chega, escrevo a legenda e, depois de aprovado, posto nas redes.",
       atalhos: ["O que está na fila?", "Deu erro em alguma postagem?", "O que foi postado essa semana?"] },
   };
+  const CHAT_AGENTES = false;   // perguntas aos agentes pela página: sem uso desde 22/10, desligado em 26/11/2026 (relatórios continuam)
   async function recarregarAgentes() {
     const [r, q] = await Promise.all([db.from("agente_relatorios").select("*").order("dia", { ascending: false }).limit(90),
       db.from("agente_perguntas").select("*").order("id", { ascending: false }).limit(90)]);
@@ -3179,11 +3180,11 @@
         cfg.campo ? h("button", { class: "botao leve peq", style: "background:rgba(255,255,255,.18);color:#fff;border:0", onclick: () => abrirRelatorioAgente(ag) }, "📋 " + cfg.rotuloRel) : null,
         h("button", { class: "fechar", "aria-label": "Fechar", onclick: () => $("#chat-ag").close() }, "✕")),
       msgs,
-      h("div", { class: "esc-escrever" },
+      CHAT_AGENTES ? h("div", { class: "esc-escrever" },
         h("div", { class: "ze-atalhos" }, cfg.atalhos.map((t) => h("button", { type: "button", onclick: () => enviarAgente(t) }, t)),
-          ag === "dinha" && meuSlug() ? [h("button", { type: "button", onclick: () => { $("#chat-ag").close(); abrirChatSala(); } }, "💬 Falar com meu Claude"),
-            h("button", { type: "button", onclick: abrirPersonalizar }, "🎨 Meu bonequinho")] : null),
-        area, h("div", { class: "acoes" }, h("button", { class: "botao amarelo", onclick: () => enviarAgente(area.value) }, "Enviar"))));
+          ag === "dinha" && meuSlug() ? h("button", { type: "button", onclick: abrirPersonalizar }, "🎨 Meu bonequinho") : null),
+        area, h("div", { class: "acoes" }, h("button", { class: "botao amarelo", onclick: () => enviarAgente(area.value) }, "Enviar")))
+        : ag === "dinha" && meuSlug() ? h("div", { class: "esc-escrever" }, h("div", { class: "ze-atalhos" }, h("button", { type: "button", onclick: abrirPersonalizar }, "🎨 Meu bonequinho"))) : null);
     manterRolagem(antesMsgs, msgs, "ag" + ag, rolar);
   }
   // ---- chat com o Zé: pergunta e resposta em sequência; ele consulta o canal ao vivo quando precisa
@@ -3235,7 +3236,7 @@
         h("button", { class: "botao leve peq", style: "background:rgba(255,255,255,.18);color:#fff;border:0", onclick: () => abrirSeo() }, "📊 Relatório"),
         h("button", { class: "fechar", "aria-label": "Fechar", onclick: () => $("#chat-ze").close() }, "✕")),
       msgs,
-      h("div", { class: "esc-escrever" },
+      CHAT_AGENTES && h("div", { class: "esc-escrever" },
         h("div", { class: "ze-atalhos" }, ATALHOS_ZE.map((t) => h("button", { type: "button", onclick: () => enviarZe(t) }, t))),
         area, h("div", { class: "acoes" }, h("button", { class: "botao amarelo", onclick: () => enviarZe(area.value) }, "Enviar"),
           h("span", { class: "nota" }, "Ele só lê o canal. Mudar título, descrição ou tags continua precisando de aprovação no 📊 Relatório."))));
@@ -3330,7 +3331,7 @@
           h("span", { class: "chip " + (sg.estado === "erro" ? "tom-critico" : sg.estado === "aplicado" ? "tom-ok" : "tom-aviso") }, sg.estado === "aplicado" ? "Aplicado" : sg.estado === "erro" ? "Erro" : "Na fila"),
           ` ${CAMPO[sg.campo]} · ${sg.video_titulo || ""}`, sg.erro ? " — " + sg.erro : "",
           sg.antes && sg.depois ? ` · busca: ${fN(sg.antes.busca)} → ${fN(sg.depois.busca)} views/semana` : sg.estado === "aplicado" ? " · resultado em 7 dias" : "")))) : null,
-      h("div", { class: "acoes" }, h("button", { class: "botao amarelo peq", onclick: () => { $("#detalhe").close(); abrirChatZe(); } }, "💬 Conversar com o Zé")),
+      h("div", { class: "acoes" }, h("button", { class: "botao amarelo peq", onclick: () => { $("#detalhe").close(); abrirChatZe(); } }, "📊 Relatórios do Zé")),
       false && h("div", { style: "display:grid;gap:6px" }, pergunta, h("div", { class: "acoes" }, h("button", { class: "botao amarelo peq", onclick: perguntar }, "Perguntar"),
         h("span", { class: "nota" }, SALA.seoNaHora === false ? "O disparo na hora ainda não está ligado: respondo na próxima passada do robô (até ~30 min)." : "Respondo em cerca de 1 minuto, com os dados da última análise. Pode deixar esta janela aberta."))),
       false && perguntas.length ? h("div", { style: "display:grid;gap:8px" }, perguntas.slice(0, 6).map((q) => h("div", { class: "subir-item" },
@@ -3369,7 +3370,7 @@
       h("div", { class: "acoes" },
         pode ? h("button", { class: "botao amarelo", onclick: () => { $("#detalhe").close(); trocarAba("publicacao"); } }, conta("aguardando") ? `Aprovar ${conta("aguardando")} corte(s)` : "Ir para a Publicação") : null,
         pode ? h("button", { class: "botao leve", onclick: async () => { $("#detalhe").close(); trocarAba("publicacao"); setTimeout(abrirSubirCortes, 400); } }, "⬆ Subir cortes") : null,
-        h("button", { class: "botao leve", onclick: () => { $("#detalhe").close(); abrirChatAgente("chico"); } }, "💬 Conversar com o Chico"),
+        h("button", { class: "botao leve", onclick: () => { $("#detalhe").close(); abrirChatAgente("chico"); } }, "📋 Relatório do Chico"),
         h("button", { class: "botao leve", onclick: () => $("#detalhe").close() }, "Fechar")));
     $("#detalhe").showModal();
   }
@@ -3386,7 +3387,6 @@
     if (alvo.fabia) return trocarAba("reels");
     if (alvo.zeca) return trocarAba("canal2");
     if (alvo.aba) return trocarAba(alvo.aba);   // Breu e Nanquim
-    if (alvo.ed.slug === meuSlug()) return abrirChatSala();   // o editor clica no próprio bonequinho (ou mesa) e conversa com o Claude dele
     const st = estadoSala(alvo.ed);
     const blocos = linhasAoVivo().filter((l) => l.ed.slug === alvo.ed.slug);
     encher($("#detalhe-corpo"), h("h2", {}, alvo.ed.nome),
@@ -3395,7 +3395,7 @@
         + (st.conv ? ` · Claude da estação ${st.conv.estado === "esperando_ok" ? "esperando OK" : "trabalhando"}` : "")),
       blocos.length ? blocos.map(blocoEdicao) : h("div", { class: "vazio" }, "Nenhum vídeo aberto agora."),
       h("div", { class: "acoes" },
-        eu.papel === "gestor" && h("button", { class: "botao amarelo", onclick: () => { $("#detalhe").close(); abrirComputador(alvo.ed.slug); } }, "Ver a tela do computador dele"),
+
         h("button", { class: "botao leve", onclick: () => $("#detalhe").close() }, "Fechar")));
     $("#detalhe").showModal();
   }
@@ -5351,7 +5351,6 @@
       onclick: () => { if (["padrao", "kit"].includes(v)) trocarAba(v); else { AGT.vista = v; trocarAba("agentes"); } } }, t)));
   }
   const ROBOS_FIXOS = [
-    { id: "fabiano-ia", nome: "FabI.Ano", missao: "Edita os reels da Cardápio Web no estilo do Fabiano", cores: () => FABIA, abrir: () => trocarAba("reels"), estilos: () => { EST.vista = "estilos"; trocarAba("reels"); }, papeis: ["gestor", "producao", "editor"] },
     { id: "zeca", nome: "Zeca", missao: "Segundo canal do CW Cast: outros momentos dos episódios, edição básica com frases animadas", cores: () => ZECA, abrir: () => trocarAba("canal2"), estilos: () => { EST.vista = "estilos"; trocarAba("canal2"); }, papeis: ["gestor", "producao", "editor"] },
     { id: "breu", nome: "Breu", missao: "Canal dark de cortes (@corte_sdelivery): outros momentos dos episódios, estilo Noir Motion", cores: () => BREU, abrir: () => trocarAba("dark"), estilos: () => { EST.vista = "estilos"; trocarAba("dark"); }, papeis: ["gestor", "producao", "editor"] },
     { id: "nanquim", nome: "Nanquim", missao: "Cortes reflexivos em P&B: quedas, viradas e conselhos dos episódios, com trilha emocional (canal próprio em breve)", cores: () => NANQUIM, abrir: () => trocarAba("nanquim"), estilos: () => { EST.vista = "estilos"; trocarAba("nanquim"); }, papeis: ["gestor", "producao", "editor"] },
@@ -5851,7 +5850,7 @@
         h("label", { style: "display:flex;gap:8px;align-items:center" }, "Ativa quando o mesmo erro aparece", limiar),
         h("span", { class: "nota", style: "flex:1 1 260px" }, C.auto ? "Lição que se repete ativa sozinha e passa a valer para o Claude do kit. Você pode pausar qualquer uma." : "Desligado: toda lição espera você ativar."),
         h("button", { class: "botao leve peq", onclick: async () => { const ok = await dispararRobo("lia"); alert(ok ? "A Lia começou a ler as correções. Em alguns minutos aparece aqui." : "Não consegui chamar a Lia agora."); } }, "Ler as correções agora"),
-        h("button", { class: "botao amarelo peq", onclick: () => abrirChatAgente("lia") }, "💬 Conversar com a Lia")),
+        h("button", { class: "botao amarelo peq", onclick: () => abrirChatAgente("lia") }, "📋 Relatórios da Lia")),
       lidas.length > 1 ? h("div", { class: "card", style: "display:grid;gap:6px" }, h("b", {}, "Correções por dia (o time corrigindo menos = o Claude aprendendo)"),
         h("div", { style: "display:flex;gap:4px;align-items:flex-end;height:80px" }, lidas.map((r) => h("div", { title: `${r.dia}: ${r.dados.lidas || 0}`,
           style: `flex:1;min-width:6px;background:var(--brand);border-radius:4px 4px 0 0;height:${Math.max(3, (r.dados.lidas || 0) / maxL * 100)}%` })))) : null,
