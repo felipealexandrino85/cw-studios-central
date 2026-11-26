@@ -773,6 +773,12 @@
     <div id="con-corpo" style="display:grid;gap:16px"></div>
   </section>
 
+  <section id="aba-conexoes" hidden>
+    <header class="cabeca"><p class="kicker">Gestão</p><h1>Conexões</h1>
+      <p class="sub">Tudo o que o sistema usa de fora, num lugar só: a conta Claude do servidor, as redes de cada canal, as APIs e os serviços. Verde está ligado; amarelo ou vermelho pede ação.</p></header>
+    <div id="cx-corpo" style="display:grid;gap:16px"></div>
+  </section>
+
   <section id="aba-servidor" hidden>
     <header class="cabeca"><p class="kicker">Gestão</p><h1>Servidor</h1>
       <p class="sub">O computador na nuvem onde os editores rodam o Claude sem usar a máquina deles. Google Cloud (cw-cast-dashboard), 8 núcleos e 32 GB. Liga sozinho às 7h30 e desliga às 20h30, de segunda a sexta.</p></header>
@@ -962,7 +968,7 @@
   // menu lateral: seções com [id, nome]; "extras" abrem por botão (Pedir edição, no topo)
   const MENU = {
     gestor: [["Operação", [["inicio", "Início"], ["sala", "Sala"], ["aovivo", "Ao vivo"], ["demandas", "Demandas"]]], ["Programas", [["cast", "CW Cast"], ["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["publicacao", "Publicação"]]],
-             ["Gestão", [["relatorio", "Relatório"], ["agentes", "Oficina"], ["conhecimento", "Conhecimento"], ["ferramentas", "Ferramentas"], ["servidor", "Servidor"], ["gestao", "Pessoas"], ["permissoes", "Permissões"]]]],
+             ["Gestão", [["relatorio", "Relatório"], ["agentes", "Oficina"], ["conhecimento", "Conhecimento"], ["ferramentas", "Ferramentas"], ["servidor", "Servidor"], ["conexoes", "Conexões"], ["gestao", "Pessoas"], ["permissoes", "Permissões"]]]],
     producao: [["Programas", [["cast", "CW Cast"], ["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["publicacao", "Publicação"]]], ["Operação", [["sala", "Sala"], ["aovivo", "Ao vivo"], ["demandas", "Demandas"], ["agentes", "Oficina"]]]],
     editor: [["Meu trabalho", [["meudia", "Meu dia"], ["agentes", "Oficina"], ["ferramentas", "Ferramentas"], ["entregas", "Minhas entregas"]]], ["Time", [["sala", "Sala"], ["aovivo", "Ao vivo"], ["demandas", "Fila"], ["cast", "CW Cast"], ["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["publicacao", "Publicação"]]]],
     solicitante: [["Time", [["sala", "Sala"]]]],   // Pedir edição e Meus pedidos saíram do menu em 26/11/2026 (sem uso)
@@ -971,8 +977,8 @@
   // permissões extras (aba Permissões): o que a gestão liberou para esta pessoa além do papel dela
   const tenho = (x) => eu.papel === "gestor" || (eu.extras || []).includes(x);
   const ABAS_ESTEIRA = [["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"]];
-  const ABAS_EXTRA = { operacao: ABAS_ESTEIRA, estilos: ABAS_ESTEIRA, publicacao: [["publicacao", "Publicação"]], contas: [["publicacao", "Publicação"]],
-                       servidor: [["servidor", "Servidor"]], conta_claude: [["servidor", "Servidor"]] };
+  const ABAS_EXTRA = { operacao: ABAS_ESTEIRA, estilos: ABAS_ESTEIRA, publicacao: [["publicacao", "Publicação"]], contas: [["publicacao", "Publicação"], ["conexoes", "Conexões"]],
+                       servidor: [["servidor", "Servidor"]], conta_claude: [["servidor", "Servidor"], ["conexoes", "Conexões"]] };
   function menuDe(papel) {
     const base = MENU[papel] || [];
     if (papel !== eu.papel || papel === "gestor" || !(eu.extras || []).length) return base;   // prévia de outro papel: sem as extras
@@ -1031,6 +1037,7 @@
     cast: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8",
     kit: "M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",
     servidor: "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01",
+    conexoes: "M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4",
     esteira: "M3 17h18M5 17V9l4 3V9l4 3V9l4 3v5M7 21h.01M12 21h.01M17 21h.01",
     reels: "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM10 9l5 3-5 3z",
     canal2: "M4 7h16v10H4zM8 21h8M12 17v4M9 10l5 2-5 2z",
@@ -1142,7 +1149,7 @@
       PUB.ytMsg = { prog: PUB.prog, texto: volta.get("yt") === "ok" ? `Pronto: canal ${volta.get("canal")} ligado. O robô confere e passa a postar nele na próxima passada.` : "Não ligou: " + (volta.get("msg") || "erro") };
       if (volta.get("yt") !== "ok") { const p = volta.get("msg") || ""; const m = /o (Zeca|Breu|Nanquim)/.exec(p); if (m) PUB.prog = { Zeca: "canal2", Breu: "dark", Nanquim: "nanquim" }[m[1]]; PUB.ytMsg.prog = PUB.prog; }
       PUB.abrirCfg = true;   // volta do Google: mostra o cartão do canal aberto
-      history.replaceState(null, "", location.pathname + "#publicacao");
+      history.replaceState(null, "", location.pathname + (abasDe(eu.papel).includes("conexoes") ? "#conexoes" : "#publicacao"));
     }
     montarNav(location.hash.slice(1));
     setInterval(() => { if (!document.hidden) carregar(); }, 20000);   // aba esquecida em segundo plano não gasta tráfego
@@ -1328,7 +1335,7 @@
   }
 
   function desenhar() {
-    ({ sala: desenharSala, ferramentas: desenharFerramentas, biblioteca: desenharBiblioteca, publicacao: desenharPublicacao, escritorio: desenharEscritorio, kit: () => { subnavAgentes("kit"); desenharKit(); }, servidor: desenharServidor, conhecimento: desenharConhecimento, agentes: desenharAgentes, esteira: desenharEsteira, canal2: desenharEsteira, dark: desenharEsteira, nanquim: desenharEsteira, glautin: desenharEsteira, reels: desenharEsteira, inicio: desenharInicio, aovivo: () => { desenharAoVivo(); carregarTiteu().then(() => { if (aba === "aovivo") desenharAoVivo(); }); }, demandas: desenharDemandas, relatorio: desenharRelatorio, padrao: () => { subnavAgentes("padrao"); desenharPadrao(); }, gestao: desenharGestao, permissoes: desenharPermissoes, cast: abrirCast,
+    ({ sala: desenharSala, ferramentas: desenharFerramentas, biblioteca: desenharBiblioteca, publicacao: desenharPublicacao, escritorio: desenharEscritorio, kit: () => { subnavAgentes("kit"); desenharKit(); }, servidor: desenharServidor, conexoes: desenharConexoes, conhecimento: desenharConhecimento, agentes: desenharAgentes, esteira: desenharEsteira, canal2: desenharEsteira, dark: desenharEsteira, nanquim: desenharEsteira, glautin: desenharEsteira, reels: desenharEsteira, inicio: desenharInicio, aovivo: () => { desenharAoVivo(); carregarTiteu().then(() => { if (aba === "aovivo") desenharAoVivo(); }); }, demandas: desenharDemandas, relatorio: desenharRelatorio, padrao: () => { subnavAgentes("padrao"); desenharPadrao(); }, gestao: desenharGestao, permissoes: desenharPermissoes, cast: abrirCast,
        meudia: desenharMeuDia, entregas: desenharEntregas, pedidos: desenharPedidos }[aba] || (() => {}))();
   }
 
@@ -3810,8 +3817,8 @@
   }
   // conta do Instagram de cada canal: a gestão cola o token aqui; a função "contas" confere no Instagram e grava direto
   // nos segredos do robô (GitHub). O token não fica no banco nem na página; o robô renova sozinho antes de vencer.
-  function desenharContaPub(st) {
-    const caixa = $("#pub-conta"), prog = PUB.prog, c = (PUB.contas || []).find((x) => x.programa === prog && x.rede === "instagram");
+  function desenharContaPub(st, caixa = $("#pub-conta"), prog = PUB.prog) {
+    const c = (PUB.contas || []).find((x) => x.programa === prog && x.rede === "instagram");
     caixa.hidden = !(podeAprovar() || tenho("contas")) || !c;
     if (caixa.hidden) return;
     const r = prog === "cwcast" ? { instagram: st.instagram, conta: st.instagram_conta, dias: st.instagram_dias, erro: st.erro_instagram } : ((st.contas || {})[prog] || {});
@@ -3834,7 +3841,7 @@
       if (!d || !d.ok) { msg.textContent = (d && d.erro) || "não deu certo"; return; }
       msg.textContent = `Pronto: @${d.usuario} ligada. Os aprovados deste canal saem na próxima passada do robô.`;
       chamarRoboPub();
-      PUB.carregado = 0; setTimeout(desenharPublicacao, 1500);
+      PUB.carregado = 0; setTimeout(aba === "conexoes" ? desenharConexoes : desenharPublicacao, 1500);
     };
     // YouTube do Zeca e do Breu: login do Google pela central (botão abre o Google e volta para esta página)
     const yt = prog === "cwcast" ? null : (PUB.contas || []).find((x) => x.programa === prog && x.rede === "youtube");
@@ -3964,7 +3971,10 @@
     $("#pub-nanquim").hidden = PUB.prog !== "nanquim";
     $("#pub-glautin").hidden = PUB.prog !== "glautin";
     $("#pub-conexoes").hidden = PUB.prog !== "cwcast";   // contas do CW Cast; nos outros canais o cartão do canal mostra as deles
-    desenharContaPub(st);
+    const cxPub = $("#pub-conta");   // ligar e trocar contas: aba Conexões (26/11/2026)
+    cxPub.hidden = !abasDe(eu.papel).includes("conexoes");
+    if (!cxPub.hidden) encher(cxPub, h("div", { class: "pub-conta-linha" }, h("span", { class: "nota" }, "Para ligar ou trocar o Instagram e o YouTube deste canal, use a aba Conexões."),
+      h("button", { class: "botao leve peq", type: "button", onclick: () => trocarAba("conexoes") }, "Abrir Conexões")));
     desenharGradePub();
     resumoConfigPub(st);
     const doProg = PUB.lista.filter((x) => progPub(x) === PUB.prog);
@@ -5948,6 +5958,73 @@
           td(h("span", { class: "chip " + ({ feito: "tom-ok", erro: "tom-erro" }[p.estado] || "tom-aviso") }, { feito: "excluída", erro: "não excluída", pendente: "na fila", executando: "excluindo" }[p.estado] || p.estado)),
           td(p.resultado || ""), td(p.liberado_gb ? gb(+p.liberado_gb) + " liberados" : ""), td(ha(p.criado)))))))) : null);
   }
+  // ---- Conexões: conta Claude do servidor, redes de cada canal, APIs e serviços, num lugar só
+  async function desenharConexoes() {
+    const mes = new Date(); mes.setDate(1); mes.setHours(0, 0, 0, 0);
+    const gestor = eu.papel === "gestor", verClaude = tenho("conta_claude"), verRedes = podeAprovar() || tenho("contas");
+    const [contas, erros, st, jira, met, ferr, chaves] = await Promise.all([
+      verClaude ? db.from("servidor_conta").select("editor_slug,estado,atualizado") : Promise.resolve({ data: [] }),
+      verClaude ? db.from("esteira_cortes").select("estado,erro,atualizado").eq("estado", "erro").order("atualizado", { ascending: false }).limit(30) : Promise.resolve({ data: [] }),
+      db.rpc("cw_pub_situacao"), db.from("jira_sync").select("ultima,ok,erro,sprint").eq("id", 1).maybeSingle(),
+      db.from("servidor_metricas").select("ts,dados").order("ts", { ascending: false }).limit(1).maybeSingle(),
+      db.from("ferramentas").select("*").order("nome"),
+      gestor ? db.functions.invoke("ferramentas", { body: { acao: "situacao" } }) : Promise.resolve({ data: null })]);
+    if (verRedes) { const c = await db.rpc("cw_contas_lista"); PUB.contas = c.data || []; }
+    if (tenho("contas") && !PUB.cofre) {
+      try { const { data } = await db.functions.invoke("contas", { body: { acao: "checar" } }); PUB.cofre = data || { ok: false, erro: "sem resposta" }; } catch { PUB.cofre = null; }
+    }
+    const s = st.data || {}; PUB.situacao = s;
+    const usos = await Promise.all((ferr.data || []).map((fe) => db.from("ferramenta_usos").select("id", { count: "exact", head: true })
+      .eq("ferramenta", fe.slug).gte("criado", mes.toISOString()).neq("estado", "erro_envio").then((r) => [fe.slug, r.count || 0])));
+    const usoDe = Object.fromEntries(usos), chave = (chaves && chaves.data) || {};
+    const contaDe = Object.fromEntries((contas.data || []).map((c) => [c.editor_slug, c]));
+    SRV.limite = verClaude ? limiteClaude(erros.data) : null;
+    const grade = (itens) => h("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px" }, itens);
+    const cartao = (titulo, tom, situacao, ...corpo) => h("div", { class: "card", style: "display:grid;gap:8px;min-width:0;align-content:start" },
+      h("div", { style: "display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap" }, h("b", {}, titulo), h("span", { class: "chip " + tom }, situacao)), ...corpo);
+    const d = (met.data && met.data.dados) || {}, srvVivo = met.data && Date.now() - new Date(met.data.ts) < 90000;
+    const j = jira.data || {}, jiraOk = j.ok && j.ultima && Date.now() - new Date(j.ultima) < 30 * 60000;
+    const redes = PROG_PUB.map(([prog, nome]) => {
+      const caixa = h("div", { class: "pub-conta" });
+      desenharContaPub(s, caixa, prog);
+      const extra = prog === "cwcast" ? h("div", { class: "chips" },
+        h("span", { class: "chip " + (s.youtube ? "tom-ok" : "tom-neutro") }, (s.youtube ? "✓ YouTube " : "✗ YouTube ") + (s.youtube_canal || "")),
+        h("span", { class: "chip " + (s.tiktok ? "tom-ok" : s.erro_tiktok ? "tom-critico" : "tom-neutro") }, (s.tiktok ? "✓ TikTok" : "✗ TikTok") + (s.tiktok_conta ? " @" + s.tiktok_conta : "")),
+        s.tiktok && !s.tiktok_publico && h("span", { class: "chip tom-aviso" }, "TikTok: posts privados até a aprovação do app")) : null;
+      return h("div", { class: "card", style: "display:grid;gap:8px;min-width:0;align-content:start" }, h("b", {}, nome), caixa.hidden ? h("span", { class: "nota" }, "Sem conta cadastrada para este canal.") : caixa, extra);
+    });
+    encher($("#cx-corpo"),
+      verClaude && h("h3", { class: "grupo" }, "Claude no servidor"),
+      verClaude && grade(["esteira", "robos"].map((a) => {
+        const c = contaDe[a], ok = c && c.estado === "ok", lim = a === "esteira" ? SRV.limite : null;
+        return cartao(a === "esteira" ? "Esteira · Titeu, Zeca, Breu, Nanquim e Glautin" : "Robôs (agentes)",
+          lim ? "tom-erro" : ok ? "tom-ok" : "tom-aviso", lim ? "bateu o limite" : ok ? "ligada" : c && c.estado === "link" ? "esperando o código" : "falta ligar",
+          lim ? h("span", { class: "nota" }, "Os cortes param com erro" + (lim.volta ? " (a conta volta " + lim.volta + ")" : "") + ". Troque a conta para seguir agora.") : c ? h("span", { class: "nota" }, "desde " + ha(c.atualizado)) : null,
+          h("div", {}, h("button", { class: "botao " + (lim || !ok ? "amarelo" : "leve") + " peq", onclick: () => abrirContaServidor(a) }, ok ? "Trocar a conta" : "Ligar a conta")));
+      })),
+      verRedes && h("h3", { class: "grupo" }, "Redes de cada canal"),
+      verRedes && grade(redes),
+      h("h3", { class: "grupo" }, "APIs"),
+      grade((ferr.data || []).map((fe) => cartao(fe.nome,
+        !fe.ativa ? "tom-neutro" : gestor && !chave[fe.slug] ? "tom-critico" : "tom-ok",
+        !fe.ativa ? "desligada" : gestor && !chave[fe.slug] ? "falta a chave" : "ligada",
+        h("span", { class: "nota" }, `${usoDe[fe.slug] || 0} usos este mês · limite padrão ${fe.limite_mes} por editor`),
+        gestor && !chave[fe.slug] && h("span", { class: "nota" }, "Para ligar, rode no Terminal do Mac: ", h("code", {}, "python3 ~/Documents/Skills/cw-cortes-hub/ferramentas/conectar-api.py " + fe.slug)),
+        h("div", {}, h("button", { class: "botao leve peq", onclick: () => trocarAba("ferramentas") }, "Limites e gastos"))))),
+      h("h3", { class: "grupo" }, "Serviços"),
+      grade([
+        cartao("Google Drive", (srvVivo ? d.drive : true) && s.drive && s.drive_pasta !== false ? "tom-ok" : "tom-erro",
+          (srvVivo ? d.drive : true) && s.drive && s.drive_pasta !== false ? "ligado" : "sem acesso",
+          h("span", { class: "nota" }, srvVivo ? (d.drive ? "✓ servidor lendo a pasta CW Cast - Cortes" : "✗ o servidor não está lendo o Drive") : "servidor desligado agora (liga às 7h30)"),
+          h("span", { class: "nota" }, s.drive ? (s.drive_pasta === false ? "✗ a conta do robô não enxerga a pasta CW Cast - Cortes" : "✓ robô de postagem lendo e movendo os cortes") : "✗ o robô de postagem está sem acesso ao Drive")),
+        cartao("Jira", jiraOk ? "tom-ok" : "tom-erro", jiraOk ? "sincronizando" : "parado",
+          h("span", { class: "nota" }, (j.sprint ? `Sprint ${j.sprint} · ` : "") + (j.ultima ? "última leitura " + ha(j.ultima) + " (a cada 5 min)" : "ainda não sincronizou")),
+          j.erro && h("span", { class: "chip tom-critico", title: j.erro }, "erro na última leitura")),
+        cartao("Robô de postagem", roboAtrasado(s) ? "tom-aviso" : s.visto ? "tom-ok" : "tom-neutro", roboAtrasado(s) ? "atrasado" : s.visto ? "rodando" : "ainda não rodou",
+          h("span", { class: "nota" }, (s.visto ? "passou " + ha(s.visto) : "sem passagem registrada") + " · roda a cada 30 min, das 7h às 22h")),
+        tenho("contas") && cartao("Cofre do robô (GitHub)", PUB.cofre && PUB.cofre.ok ? "tom-ok" : "tom-aviso", PUB.cofre && PUB.cofre.ok ? "ligado" : "sem acesso",
+          h("span", { class: "nota" }, PUB.cofre && PUB.cofre.ok ? "A Central consegue guardar os tokens das redes para o robô." : "Sem isso, trocar o token de uma rede não chega ao robô." + (PUB.cofre && PUB.cofre.erro ? " (" + PUB.cofre.erro + ")" : "")))]));
+  }
   async function desenharServidor() {
     clearInterval(SRV.timer);
     SRV.timer = setInterval(() => { if (aba === "servidor" && !document.hidden && !(document.activeElement && document.activeElement.closest && document.activeElement.closest("#srv-corpo select, #srv-corpo input"))) desenharServidor(); else if (aba !== "servidor") clearInterval(SRV.timer); }, 15000);
@@ -5988,15 +6065,8 @@
         u && idade < 90 ? h("span", { class: "nota" }, `ligado há ${duracao(d.ligado_ha_s)} · carga ${(d.carga || []).join(" / ")} · ${d.nucleos || "?"} núcleos`) : null,
         h("span", { class: "chip " + (d.drive ? "tom-ok" : "tom-erro") }, d.drive ? "Drive conectado" : "Drive sem acesso"),
         h("span", { class: "nota" }, `Este mês: ${horasMes.toFixed(0)} h ligado · ~US$ ${custo.toFixed(2)} até agora`)),
-      tenho("conta_claude") && h("h3", { class: "grupo" }, "Contas Claude no servidor"),
-      tenho("conta_claude") && h("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px" }, ["esteira", "robos"].map((a) => {
-        const c = contaDe[a], ok = c && c.estado === "ok", lim = a === "esteira" ? SRV.limite : null;
-        return h("div", { class: "card", style: "display:grid;gap:8px;min-width:0" },
-          h("div", { style: "display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap" }, h("b", {}, a === "esteira" ? "Esteira · Titeu, Zeca, Breu, Nanquim e Glautin" : "Robôs (agentes)"),
-            h("span", { class: "chip " + (lim ? "tom-erro" : ok ? "tom-ok" : "tom-aviso") }, lim ? "bateu o limite" : ok ? "ligada" : c && c.estado === "link" ? "esperando o código" : "falta ligar")),
-          lim ? h("span", { class: "nota" }, "Os cortes param com erro" + (lim.volta ? " (a conta volta " + lim.volta + ")" : "") + ". Troque a conta para seguir agora.") : c ? h("span", { class: "nota" }, "desde " + ha(c.atualizado)) : null,
-          h("div", {}, h("button", { class: "botao " + (lim || !ok ? "amarelo" : "leve") + " peq", onclick: () => abrirContaServidor(a) }, ok ? "Trocar a conta" : "Ligar a conta")));
-      })),
+      tenho("conta_claude") && h("div", { class: "pub-conta-linha" }, h("span", { class: "nota" }, "A conta Claude da esteira e dos robôs fica na aba Conexões."),
+        h("button", { class: "botao leve peq", type: "button", onclick: () => trocarAba("conexoes") }, "Abrir Conexões")),
       h("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px" },
         medidor("Processador", u && idade < 90 ? u.cpu : null), medidor("Memória", u && idade < 90 ? u.ram : null, d.ram_gb ? `de ${d.ram_gb} GB` : null),
         medidor("Disco", u ? u.disco : null, d.disco_gb ? `${d.disco_livre_gb} GB livres de ${d.disco_gb} GB` : null)),
