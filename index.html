@@ -3706,7 +3706,8 @@
     const [l, st] = await Promise.all([
       db.from("publicacoes").select(COLS_PUB).order("id", { ascending: false }).limit(150), db.rpc("cw_pub_situacao")]);
     const lista = l.data || [];
-    const faltam = lista.filter((x) => !MINI_PUB[x.id] || MINI_PUB[x.id].atualizado !== x.atualizado || !MINI_PUB[x.id].previa).map((x) => x.id);   // miniatura só do que mudou
+    // miniatura só do que mudou, e só com a Publicação aberta (1.84.2: baixar as 150 na abertura deixava a Central em branco)
+    const faltam = aba !== "publicacao" ? [] : lista.filter((x) => !MINI_PUB[x.id] || MINI_PUB[x.id].atualizado !== x.atualizado || !MINI_PUB[x.id].previa).map((x) => x.id);
     for (let i = 0; i < faltam.length; i += 50) {
       const { data } = await db.from("publicacoes").select("id,previa,atualizado").in("id", faltam.slice(i, i + 50));
       for (const x of data || []) MINI_PUB[x.id] = { atualizado: x.atualizado, previa: x.previa };
