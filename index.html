@@ -5045,7 +5045,7 @@
     encher(corpoEst(), navEst,
       avisoContaClaude("esteira", conta.data, limiteClaude(cortes.data)),
       h("h3", { class: "grupo" }, linha === "reels" ? "Reels" : "Lotes"),
-      LA.length ? h("div", { style: "display:grid;gap:12px" }, LA.map(blocoLote)) : h("div", { class: "vazio" }, linha === "reels" ? "Nenhum reel em andamento. Suba a pasta do reel (câmera e tela) em “1. ENVIE AQUI › Reels (câmera + tela)”." : "Nenhum lote em andamento. Quando um episódio estiver pronto, clique em ✂️ Gerar cortes."),
+      LA.length ? h("div", { style: "display:grid;gap:12px" }, LA.map(blocoLote)) : h("div", { class: "vazio" }, linha === "reels" ? "Nenhum reel em andamento. Suba a pasta do reel (câmera e tela) em “1. ENVIE AQUI › Reels (câmera + tela)”, com um BRIEFING.txt dizendo como quer a edição (um pedido por linha), ou mande o vídeo para o WhatsApp do robô." : "Nenhum lote em andamento. Quando um episódio estiver pronto, clique em ✂️ Gerar cortes."),
       LE.length ? h("button", { class: "botao leve peq", style: "justify-self:start", type: "button", onclick: () => { EST.verEnc = !EST.verEnc; desenharEsteira(); } },
         EST.verEnc ? "Esconder lotes encerrados" : `📁 Ver lotes encerrados (${LE.length})`) : null,
       EST.verEnc && LE.length ? h("div", { style: "display:grid;gap:12px;opacity:.8" }, LE.map(blocoLote)) : null,
@@ -5220,6 +5220,7 @@
         agora ? h("div", { class: "card", style: "display:grid;gap:4px" }, h("span", { class: "nota" }, "Agora"), h("b", {}, agora),
           !etapaDeGente(c.etapa) && c.etapa ? h("code", { style: "font-size:12px;white-space:pre-wrap;word-break:break-all;opacity:.75" }, c.etapa.slice(0, 220)) : null) : null,
         c.erro && ["erro", "reprovado"].includes(c.estado) ? h("div", { class: "aviso erro" }, c.erro) : null,
+        blocoPedido(c.qc),
         avisoConferencia(c) ? h("div", { class: "aviso" + (/DEFEITO NA CONFERÊNCIA/.test(c.etapa) ? " erro" : "") }, h("b", {}, "A conferência viu: "), avisoConferencia(c)) : null,
         legiveis.length ? [h("h3", { class: "grupo" }, "Etapas"), h("ol", { class: "linha-tempo" }, legiveis.map((x) => h("li", {}, h("time", {}, horaBR(x.t).slice(-5)), h("span", {}, x.e))))]
           : !passos.length ? h("p", { class: "nota" }, "A linha do tempo aparece a partir da próxima etapa que o operário gravar.") : null,
@@ -5264,6 +5265,15 @@
               td(["aprovado", "entregue"].includes(c.estado) ? (q.ajustes > 0 ? "não" : "✅ sim") : "—")); }))))]);
   }
   // conferência medida do reel na prévia: defeitos, avisos e "não é defeito" (o alarme falso não é cobrado de novo)
+  const IC_PEDIDO = { feito: "✅", nao_feito: "❌", sem_medida: "❓" };
+  function blocoPedido(q) {   // (1.80.0) o pedido de quem mandou, item por item, com a prova medida
+    const ck = (q && q.checklist) || [];
+    if (!ck.length) return null;
+    return h("div", { class: "card", style: "display:grid;gap:4px" }, h("b", {}, "Pedido item por item"),
+      ck.map((x) => h("div", { class: x.status === "nao_feito" ? "aviso erro" : "nota", style: "margin:0" },
+        h("b", {}, (IC_PEDIDO[x.status] || "❓") + " " + x.item), x.prova ? " — " + x.prova : "")),
+      ck.some((x) => x.status === "sem_medida") ? h("span", { class: "nota" }, "❓ = não dá para medir: confira no vídeo.") : null);
+  }
   function blocoQc(c) {
     const q = c.qc; if (!q) return null;
     const pode = ["gestor", "producao"].includes(eu.papel) || tenho("operacao") || tenho("estilos") || !!eu.editor;
@@ -5294,6 +5304,7 @@
         : h("div", { class: "aviso" }, "Não consegui abrir a prévia."),
       c.ajuste_mudancas ? h("div", { class: "aviso" }, h("b", {}, "O que mudou nesta versão: "), c.ajuste_mudancas) : null,
       avisoConferencia(c) ? h("div", { class: "aviso" + (/DEFEITO NA CONFERÊNCIA/.test(c.etapa) ? " erro" : "") }, h("b", {}, "A conferência automática viu: "), avisoConferencia(c)) : null,
+      blocoPedido(c.qc),
       blocoQc(c),
       ficha ? ficha.el : null,
       h("label", {}, linhaEst() === "reels" ? "Outros pedidos (o FabI.Ano refaz este reel e confere se ficou como você pediu)" : `Outros pedidos, o que a ficha não cobre (o ${nomeLinha()} muda só o que você pedir e confere se ficou certo)`), nota.el, prints.el, msg,
