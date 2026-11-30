@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap">
 <!-- a versão no endereço obriga o navegador a baixar o módulo novo a cada publicação (suba junto com cada mudança) -->
 <link rel="stylesheet" href="cast.css?v=2026-10-23a">
-<script src="cast.js?v=2026-11-30a"></script>
+<script src="cast.js?v=2026-11-30b"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
@@ -1150,6 +1150,7 @@
     $("#sidebar").hidden = false; $("#topbar").hidden = false; $("#tela-entrar").hidden = true;
     const nomeSalvo = localGet("cw-nome"); if (nomeSalvo) $("#p-nome").value = nomeSalvo;
     // (1.84.2) o menu e a página não esperam mais de 12 s pelos dados: com o banco lento a Central ficava em branco
+    $("#nav").textContent = "Carregando…";
     try { await Promise.race([carregar(), new Promise((ok) => setTimeout(ok, 12000))]); } catch (e) { console.error("carregar:", e); }
     montarVerComo();
     const volta = new URLSearchParams(location.search);   // volta do login do Google (Ligar YouTube)
@@ -1790,7 +1791,9 @@
     }
     const [ini, fim] = periodoRel();
     $("#rel-periodo-txt").textContent = `De ${ini.toLocaleDateString("pt-BR")} até ${fim.toLocaleDateString("pt-BR")}.`;
+    const pedido = REL.pedido = (REL.pedido || 0) + 1;   // (1.84.2) resposta velha de outro período não sobrescreve a nova
     const { data, error } = await db.rpc("cw_relatorio_agentes", { p_de: ini.toISOString(), p_ate: fim.toISOString() });
+    if (pedido !== REL.pedido) return;
     if (error) { encher($("#rel-cards"), h("div", { class: "aviso erro" }, error.message)); return; }
     const ags = data || [];
     const minutos = (m) => m == null ? "–" : m >= 60 ? `${Math.floor(m / 60)} h ${Math.round(m % 60)} min` : `${String(m).replace(".", ",")} min`;
@@ -5245,9 +5248,11 @@
   const demorando = (c) => { const s = correndoSeg(c); return EST.normal && s > Math.max(2 * EST.normal, 1800) ? s : 0; };
   function etapasLongas(c, n = 2) {   // as etapas da última rodada que mais tomaram tempo (diferença entre um passo e o próximo)
     const ps = (Array.isArray(c.passos) ? c.passos : []).map((x) => ({ e: x.e, t: +new Date(x.t) })).filter((x) => x.t);
-    const ds = ps.slice(0, -1).map((x, i) => ({ e: x.e, s: Math.round((ps[i + 1].t - x.t) / 1000) })).filter((x) => x.s >= 60 && etapaDeGente(x.e));
-    return ds.sort((a, b) => b.s - a.s).slice(0, n);
+    const soma = {};   // (1.84.2) passo técnico (comando da IA, render) entra somado como "IA trabalhando": antes sumia e as etapas davam ~5 min
+    ps.slice(0, -1).forEach((x, i) => { const k = etapaDeGente(x.e) ? x.e : "IA trabalhando (comandos e renders)"; soma[k] = (soma[k] || 0) + Math.round((ps[i + 1].t - x.t) / 1000); });
+    return Object.entries(soma).map(([e, s]) => ({ e, s })).filter((x) => x.s >= 60).sort((a, b) => b.s - a.s).slice(0, n);
   }
+  const rodadaAtual = (c) => { const ps = (Array.isArray(c.passos) ? c.passos : []).map((x) => +new Date(x.t)).filter(Boolean); return ps.length > 1 ? Math.round((ps[ps.length - 1] - ps[0]) / 1000) : 0; };
   function desenharTempos(navEst, cortes, lotes, eps) {
     const reels = linhaEst() === "reels";
     const feitos = cortes.filter((c) => ["previa", "aprovado", "entregue"].includes(c.estado) && c.producao_seg > 0).sort((a, b) => b.id - a.id).slice(0, 40);
@@ -5274,11 +5279,11 @@
       topoLongas.length ? [h("h3", { class: "grupo" }, "Etapas que mais tomam tempo"), h("p", { class: "nota" }, "Somando os últimos cortes: a etapa, quanto ela costuma levar e em quantos cortes apareceu entre as mais longas."),
         h("div", { class: "tabela" }, h("table", {}, h("tbody", {}, topoLongas.map(([k, m, n]) => h("tr", {}, td(k), td(duracao(m)), td(n + "×", 1)))))) ] : null,
       h("h3", { class: "grupo" }, "Últimos " + (reels ? "reels" : "cortes")),
-      feitos.length ? h("div", { class: "tabela" }, h("table", {}, h("thead", {}, h("tr", {}, [reels ? "Reel" : "Corte", reels ? "Chegada → editar" : null, "Produção", "Rodadas", "Ajustes", "Etapas mais longas"].filter(Boolean).map((t) => h("th", {}, t)))),
+      feitos.length ? h("div", { class: "tabela" }, h("table", {}, h("thead", {}, h("tr", {}, [reels ? "Reel" : "Corte", reels ? "Chegada → editar" : null, "Produção (todas as rodadas)", "Rodadas", "Rodadas anteriores", "Ajustes", "Última rodada: onde foi o tempo"].filter(Boolean).map((t) => h("th", {}, t)))),
         h("tbody", {}, feitos.map((c) => { const lento = EST.normal && c.producao_seg > 2 * EST.normal;
           return h("tr", {}, h("td", {}, h("b", {}, c.titulo)), reels ? td(preparo(epDoCorte(c)) ? duracao(preparo(epDoCorte(c))) : "—") : null,
             h("td", {}, duracao(c.producao_seg), lento ? h("span", { class: "chip tom-critico", style: "margin-left:6px" }, "lento") : null),
-            td(String(c.tentativas || 1), 1), td(String((c.qc && c.qc.ajustes) || 0), 1),
+            td(String(c.tentativas || 1), 1), td(c.producao_seg - rodadaAtual(c) > 60 ? duracao(c.producao_seg - rodadaAtual(c)) : "—", 1), td(String((c.qc && c.qc.ajustes) || 0), 1),
             h("td", { class: "nota" }, etapasLongas(c).map((x) => `${x.e.slice(0, 50)} (${duracao(x.s)})`).join(" · ") || "—")); }))))
         : h("div", { class: "vazio" }, "Ainda sem cortes terminados nesta linha."));
   }
