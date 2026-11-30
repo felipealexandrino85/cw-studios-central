@@ -52,7 +52,8 @@ window.iniciarCast = function (CTX) {
   var br = function (s) { return s ? s.split("-").reverse().join("/") : ""; };
   var dm = function (s) { return s ? s.slice(8, 10) + "/" + s.slice(5, 7) : ""; };
   var mondayOf = function (s) { return add(s, 1 - wd(s)); };
-  var TODAY = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  var hojeSP = function () { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); };
+  var TODAY = hojeSP();   // recalculado a cada render: a aba aberta de um dia para o outro não fica no dia anterior
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
 
   /* ---------- calendário base (rotina + episódios) ---------- */
@@ -344,7 +345,7 @@ window.iniciarCast = function (CTX) {
     var m = document.getElementById("cast-main");
     m.innerHTML = viewFor();
   }
-  function render() { renderTabs(); renderBanner(); renderMain(); setSync(); }
+  function render() { TODAY = hojeSP(); renderTabs(); renderBanner(); renderMain(); setSync(); }
 
   /* ---------- eventos ---------- */
   ROOT.addEventListener("click", function (e) {

@@ -9,8 +9,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap">
 <!-- a versão no endereço obriga o navegador a baixar o módulo novo a cada publicação (suba junto com cada mudança) -->
 <link rel="stylesheet" href="cast.css?v=2026-10-23a">
-<script src="cast.js?v=2026-10-23a"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="cast.js?v=2026-11-29a"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
   // ===== Configuração do time (Supabase: Project Settings > API). A chave anon é pública por desenho:
@@ -1101,7 +1101,8 @@
   const media = (xs) => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
   function mediana(xs) { if (!xs.length) return null; const o = [...xs].sort((a, b) => a - b), m = Math.floor(o.length / 2); return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2; }
   const nomeEditor = (slug) => (D.editores.find((e) => e.slug === slug) || {}).nome || slug || "";
-  const hojeISO = () => new Date().toISOString().slice(0, 10);
+  const diaBR = (ms = Date.now()) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(ms));   // AAAA-MM-DD no dia de Brasília
+  const hojeISO = () => diaBR();
   const online = (s) => !!s && minutosDesde(s.atualizado) < 3 && s.estado !== "desconectado";
   const numero = ([v, t]) => h("div", { class: "numero" }, h("b", {}, v), h("small", {}, t));
   function localGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
@@ -1219,7 +1220,7 @@
     const sub = $("#sb-sub-cast"); if (sub) sub.hidden = !castMenuAberto;
     const caret = document.querySelector('.sb-item[data-aba="cast"] .sb-caret'); if (caret) caret.classList.toggle("aberto", castMenuAberto);
   }
-  function montarNav(pedida) {
+  function montarNav(pedida, auto) {   // auto: atualização dos 20 s
     encher($("#nav"), menuEnxuto(visao.papel).map(([secao, itens]) => [h("p", { class: "sb-section" }, secao),
       itens.map(([id, nome]) => [h("button", { class: "sb-item", "data-aba": id, "aria-expanded": id === "cast" ? String(castMenuAberto) : null,
         onclick: () => { if (id === "cast") { castMenuAberto = aba === "cast" ? !castMenuAberto : true; atualizarSubCast(); if (aba === "cast") return; }
@@ -1228,7 +1229,7 @@
         id === "cast" ? subCast() : null])]));
     $("#btn-pedir").hidden = !(abasDe(visao.papel).includes("pedir") && visao.papel !== "solicitante");
     const abas = abasDe(visao.papel);
-    trocarAba(abas.includes(pedida) ? pedida : abas[0]);
+    trocarAba(abas.includes(pedida) ? pedida : abas[0], auto);
   }
   function contador(id) {
     const g = GRUPOS_MENU.find(([k]) => k === id);
@@ -1244,7 +1245,8 @@
     if (id === "publicacao" && ["gestor", "producao"].includes(eu.papel)) n = PUB.lista.filter((x) => x.estado === "aguardando").length;
     return n;
   }
-  function trocarAba(nova) {
+  function trocarAba(nova, auto) {
+    const mesma = aba === nova;
     aba = nova;
     if (nova) history.replaceState(null, "", "#" + nova);
     const gm = grupoDaAba(visao.papel, nova);
@@ -1259,6 +1261,7 @@
     fecharMenu();
     if (aba !== nova || !document.querySelector("main > section:not([hidden])")) window.scrollTo(0, 0);
     for (const s of document.querySelectorAll("main > section[id^='aba-']")) s.hidden = s.id !== "aba-" + nova;
+    if (auto && mesma && nova === "conexoes") return;   // não apaga o webhook ou o token que a pessoa está colando (e não refaz ~10 consultas a cada 20 s)
     desenhar();
   }
 
@@ -1320,7 +1323,7 @@
     }
     await carregarNotasDeAjuste();
     if (["gestor", "producao"].includes(p)) await carregarPublicacao();
-    if ($("#nav").childElementCount) { montarVerComo(); montarNav(aba); }
+    if ($("#nav").childElementCount) { montarVerComo(); montarNav(aba, true); }
   }
   // último pedido de ajuste de cada demanda em "ajuste pedido" (o editor vê o que mudar)
   async function carregarNotasDeAjuste() {
@@ -1496,7 +1499,7 @@
   // ---------------------------------------------------------------- início da gestão: alertas
   function alertas() {
     if (eu.papel !== "gestor") return [];
-    const out = [], hoje = hojeISO(), amanha = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+    const out = [], hoje = hojeISO(), amanha = diaBR(Date.now() + 864e5);
     for (const a of D.alertasSis || [])   // os que o banco confere a cada 10 min (limite de API, servidor, disco, robô, erro repetido)
       out.push({ tom: a.nivel === "critico" ? "critico" : "aviso", rotulo: "Sistema", texto: `${a.titulo}: ${a.texto || ""} (${ha(a.aberto)})` });
     for (const d of D.demandas.filter((d) => !["entregue", "cancelada"].includes(d.status))) {
@@ -1767,7 +1770,7 @@
     const pers = $("#rel-personalizado");
     pers.hidden = REL.periodo !== "pers";
     if (!pers.hidden && !pers.childElementCount) {
-      const hoje = new Date().toISOString().slice(0, 10), semana = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+      const hoje = diaBR(), semana = diaBR(Date.now() - 7 * 864e5);
       const de = h("input", { type: "date", value: REL.de || semana, max: hoje, style: "width:auto" }), ate = h("input", { type: "date", value: REL.ate || hoje, max: hoje, style: "width:auto" });
       encher(pers, h("label", {}, "De ", de), h("label", {}, "Até ", ate),
         h("button", { class: "botao peq", type: "button", onclick: () => { REL.de = de.value; REL.ate = ate.value; desenharRelatorio(); } }, "Aplicar"));
@@ -4940,9 +4943,11 @@
     const E = eps.data || [], L = (lotes.data || []).filter((l) => !l.teste_versao_id), C = (cortes.data || []).sort((a, b) => a.ordem - b.ordem);   // testes de estilo aparecem em Estilos
     EST.estilos = ests.data || [];
     const LA = L.filter((l) => !["concluido", "cancelado"].includes(l.estado)), LE = L.filter((l) => ["concluido", "cancelado"].includes(l.estado));   // encerrados ficam recolhidos (Felipe, 09/11/2026: fila zerada)
-    const navEst = h("div", { class: "chips" }, [["cortes", linha === "reels" ? "🎬 Reels" : "✂️ Cortes"], ["estilos", "🎨 Estilos"]].map(([v, t]) =>
+    if (EST.vista === "folha" && linha !== "reels") EST.vista = "cortes";
+    const navEst = h("div", { class: "chips" }, [["cortes", linha === "reels" ? "🎬 Reels" : "✂️ Cortes"], ["estilos", "🎨 Estilos"], linha === "reels" ? ["folha", "📊 Folha"] : null].filter(Boolean).map(([v, t]) =>
       h("button", { class: "chip" + (EST.vista === v ? " tom-ok" : ""), style: "cursor:pointer;border:0;font-size:14px;padding:6px 12px", onclick: () => { EST.vista = v; desenharEsteira(); } }, t)));
     if (EST.vista === "estilos") return desenharEstilos(navEst);
+    if (EST.vista === "folha") return desenharFolhaReels(navEst, C.filter((c) => L.some((l) => l.id === c.lote_id)));
     const epDe = (id) => E.find((e) => e.id === id) || { nome: "episódio " + id };
     const barra = (pct) => h("div", { style: "height:8px;border-radius:6px;background:var(--surface-2);overflow:hidden" }, h("div", { style: `height:100%;width:${pct || 0}%;background:var(--brand)` }));
     const cartaoEp = (e) => { const [rot, tom] = ESTADO_EP[e.estado] || [e.estado, "tom-neutro"];
@@ -4985,6 +4990,8 @@
         td(h("span", { class: "chip " + tom }, rot)), td(["produzindo", "na_fila", "pausado"].includes(c.estado) ? c.etapa || (c.estado === "na_fila" ? "esperando um operário livre" : "") : c.erro || (dur ? `em ${duracao(dur)}` : "")),
         h("td", {}, c.publicacao_id ? h("a", { href: "#publicacao", onclick: (ev) => { ev.preventDefault(); trocarAba("publicacao"); } }, "P-" + String(c.publicacao_id).padStart(4, "0")) : null,
           c.estado === "previa" ? h("button", { class: "botao amarelo peq", onclick: () => verPrevia(c) }, "▶ Ver prévia") : null,
+          ["na_fila", "produzindo", "pausado", "previa", "erro", "reprovado"].includes(c.estado)
+            ? h("button", { class: "botao leve peq", style: "margin-left:6px", onclick: () => acompanharCorte(c, epDe((L.find((l) => l.id === c.lote_id) || {}).episodio_id)) }, "👁 Acompanhar") : null,
           ["entregue", "reprovado", "erro"].includes(c.estado) ? h("button", { class: "botao leve peq", style: "margin-left:6px", onclick: () => ajustarCorte(c) }, "Pedir ajuste") : null,
           acoesCorte(c))); };
     const blocoLote = (l) => { const [rot, tom] = ESTADO_LOTE[l.estado] || [l.estado, "tom-neutro"], cs = C.filter((c) => c.lote_id === l.id);
@@ -5178,6 +5185,98 @@
     trilha_volume: o.delta < 0 ? "trilha mais baixa" : "trilha mais alta", trilha_trocar: "trocar a trilha", palavra: `legenda "${o.de}" → "${o.para}"`, pedido: o.texto }[o.tipo] || o.tipo)).join("; ");
   // a esteira grava o que a conferência viu na etapa da prévia ("esperando aprovação · ⚠ conferência: ...")
   function avisoConferencia(c) { return c.estado === "previa" && (c.etapa || "").includes("⚠ conferência: ") ? c.etapa.split("⚠ conferência: ")[1] : null; }
+  // acompanhar a edição (1.78.0): linha do tempo do corte ao vivo (etapas que o operário grava em esteira_cortes.passos)
+  const ACOMP = { timer: null, id: null };
+  const etapaDeGente = (e) => !!e && e.length <= 90 && !/[\/;=$\\{}]|\b(cd|python3?|ffmpeg|bash|sh|npx|node)\b/.test(e);
+  async function acompanharCorte(c0, ep0) {
+    clearInterval(ACOMP.timer); ACOMP.id = c0.id;
+    let origem = null;
+    if (ep0 && ep0.arquivo) { const { data } = await db.from("wa_pedidos").select("numero,editor_slug,criado").eq("pasta", ep0.arquivo).maybeSingle(); origem = data || null; }
+    const desenhar = async () => {
+      if (ACOMP.id !== c0.id) return;
+      const [{ data: c }, { data: ep }] = await Promise.all([db.from("esteira_cortes").select("*").eq("id", c0.id).maybeSingle(),
+        ep0 && ep0.id ? db.from("esteira_episodios").select("id,nome,estado,etapa,progresso,erro").eq("id", ep0.id).maybeSingle() : Promise.resolve({ data: null })]);
+      if (!c) return;
+      const [rot, tom] = ESTADO_CORTE[c.estado] || [c.estado, "tom-neutro"];
+      const passos = Array.isArray(c.passos) ? c.passos : [];
+      const legiveis = passos.filter((x) => etapaDeGente(x.e)).slice().reverse(), tecnicos = passos.filter((x) => !etapaDeGente(x.e)).slice().reverse();
+      const correndo = c.estado === "produzindo" && c.iniciado ? Math.round((Date.now() - new Date(c.iniciado)) / 1000) : null;
+      const agora = c.estado === "produzindo" ? (etapaDeGente(c.etapa) ? c.etapa : (legiveis[0] || {}).e || "trabalhando") : null;
+      const nomeOrigem = origem ? ((D.editores.find((e) => e.slug === origem.editor_slug) || {}).nome || origem.editor_slug || "o time") : null;
+      encher($("#detalhe-corpo"), h("h2", {}, c.titulo || "Corte " + c.id),
+        h("div", { class: "chips" }, h("span", { class: "chip " + tom }, rot), linhaEst() === "reels" ? h("span", { class: "chip tom-neutro" }, nomeLinha()) : null,
+          nomeOrigem ? h("span", { class: "chip tom-ok" }, "📱 veio pelo WhatsApp de " + nomeOrigem) : null,
+          correndo !== null ? h("span", { class: "chip tom-aviso" }, "⏱ " + duracao(correndo)) : null,
+          c.estado !== "produzindo" && c.producao_seg ? h("span", { class: "chip tom-neutro" }, "produção " + duracao(c.producao_seg)) : null),
+        ep && ep.estado === "preparando" ? h("div", { class: "card", style: "display:grid;gap:6px" }, h("b", {}, "Preparando o vídeo"),
+          h("div", { style: "height:8px;border-radius:6px;background:var(--surface-2);overflow:hidden" }, h("div", { style: `height:100%;width:${ep.progresso || 0}%;background:var(--brand)` })),
+          h("span", { class: "nota" }, ep.etapa || "")) : null,
+        c.estado === "na_fila" ? h("div", { class: "aviso" }, "Na fila: começa quando um operário ficar livre.") : null,
+        agora ? h("div", { class: "card", style: "display:grid;gap:4px" }, h("span", { class: "nota" }, "Agora"), h("b", {}, agora),
+          !etapaDeGente(c.etapa) && c.etapa ? h("code", { style: "font-size:12px;white-space:pre-wrap;word-break:break-all;opacity:.75" }, c.etapa.slice(0, 220)) : null) : null,
+        c.erro && ["erro", "reprovado"].includes(c.estado) ? h("div", { class: "aviso erro" }, c.erro) : null,
+        avisoConferencia(c) ? h("div", { class: "aviso" + (/DEFEITO NA CONFERÊNCIA/.test(c.etapa) ? " erro" : "") }, h("b", {}, "A conferência viu: "), avisoConferencia(c)) : null,
+        legiveis.length ? [h("h3", { class: "grupo" }, "Etapas"), h("ol", { class: "linha-tempo" }, legiveis.map((x) => h("li", {}, h("time", {}, horaBR(x.t).slice(-5)), h("span", {}, x.e))))]
+          : !passos.length ? h("p", { class: "nota" }, "A linha do tempo aparece a partir da próxima etapa que o operário gravar.") : null,
+        tecnicos.length ? h("details", {}, h("summary", {}, `O que o operário rodou (${tecnicos.length})`),
+          h("ol", { class: "linha-tempo" }, tecnicos.slice(0, 40).map((x) => h("li", {}, h("time", {}, horaBR(x.t).slice(-5)), h("code", { style: "font-size:12px;word-break:break-all" }, x.e))))) : null,
+        h("div", { class: "acoes" }, c.estado === "previa" ? h("button", { class: "botao amarelo", onclick: () => { clearInterval(ACOMP.timer); verPrevia(c); } }, "▶ Ver prévia") : null,
+          h("button", { class: "botao leve", onclick: () => { clearInterval(ACOMP.timer); ACOMP.id = null; $("#detalhe").close(); } }, "Fechar")),
+        h("p", { class: "nota", style: "margin:0" }, ["produzindo", "na_fila"].includes(c.estado) ? "Atualiza sozinho a cada 5 segundos." : ""));
+    };
+    await desenhar();
+    if (!$("#detalhe").open) $("#detalhe").showModal();
+    ACOMP.timer = setInterval(() => { if (!$("#detalhe").open || ACOMP.id !== c0.id) { clearInterval(ACOMP.timer); return; } if (!document.hidden) desenhar(); }, 5000);
+  }
+  // folha dos reels (1.76.0): o que a conferência medida viu em cada reel, quantos ajustes e se saiu de primeira
+  function desenharFolhaReels(navEst, cortes) {
+    const R = cortes.filter((c) => c.qc).sort((a, b) => b.id - a.id).slice(0, 60);
+    const prontos = R.filter((c) => ["aprovado", "entregue"].includes(c.estado));
+    const primeira = prontos.filter((c) => !(c.qc.ajustes > 0)).length;
+    const conta = {};
+    for (const c of R) for (const x of c.qc.ouvido || []) if (["BLOCKER", "HIGH"].includes(x.sev) && !x.liberado) conta[x.item] = (conta[x.item] || 0) + 1;
+    const NOME = { R1: "take repetido", R2: "sílaba comida na emenda", R3: "legenda × fala", R4: "legenda atrasada", R6: "vinheta baixa", R7: "CTA", R8: "voz de fundo",
+      R9: "fala que ficou de fora", R10: "fala escondida", R11: "marca na legenda", R12: "cartão vazio", R13: "palavrão" };
+    const media = (xs) => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+    const tempos = R.map((c) => c.qc.tempo_s).filter((x) => x > 0), mt = media(tempos);
+    const topo = Object.entries(conta).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    encher(corpoEst(), navEst,
+      !R.length ? h("div", { class: "vazio" }, "Nenhum reel com a conferência medida ainda. A folha aparece a partir do próximo reel do FabI.Ano.") : [
+        h("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px" },
+          numero([String(R.length), "reels conferidos"]),
+          numero([prontos.length ? Math.round(100 * primeira / prontos.length) + "%" : "—", "aprovados de primeira"]),
+          numero([String(R.filter((c) => (c.qc.graves || []).length).length), "com defeito no fim"]),
+          numero([mt ? duracao(Math.round(mt)) : "—", "tempo médio de produção"])),
+        topo.length ? h("p", { class: "nota" }, "Defeitos que mais aparecem: " + topo.map(([k, n]) => `${NOME[k] || k} (${n})`).join(" · ")) : null,
+        h("div", { class: "tabela" }, h("table", {}, h("thead", {}, h("tr", {}, ["Reel", "Duração", "Defeitos", "Avisos", "Produção", "Ajustes", "De primeira"].map((t) => h("th", {}, t)))),
+          h("tbody", {}, R.map((c) => { const q = c.qc, [rot, tom] = ESTADO_CORTE[c.estado] || [c.estado, "tom-neutro"];
+            return h("tr", { style: "cursor:pointer", onclick: () => c.estado === "previa" ? verPrevia(c) : null },
+              h("td", {}, h("b", {}, c.titulo), h("div", { class: "nota" }, h("span", { class: "chip " + tom }, rot), " " + (q.modo || ""))),
+              td(q.duracao ? Math.round(q.duracao) + " s" : "—", 1),
+              h("td", { title: (q.graves || []).join("\n") }, (q.graves || []).length ? h("span", { class: "chip tom-critico" }, String(q.graves.length)) : "0"),
+              h("td", { title: (q.avisos || []).join("\n") }, String((q.avisos || []).length)),
+              td(q.tempo_s ? duracao(q.tempo_s) : "—"), td(String(q.ajustes || 0), 1),
+              td(["aprovado", "entregue"].includes(c.estado) ? (q.ajustes > 0 ? "não" : "✅ sim") : "—")); }))))]);
+  }
+  // conferência medida do reel na prévia: defeitos, avisos e "não é defeito" (o alarme falso não é cobrado de novo)
+  function blocoQc(c) {
+    const q = c.qc; if (!q) return null;
+    const pode = ["gestor", "producao"].includes(eu.papel) || tenho("operacao") || tenho("estilos") || !!eu.editor;
+    const caixa = h("div", { class: "card", style: "display:grid;gap:6px" });
+    const desenhar = () => encher(caixa, h("b", {}, "Conferência medida"),
+      h("span", { class: "nota" }, [q.duracao ? Math.round(q.duracao) + " s" : null, q.plano && q.plano.tela_pct ? `tela ${q.plano.tela_pct}%` : null,
+        q.ajustes ? `${q.ajustes} ajuste(s)` : null, q.corrigiu ? "corrigido 1× pela conferência" : null].filter(Boolean).join(" · ")),
+      (q.ouvido || []).filter((x) => x.sev !== "LOW").map((x) => h("div", { class: "aviso" + (["BLOCKER", "HIGH"].includes(x.sev) && !x.liberado ? " erro" : ""), style: "display:grid;gap:4px" },
+        h("span", {}, h("b", {}, `${x.item} · ${Number(x.t || 0).toFixed(1)} s: `), x.obs || ""),
+        x.liberado ? h("span", { class: "nota" }, "✓ liberado como alarme falso" + (x.liberado_por ? " por " + x.liberado_por.split("@")[0] : ""))
+          : pode ? h("div", {}, h("button", { class: "botao leve peq", onclick: umaVez(async () => {
+            const { error } = await db.rpc("cw_qc_liberar", { p_corte: c.id, p_item: x.item, p_texto: x.texto || "" });
+            if (error) return alert(error.message);
+            x.liberado = true; x.liberado_por = eu.email; desenhar(); }) }, "Não é defeito")) : null)),
+      (q.avisos || []).filter((a) => !/^R\d+ /.test(a)).map((a) => h("span", { class: "nota" }, "⚠ " + a)));
+    desenhar();
+    return caixa;
+  }
   async function verPrevia(c) {
     const { data } = await db.storage.from("previas").createSignedUrl(c.previa, 3600);
     const nota = campoAjuste();
@@ -5190,6 +5289,7 @@
         : h("div", { class: "aviso" }, "Não consegui abrir a prévia."),
       c.ajuste_mudancas ? h("div", { class: "aviso" }, h("b", {}, "O que mudou nesta versão: "), c.ajuste_mudancas) : null,
       avisoConferencia(c) ? h("div", { class: "aviso" + (/DEFEITO NA CONFERÊNCIA/.test(c.etapa) ? " erro" : "") }, h("b", {}, "A conferência automática viu: "), avisoConferencia(c)) : null,
+      blocoQc(c),
       ficha ? ficha.el : null,
       h("label", {}, linhaEst() === "reels" ? "Outros pedidos (o FabI.Ano refaz este reel e confere se ficou como você pediu)" : `Outros pedidos, o que a ficha não cobre (o ${nomeLinha()} muda só o que você pedir e confere se ficou certo)`), nota.el, prints.el, msg,
       h("div", { class: "acoes" }, h("button", { class: "botao leve", onclick: umaVez(async () => {
@@ -5971,11 +6071,13 @@
   async function desenharConexoes() {
     const mes = new Date(); mes.setDate(1); mes.setHours(0, 0, 0, 0);
     const gestor = eu.papel === "gestor", verClaude = tenho("conta_claude"), verRedes = podeAprovar() || tenho("contas");
+    // o banco só mostra cada tabela a quem pode (RLS): sem ver, o cartão não pode dizer "desligado" ou "parado"
+    const veMet = tenho("servidor"), veUsos = tenho("servidor"), veOp = gestor || eu.papel === "producao" || !!eu.editor || tenho("operacao") || tenho("estilos");
     const [contas, erros, st, jira, met, ferr, chaves] = await Promise.all([
       verClaude ? db.from("servidor_conta").select("editor_slug,estado,atualizado") : Promise.resolve({ data: [] }),
-      verClaude ? db.from("esteira_cortes").select("estado,erro,atualizado").eq("estado", "erro").order("atualizado", { ascending: false }).limit(30) : Promise.resolve({ data: [] }),
-      db.rpc("cw_pub_situacao"), db.from("jira_sync").select("ultima,ok,erro,sprint").eq("id", 1).maybeSingle(),
-      db.from("servidor_metricas").select("ts,dados").order("ts", { ascending: false }).limit(1).maybeSingle(),
+      verClaude && veOp ? db.from("esteira_cortes").select("estado,erro,atualizado").eq("estado", "erro").order("atualizado", { ascending: false }).limit(30) : Promise.resolve({ data: [] }),
+      db.rpc("cw_pub_situacao"), veOp ? db.from("jira_sync").select("ultima,ok,erro,sprint").eq("id", 1).maybeSingle() : Promise.resolve({ data: null }),
+      veMet ? db.from("servidor_metricas").select("ts,dados").order("ts", { ascending: false }).limit(1).maybeSingle() : Promise.resolve({ data: null }),
       db.from("ferramentas").select("*").order("nome"),
       gestor ? db.functions.invoke("ferramentas", { body: { acao: "situacao" } }) : Promise.resolve({ data: null })]);
     const [als, slack] = gestor ? await Promise.all([db.from("alertas").select("chave,nivel,titulo,texto,aberto").is("resolvido", null).order("aberto", { ascending: false }),
@@ -5990,7 +6092,7 @@
       .eq("ferramenta", fe.slug).gte("criado", mes.toISOString()).neq("estado", "erro_envio").then((r) => [fe.slug, r.count || 0])));
     const usoDe = Object.fromEntries(usos), chave = (chaves && chaves.data) || {};
     const contaDe = Object.fromEntries((contas.data || []).map((c) => [c.editor_slug, c]));
-    SRV.limite = verClaude ? limiteClaude(erros.data) : null;
+    SRV.limite = verClaude && veOp ? limiteClaude(erros.data) : null;
     const grade = (itens) => h("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px" }, itens);
     const cartao = (titulo, tom, situacao, ...corpo) => h("div", { class: "card", style: "display:grid;gap:8px;min-width:0;align-content:start" },
       h("div", { style: "display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap" }, h("b", {}, titulo), h("span", { class: "chip " + tom }, situacao)), ...corpo);
@@ -6032,16 +6134,16 @@
       grade((ferr.data || []).map((fe) => cartao(fe.nome,
         !fe.ativa ? "tom-neutro" : gestor && !chave[fe.slug] ? "tom-critico" : "tom-ok",
         !fe.ativa ? "desligada" : gestor && !chave[fe.slug] ? "falta a chave" : "ligada",
-        h("span", { class: "nota" }, `${usoDe[fe.slug] || 0} usos este mês · limite padrão ${fe.limite_mes} por editor`),
+        h("span", { class: "nota" }, `${usoDe[fe.slug] || 0} ${veUsos ? "usos" : "usos seus"} este mês · limite padrão ${fe.limite_mes} por editor`),
         gestor && !chave[fe.slug] && h("span", { class: "nota" }, "Para ligar, rode no Terminal do Mac: ", h("code", {}, "python3 ~/Documents/Skills/cw-cortes-hub/ferramentas/conectar-api.py " + fe.slug)),
         h("div", {}, h("button", { class: "botao leve peq", onclick: () => trocarAba("ferramentas") }, "Limites e gastos"))))),
       h("h3", { class: "grupo" }, "Serviços"),
       grade([
         cartao("Google Drive", (srvVivo ? d.drive : true) && s.drive && s.drive_pasta !== false ? "tom-ok" : "tom-erro",
           (srvVivo ? d.drive : true) && s.drive && s.drive_pasta !== false ? "ligado" : "sem acesso",
-          h("span", { class: "nota" }, srvVivo ? (d.drive ? "✓ servidor lendo a pasta CW Cast - Cortes" : "✗ o servidor não está lendo o Drive") : "servidor desligado agora (liga às 7h30)"),
+          veMet && h("span", { class: "nota" }, srvVivo ? (d.drive ? "✓ servidor lendo a pasta CW Cast - Cortes" : "✗ o servidor não está lendo o Drive") : "servidor desligado agora (liga às 7h30)"),
           h("span", { class: "nota" }, s.drive ? (s.drive_pasta === false ? "✗ a conta do robô não enxerga a pasta CW Cast - Cortes" : "✓ robô de postagem lendo e movendo os cortes") : "✗ o robô de postagem está sem acesso ao Drive")),
-        cartao("Jira", jiraOk ? "tom-ok" : "tom-erro", jiraOk ? "sincronizando" : "parado",
+        veOp && cartao("Jira", jiraOk ? "tom-ok" : "tom-erro", jiraOk ? "sincronizando" : "parado",
           h("span", { class: "nota" }, (j.sprint ? `Sprint ${j.sprint} · ` : "") + (j.ultima ? "última leitura " + ha(j.ultima) + " (a cada 5 min)" : "ainda não sincronizou")),
           j.erro && h("span", { class: "chip tom-critico", title: j.erro }, "erro na última leitura")),
         cartao("Robô de postagem", roboAtrasado(s) ? "tom-aviso" : s.visto ? "tom-ok" : "tom-neutro", roboAtrasado(s) ? "atrasado" : s.visto ? "rodando" : "ainda não rodou",
@@ -6232,7 +6334,23 @@
 
   // ---------------------------------------------------------------- pessoas (gestão)
   function erroGestao(e) { const m = $("#msg-gestao"); m.hidden = !e; m.textContent = e ? e.message : ""; }
+  // WhatsApp de cada editor (reels pelo WhatsApp, 1.77.0): carregado à parte, a lista de editores não depende da coluna nova
+  const WA = { numeros: null };
+  async function carregarWhatsapp() {
+    const { data, error } = await db.rpc("cw_editores_whatsapp");
+    WA.numeros = error ? null : Object.fromEntries((data || []).map((x) => [x.slug, x.whatsapp]));
+  }
+  const formatarWa = (n) => n ? n.replace(/^(\d{2})(\d{2})(\d{4,5})(\d{4})$/, "+$1 $2 $3-$4") : "";
+  function campoWhatsapp(e) {
+    if (WA.numeros === null || !e.ativo || e.slug === "robo-whatsapp") return null;
+    const campo = h("input", { type: "tel", value: formatarWa(WA.numeros[e.slug] || ""), placeholder: "WhatsApp (+55 85 9…)", "aria-label": "WhatsApp de " + e.nome,
+      style: "width:170px;padding:5px 10px;font-size:13px;margin-top:4px;display:block" });
+    campo.onchange = async () => { const { error } = await db.rpc("cw_editor_whatsapp", { p_slug: e.slug, p_numero: campo.value });
+      erroGestao(error); if (!error) { await carregarWhatsapp(); desenharGestao(); } };
+    return campo;
+  }
   function desenharGestao() {
+    if (WA.numeros === null && !WA.pedido) { WA.pedido = true; carregarWhatsapp().then(() => { if (WA.numeros !== null) desenharGestao(); }); }
     const contasJira = [...new Map(D.jira.filter((c) => c.responsavel_id).map((c) => [c.responsavel_id, c.responsavel_nome])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
     encher($("#lista-editores"), D.editores.length ? D.editores.map((e) => {
       const sugestao = e.jira_id || (D.jira.find((c) => editorDoCard(c) && editorDoCard(c).slug === e.slug) || {}).responsavel_id || "";
@@ -6244,7 +6362,7 @@
         h("button", { class: "botao perigo peq", onclick: async () => { const { error } = await db.rpc("cw_desativar_editor", { p_slug: e.slug }); erroGestao(error); if (!error) carregar(); } }, "Sim"));
       const situacao = !e.ativo ? statusChip("cancelada", "Desativado") : !s ? h("span", { class: "chip tom-neutro" }, "nunca conectou")
         : online(s) ? h("span", { class: "chip tom-ok" }, s.estado === "editando" ? "editando" : "Claude aberto") : h("span", { class: "chip tom-neutro" }, "offline, visto " + ha(s.atualizado));
-      return h("tr", {}, td(e.nome), td(e.email || h("span", { class: "chip tom-critico" }, "sem e-mail: não entra na central")), h("td", {}, selJira), td(situacao),
+      return h("tr", {}, td(e.nome), td(e.email || h("span", { class: "chip tom-critico" }, "sem e-mail: não entra na central")), h("td", {}, selJira, campoWhatsapp(e)), td(situacao),
         td(s && s.payload && s.payload.plugin ? s.payload.plugin : "–"),
         h("td", { class: "n" }, e.ativo && [h("button", { class: "botao leve peq", onclick: () => { $("#ed-nome").value = e.nome; $("#ed-email").value = e.email || ""; $("#ed-email").focus(); } }, "Novo token"), " ",
           h("button", { class: "botao perigo peq", onclick: () => { confirma.hidden = false; } }, "Desativar"), confirma]));
