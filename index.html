@@ -5353,9 +5353,11 @@
   const quemRevisa = (l) => ((l && (l.revisor || l.pedido_por)) || "").toLowerCase();
   async function dadosCaixa() {
     const desde = new Date(Date.now() - 3 * 864e5).toISOString();
-    const [{ data: cs }, { data: vers }] = await Promise.all([
-      db.from("esteira_cortes").select("*").in("estado", ["previa", "erro", "reprovado"]).order("id", { ascending: false }).limit(250),
+    const [{ data: prevs }, { data: errs }, { data: vers }] = await Promise.all([
+      db.from("esteira_cortes").select("*").eq("estado", "previa").order("id", { ascending: false }).limit(400),
+      db.from("esteira_cortes").select("*").in("estado", ["erro", "reprovado"]).gte("atualizado", desde).order("id", { ascending: false }).limit(100),
       db.from("estilo_versoes").select("id,estilo_id,versao,estado,pedido,atualizado").eq("estado", "aguardando").limit(50)]);
+    const cs = (prevs || []).concat(errs || []);
     const loteIds = [...new Set((cs || []).map((c) => c.lote_id))];
     const { data: ls } = loteIds.length ? await db.from("esteira_lotes").select("id,linha,pedido_por,revisor,prazo,episodio_id,teste_versao_id,estilo_id,estado").in("id", loteIds) : { data: [] };
     const lote = Object.fromEntries((ls || []).map((l) => [l.id, l]));
