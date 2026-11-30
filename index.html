@@ -5017,8 +5017,8 @@
           acoesCorte(c))); };
     // quem revisa o lote (1.84.0): sem escolha, quem pediu; a Caixa de cada um mostra só o que é dele
     const seletorRevisor = (l) => {
-      const emails = [...new Set([l.pedido_por, l.revisor, eu.email, ...D.editores.filter((e) => e.email && e.ativo !== false).map((e) => e.email)].filter(Boolean).map((x) => x.toLowerCase()))];
-      const nomeDe = (m) => ((D.editores.find((e) => (e.email || "").toLowerCase() === m) || {}).nome) || m.split("@")[0];
+      const emails = [...new Set([l.pedido_por, l.revisor, eu.email, ...D.editores.filter((e) => e.email && e.ativo !== false && !e.interno).map((e) => e.email)].filter(Boolean).map((x) => x.toLowerCase()))];
+      const nomeDe = (m) => ((D.editores.find((e) => !e.interno && (e.email || "").toLowerCase() === m) || {}).nome) || m.split("@")[0];   // robôs (Titeu…) usam o e-mail de quem cuida deles
       const sel = h("select", { style: "width:auto;padding:2px 8px;font-size:12px;margin-left:6px", onclick: (ev) => ev.stopPropagation(), onchange: async (ev) => {
         const { error } = await db.rpc("cw_esteira_revisor", { p_lote: l.id, p_revisor: ev.target.value === (l.pedido_por || "").toLowerCase() ? "" : ev.target.value, p_prazo: null });
         if (error) alert(error.message); desenharEsteira(); } },
