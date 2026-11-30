@@ -1149,7 +1149,8 @@
     document.body.classList.add("logado");
     $("#sidebar").hidden = false; $("#topbar").hidden = false; $("#tela-entrar").hidden = true;
     const nomeSalvo = localGet("cw-nome"); if (nomeSalvo) $("#p-nome").value = nomeSalvo;
-    await carregar();
+    // (1.84.2) o menu e a página não esperam mais de 12 s pelos dados: com o banco lento a Central ficava em branco
+    try { await Promise.race([carregar(), new Promise((ok) => setTimeout(ok, 12000))]); } catch (e) { console.error("carregar:", e); }
     montarVerComo();
     const volta = new URLSearchParams(location.search);   // volta do login do Google (Ligar YouTube)
     if (volta.get("yt")) {
@@ -1296,7 +1297,7 @@
         db.from("gestores").select("email").order("email"),
         db.from("demanda_eventos").select("demanda_id,ts,categoria,detalhe").eq("tipo", "refazer").gte("ts", desde), db.rpc("cw_posicoes"),
         db.from("regras").select("*").order("id"), db.from("producao").select("email").order("email"),
-        precisa("kit", 300000, ["kit", "padrao"]) ? db.from("kit_itens").select("*").order("enviado_em", { ascending: false }).limit(500) : Promise.resolve({ data: D.kit }),
+        ["kit", "padrao"].includes(aba) && precisa("kit", 300000, ["kit", "padrao"]) ? db.from("kit_itens").select("*").order("enviado_em", { ascending: false }).limit(500) : Promise.resolve({ data: D.kit }),
         db.from("alertas").select("chave,nivel,titulo,texto,aberto").is("resolvido", null).order("aberto", { ascending: false }));
     } else if (p === "producao") {
       pedidos.push(db.rpc("cw_ao_vivo"));
@@ -1348,6 +1349,7 @@
   }
 
   function desenhar() {
+    if (["kit", "padrao"].includes(aba) && !RECARGA.kit) { const a0 = aba; carregar().then(() => { if (aba === a0 && RECARGA.kit) desenhar(); }); }   // (1.84.2) o kit (pesado) só desce quando a aba dele abre
     ({ sala: desenharSala, ferramentas: desenharFerramentas, biblioteca: desenharBiblioteca, publicacao: desenharPublicacao, escritorio: desenharEscritorio, kit: () => { subnavAgentes("kit"); desenharKit(); }, servidor: desenharServidor, conexoes: desenharConexoes, conhecimento: desenharConhecimento, agentes: desenharAgentes, esteira: desenharEsteira, canal2: desenharEsteira, dark: desenharEsteira, nanquim: desenharEsteira, glautin: desenharEsteira, reels: desenharEsteira, inicio: desenharInicio, aovivo: () => { desenharAoVivo(); carregarTiteu().then(() => { if (aba === "aovivo") desenharAoVivo(); }); }, demandas: desenharDemandas, relatorio: desenharRelatorio, padrao: () => { subnavAgentes("padrao"); desenharPadrao(); }, gestao: desenharGestao, permissoes: desenharPermissoes, cast: abrirCast,
        meudia: desenharMeuDia, entregas: desenharEntregas, pedidos: desenharPedidos }[aba] || (() => {}))();
   }
