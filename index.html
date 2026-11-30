@@ -5191,7 +5191,12 @@
   async function acompanharCorte(c0, ep0) {
     clearInterval(ACOMP.timer); ACOMP.id = c0.id;
     let origem = null;
-    if (ep0 && ep0.arquivo) { const { data } = await db.from("wa_pedidos").select("numero,editor_slug,criado").eq("pasta", ep0.arquivo).maybeSingle(); origem = data || null; }
+    if (ep0 && ep0.arquivo) {
+      const { data } = await db.from("wa_pedidos").select("numero,editor_slug,criado").eq("pasta", ep0.arquivo).maybeSingle(); origem = data || null;
+      if (origem && !D.editores.some((e) => e.slug === origem.editor_slug)) {   // editor interno (fora da lista do time): busca o nome
+        const { data: ed } = await db.from("editores").select("nome").eq("slug", origem.editor_slug).maybeSingle(); if (ed) origem.nome = ed.nome;
+      }
+    }
     const desenhar = async () => {
       if (ACOMP.id !== c0.id) return;
       const [{ data: c }, { data: ep }] = await Promise.all([db.from("esteira_cortes").select("*").eq("id", c0.id).maybeSingle(),
@@ -5202,7 +5207,7 @@
       const legiveis = passos.filter((x) => etapaDeGente(x.e)).slice().reverse(), tecnicos = passos.filter((x) => !etapaDeGente(x.e)).slice().reverse();
       const correndo = c.estado === "produzindo" && c.iniciado ? Math.round((Date.now() - new Date(c.iniciado)) / 1000) : null;
       const agora = c.estado === "produzindo" ? (etapaDeGente(c.etapa) ? c.etapa : (legiveis[0] || {}).e || "trabalhando") : null;
-      const nomeOrigem = origem ? ((D.editores.find((e) => e.slug === origem.editor_slug) || {}).nome || origem.editor_slug || "o time") : null;
+      const nomeOrigem = origem ? ((D.editores.find((e) => e.slug === origem.editor_slug) || {}).nome || origem.nome || "o time") : null;
       encher($("#detalhe-corpo"), h("h2", {}, c.titulo || "Corte " + c.id),
         h("div", { class: "chips" }, h("span", { class: "chip " + tom }, rot), linhaEst() === "reels" ? h("span", { class: "chip tom-neutro" }, nomeLinha()) : null,
           nomeOrigem ? h("span", { class: "chip tom-ok" }, "📱 veio pelo WhatsApp de " + nomeOrigem) : null,
