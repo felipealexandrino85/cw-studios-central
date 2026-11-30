@@ -106,7 +106,7 @@ window.iniciarCast = function (CTX) {
   var team = { names: TEAM_FIXA.slice(), defaults: {} };
   var cache = null;
   var db = null, canWrite = true, dbOk = false, saving = 0, lastErr = "";
-  var st = { tab: "resultados", rm: "views", rf: "abertos", mf: "abertas", cf: "todos", repWeek: null, copyFallback: "", month: MONTHS.indexOf(TODAY.slice(0, 7)) >= 0 ? TODAY.slice(0, 7) : MONTHS[0], owner: "", type: "", panel: undefined };
+  var st = { tab: "painel", rm: "views", rf: "abertos", mf: "abertas", cf: "todos", repWeek: null, copyFallback: "", month: MONTHS.indexOf(TODAY.slice(0, 7)) >= 0 ? TODAY.slice(0, 7) : MONTHS[0], owner: "", type: "", panel: undefined };
 
   function cards() {
     if (cache) return cache;
@@ -205,6 +205,15 @@ window.iniciarCast = function (CTX) {
       '<span><i style="background:transparent;border-style:dashed;border-color:var(--muted)"></i>sugestão (data não combinada)</span></div>';
   }
 
+  /* (1.84.1) cortes do dia pela Publicação (postados e programados do CW Cast), sem marcar à mão; sem esse dado, o contador antigo */
+  function cortesDia(d) { return CTX.cortesNoDia ? CTX.cortesNoDia(d) : null; }
+  function cortesTexto(d, slots) {
+    var k = cortesDia(d);
+    if (!k) return slots.length + " cortes · " + slots.filter(function (c) { return c.status === "concluido"; }).length + "/" + slots.length;
+    var feito = k.postados + k.programados;
+    return (d < TODAY ? k.postados + " postado" + (k.postados === 1 ? "" : "s") : feito ? k.postados + " postado" + (k.postados === 1 ? "" : "s") + (k.programados ? " · " + k.programados + " programado" + (k.programados === 1 ? "" : "s") : "") : "nenhum programado") + " de " + slots.length;
+  }
+  function cortesTitulo(d) { var k = cortesDia(d); return k ? "Da Publicação: " + k.postados + " postado(s) e " + k.programados + " programado(s) neste dia. Meta: 3 por dia." : ""; }
   function viewMonth() {
     var ym = st.month, y = +ym.slice(0, 4), m = +ym.slice(5), first = ym + "-01", n = new Date(Date.UTC(y, m, 0)).getUTCDate();
     var idx = MONTHS.indexOf(ym), cells = [], lead = wd(first) - 1, i;
@@ -219,7 +228,7 @@ window.iniciarCast = function (CTX) {
       html += '<div class="cell' + (d === TODAY ? " today" : "") + (wd(d) > 5 ? " wk" : "") + '" data-day="' + d + '" role="button" tabindex="0" aria-label="Dia ' + Number(d.slice(8)) + '">' +
         '<div class="dnum"><span class="n' + (d === TODAY ? " today" : "") + '">' + Number(d.slice(8)) + "</span>" + (HOL[d] ? '<span class="hol" title="Feriado: a postagem segue programada">' + esc(HOL[d]) + "</span>" : "") + "</div>" +
         rest.slice(0, 6).map(chip).join("") + (rest.length > 6 ? '<span class="more">+' + (rest.length - 6) + " no dia</span>" : "") +
-        (cortes.length ? '<span class="cortes">✂️ ' + cortes.length + " cortes · " + cortes.filter(function (c) { return c.status === "concluido"; }).length + "/" + cortes.length + "</span>" : "") + "</div>";
+        (cortes.length ? '<span class="cortes" title="' + esc(cortesTitulo(d)) + '">✂️ ' + cortesTexto(d, cortes) + "</span>" : "") + "</div>";
     });
     html += "</div></div></div>";
     var undated = cards().filter(function (c) { return !c.date && passes(c); });
@@ -245,7 +254,7 @@ window.iniciarCast = function (CTX) {
         var day = add(mo, k); if (day < TODAY || day > end) continue;
         var li = dayItems(day).sort(sortDay), co = li.filter(function (c) { return c.type === "corte"; });
         html += '<div class="row' + (day === TODAY ? " today" : "") + '"><button class="d" data-day="' + day + '"><b>' + dm(day) + "</b><span>" + DNAME[toD(day).getUTCDay()] + "</span>" + (HOL[day] ? '<span class="hol" style="display:block">' + esc(HOL[day]) + "</span>" : "") + '</button><div class="items">' +
-          li.filter(function (c) { return c.type !== "corte"; }).map(chip).join("") + (co.length ? '<button class="cortes" data-day="' + day + '">✂️ ' + co.length + " cortes</button>" : "") + "</div></div>";
+          li.filter(function (c) { return c.type !== "corte"; }).map(chip).join("") + (co.length ? '<button class="cortes" data-day="' + day + '" title="' + esc(cortesTitulo(day)) + '">✂️ ' + cortesTexto(day, co) + "</button>" : "") + "</div></div>";
       }
       html += "</section>";
     });
@@ -337,7 +346,7 @@ window.iniciarCast = function (CTX) {
   /* ---------- render geral ---------- */
   function renderBanner() {
     var due = dueReminders(), el = document.getElementById("cast-banner");
-    el.innerHTML = due.length && st.tab !== "painel" ? '<div class="alertbar"><b>⏰ Agendamento pendente (' + due.length + ')</b><ul>' + due.map(function (x) { return "<li><span>" + esc(remText(x)) + '</span><button class="link" data-day="' + esc(x.pub.date) + '">abrir episódio</button>' + (canWrite ? '<button class="link" data-act="sched" data-pub="' + esc(x.pub.id) + '">marcar como agendado</button>' : "") + "</li>"; }).join("") + "</ul></div>" : "";
+    el.innerHTML = false && due.length ? '<div class="alertbar"><b>⏰ Agendamento pendente (' + due.length + ')</b><ul>' + due.map(function (x) { return "<li><span>" + esc(remText(x)) + '</span><button class="link" data-day="' + esc(x.pub.date) + '">abrir episódio</button>' + (canWrite ? '<button class="link" data-act="sched" data-pub="' + esc(x.pub.id) + '">marcar como agendado</button>' : "") + "</li>"; }).join("") + "</ul></div>" : "";
     document.getElementById("cast-notice").innerHTML = db ? "" : '<div class="notice">As edições não serão salvas para o time nesta visualização.</div>';
   }
   function renderMain() {
@@ -651,7 +660,8 @@ window.iniciarCast = function (CTX) {
   }
 
   /* ----- conferência dos episódios ----- */
-  var CONF = [["titulo", "Título e descrição aprovados", -4], ["thumb", "Thumb e card prontos", -5], ["teaser", "Teaser publicado", -2], ["cortes", "Cortes da semana editados", -1], ["agendado", "Agendado na plataforma", -7], ["link", "Link do YouTube conferido", 0]];
+  /* (1.84.1) três checagens: as outras seis nunca eram marcadas e só viravam atraso falso; agendado vem sozinho do calendário */
+  var CONF = [["agendado", "Agendado na plataforma", -7], ["thumb", "Thumb e card prontos", -5], ["titulo", "Título e descrição aprovados", -4]];
   function confPubs() { return cards().filter(function (c) { return c.type === "publicacao" && c.date && c.date >= add(TODAY, -7) && c.date <= add(TODAY, 35); }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }); }
   function confItems(p) {
     var cf = gGet("conf", p.id);
@@ -659,7 +669,7 @@ window.iniciarCast = function (CTX) {
   }
   function confLate() {
     var l = [];
-    confPubs().forEach(function (p) { if (p.status === "concluido" && TODAY > p.date) return; confItems(p).forEach(function (i) { if (i.late && i.k !== "agendado") l.push({ p: p, i: i }); }); });
+    confPubs().forEach(function (p) { if (TODAY > p.date) return; confItems(p).forEach(function (i) { if (i.late && i.k !== "agendado") l.push({ p: p, i: i }); }); });   // episódio já publicado não cobra mais
     return { count: l.length, list: l };
   }
   var epName = function (p) { return p.guest ? p.guest : "episódio a definir"; };
@@ -670,6 +680,10 @@ window.iniciarCast = function (CTX) {
   var RST = [["aberto", "Aberto"], ["andamento", "Em andamento"], ["resolvido", "Resolvido"]];
   var MST = [["proposta", "Proposta"], ["testando", "Testando"], ["concluida", "Concluída"], ["descartada", "Descartada"]];
   function riscosAbertos() { return rList("riscos").filter(function (r) { return r.status !== "resolvido"; }).sort(function (a, b) { return impN(a) - impN(b) || String(a.prazo || "9").localeCompare(String(b.prazo || "9")); }); }
+  function semConvidado() {   // (1.84.1) episódio dos próximos 14 dias sem convidado definido ou a confirmar
+    return cards().filter(function (c) { return c.type === "publicacao" && c.date && c.date >= TODAY && c.date <= add(TODAY, 14) && (!c.guest || c.gs === "a_confirmar"); })
+      .sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+  }
   function calRiscos() { return cards().filter(function (c) { return c.risk && c.risk.on && c.status !== "concluido" && (!c.date || c.date >= add(TODAY, -3)); }); }
 
   /* ----- views ----- */
@@ -775,8 +789,9 @@ window.iniciarCast = function (CTX) {
 
   function viewFor() {
     var m = { resultados: viewResultados, painel: viewPainel, mes: viewMonth, "30": viewNext30, conf: viewConf, meta: viewMeta, eps: viewEps, metricas: viewMetricas, riscos: viewRiscos, melhorias: viewMelhorias, reuniao: viewReuniao, alertas: viewAlerts, equipe: viewTeam };
-    var body = (m[st.tab] || viewResultados)();
-    if (st.tab === "mes" || st.tab === "30") body = '<div class="seg" role="tablist" aria-label="Visão do calendário"><button data-tab="mes"' + (st.tab === "mes" ? ' class="on"' : "") + '>Mês</button><button data-tab="30"' + (st.tab === "30" ? ' class="on"' : "") + ">Próximos 30 dias</button></div>" + body;
+    if (st.tab === "eps" && !studio()) st.tab = "resultados";
+    var body = (m[st.tab] || viewPainel)(), subs = subsDe(GRUPO[st.tab]);
+    if (subs.length > 1) body = '<div class="seg" role="tablist" aria-label="Divisões">' + subs.map(function (x) { return '<button data-tab="' + x[0] + '"' + (st.tab === x[0] ? ' class="on"' : "") + ">" + esc(x[1]) + "</button>"; }).join("") + "</div>" + body;
     return body;
   }
   var go = function (tab, label) { return '<button class="link" data-tab="' + tab + '">' + label + "</button>"; };
@@ -836,9 +851,15 @@ window.iniciarCast = function (CTX) {
     if (!items.length) return "";
     return '<div class="agrp"><h4><span class="dotc ' + tone + '"></span>' + esc(title) + '<span class="cnt">' + items.length + "</span></h4>" + items.join("") + (tab ? '<div class="more">' + go(tab, tabLabel) + "</div>" : "") + "</div>";
   }
+  function totalHoje() {
+    var due = dueReminders(), sc = semConvidado(), critIds = {};
+    critList().forEach(function (p) { critIds[p.id] = true; });
+    return critList().length + due.filter(function (x) { return !critIds[x.pub.id]; }).length + confLate().count + riscosAbertos().length
+      + calRiscos().filter(function (c) { return !(c.type === "publicacao" && sc.indexOf(c) >= 0); }).length + sc.length;
+  }
   function viewPainel() {
-    var mon = mondayOf(TODAY), due = dueReminders(), cl = confLate(), rk = riscosAbertos(), cr = calRiscos(), rt = rotina(mon), r = igMeta();
-    var total = critList().length + due.filter(function (x) { return !(crit72(x.pub) && crit72(x.pub).over); }).length + cl.count + rk.length + cr.length;
+    var mon = mondayOf(TODAY), due = dueReminders(), cl = confLate(), rk = riscosAbertos(), sc = semConvidado(), cr = calRiscos().filter(function (c) { return sc.indexOf(c) < 0; }), rt = rotina(mon), r = igMeta();
+    var total = totalHoje();
     var crits = critList(), critIds = {}; crits.forEach(function (p) { critIds[p.id] = true; }); due = due.filter(function (x) { return !critIds[x.pub.id]; });
     var gCt = attnGroup("CRÍTICO: episódio sem agendamento fora do limite de 72 horas", "bad", crits.map(function (p) {
       return '<div class="irow crit"><span class="tag bad">Crítico</span><div class="itxt"><b>' + esc(epName(p)) + " · publica em " + dm(p.date) + "</b><span>O limite era " + dm(add(p.date, -3)) + " às " + PUB_HOUR + "h. Agende no YouTube e marque como agendado.</span></div><div class=\"iact\">" +
@@ -854,11 +875,15 @@ window.iniciarCast = function (CTX) {
     var gRk = attnGroup("Riscos abertos", "warn", rk.map(function (x) {
       return '<button class="irow linkrow" data-tab="riscos"><span class="tag ' + (x.impacto === "alto" ? "bad" : x.impacto === "baixo" ? "idle" : "warn") + '">' + (IMPL[x.impacto] || "Médio") + '</span><div class="itxt"><b>' + esc(x.titulo || "(sem título)") + "</b><span>" + (x.acao ? "Ação: " + esc(x.acao.length > 120 ? x.acao.slice(0, 120) + "…" : x.acao) : "Sem ação corretiva definida") + " · " + (x.resp ? esc(x.resp) : "sem responsável") + " · " + (x.prazo ? "prazo " + dm(x.prazo) : "sem prazo") + "</span></div></button>";
     }), "riscos", "Abrir o registro de riscos");
+    var gSc = attnGroup("Episódio sem convidado definido (próximos 14 dias)", "bad", sc.map(function (p) {
+      return '<button class="irow linkrow" data-day="' + esc(p.date) + '"><span class="tag bad">' + dm(p.date) + '</span><div class="itxt"><b>' + esc(p.guest ? p.guest + " (a confirmar)" : "Episódio a definir") +
+        "</b><span>Publica em " + diff(p.date, TODAY) + " dias. Defina o convidado (ou o episódio reserva) e a data da gravação." + (p.sub ? " Plano B: " + esc(p.sub) : "") + "</span></div></button>";
+    }), "", "");
     var gCr = attnGroup("Sinalizados no calendário", "warn", cr.map(function (c) {
       return '<button class="irow linkrow" data-day="' + esc(c.date || "undated") + '"><span class="tag warn">' + (c.date ? dm(c.date) : "sem data") + '</span><div class="itxt"><b>' + esc(c.title) + "</b><span>" + esc(c.risk.description || "risco") + (c.sub ? " · Plano B: " + esc(c.sub) : "") + "</span></div></button>";
     }), "", "");
     var left = '<section class="card attn"><div class="cardhead"><h3>Atenção agora</h3><span class="pill ' + (total ? "bad" : "ok") + '">' + (total ? total + (total === 1 ? " pendência" : " pendências") : "Tudo em dia") + "</span></div>" +
-      (total ? gCt + gAg + gCf + gRk + gCr : '<div class="empty-note">Nenhum atraso, risco aberto ou conferência vencida. Bom trabalho.</div>') + "</section>";
+      (total ? gCt + gAg + gSc + gCf + gRk + gCr : '<div class="empty-note">Nenhum atraso, risco aberto ou conferência vencida. Bom trabalho.</div>') + "</section>";
 
     var next = confPubs().filter(function (p) { return p.date >= TODAY; }).slice(0, 4);
     var rot = '<section class="card"><div class="cardhead"><h3>Rotina da semana</h3><span class="pill ' + (rt.late ? "bad" : rt.done === rt.items.length ? "ok" : "none") + '">' + rt.done + "/" + rt.items.length + '</span></div><ul class="rot">' + rt.items.map(function (i) {
@@ -887,21 +912,29 @@ window.iniciarCast = function (CTX) {
     reuniao: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
     equipe: '<circle cx="9" cy="8" r="3.5"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M17 4.5a3.5 3.5 0 0 1 0 7M22 21v-1a5 5 0 0 0-3-4.6"/>'
   };
-  var NAV = [["Resultados", [["resultados", "Resultados"], ["meta", "Metas"]]], ["Produção", [["mes", "Calendário"], ["conf", "Conferência"], ["alertas", "Pendências"]]], ["Mais", [["painel", "Resumo da semana"], ["eps", "Episódios e vídeos"], ["metricas", "Métricas detalhadas"], ["riscos", "Riscos"], ["melhorias", "Melhorias"], ["reuniao", "Reunião"], ["equipe", "Equipe"]]]];
+  /* (1.84.1) 5 partes; o que era aba separada virou divisão no topo da parte */
+  var NAV = [["CW Cast", [["painel", "Hoje"], ["mes", "Calendário"], ["resultados", "Resultados"], ["reuniao", "Reunião"], ["equipe", "Configurar"]]]];
+  var GRUPO = { painel: "painel", alertas: "painel", mes: "mes", "30": "mes", conf: "mes", resultados: "resultados", meta: "resultados", metricas: "resultados", eps: "resultados",
+    reuniao: "reuniao", riscos: "reuniao", melhorias: "reuniao", equipe: "equipe" };
+  function subsDe(g) {
+    return ({ painel: [["painel", "O que fazer"], ["alertas", "Prazos e responsáveis"]], mes: [["mes", "Mês"], ["30", "Próximos 30 dias"], ["conf", "Conferência"]],
+      resultados: [["resultados", "Visão geral"], ["meta", "Metas"], ["metricas", "Semana a semana"]].concat(studio() ? [["eps", "Episódios"]] : []),
+      reuniao: [["reuniao", "Relatório"], ["riscos", "Riscos"], ["melhorias", "Melhorias"]] })[g] || [];
+  }
   var PAGES = {
     resultados: ["Resultados do @cw.cast", "Views, seguidores ganhos, salvamentos, comentários e compartilhamentos, dia a dia"],
-    painel: ["Resumo da semana", function () { var mo = mondayOf(TODAY); return "Hoje, " + br(TODAY) + " · semana de " + dm(mo) + " a " + dm(add(mo, 6)); }],
+    painel: ["Hoje", function () { var mo = mondayOf(TODAY); return br(TODAY) + " · tudo o que pede ação, numa lista só · semana de " + dm(mo) + " a " + dm(add(mo, 6)); }],
     mes: ["Calendário", "Gravações, edições, aprovações e publicações do trimestre"], "30": ["Calendário", "Gravações, edições, aprovações e publicações do trimestre"],
-    conf: ["Conferência dos episódios", "Seis checagens por episódio, com prazo antes da publicação"], alertas: ["Pendências", "Prazos de agendamento, aprovações e itens sem responsável"],
+    conf: ["Conferência dos episódios", "Três checagens por episódio, com prazo antes da publicação"], alertas: ["Prazos e responsáveis", "Agendamentos, aprovações, convidados e itens sem responsável"],
     meta: ["Metas do trimestre", "Onde estamos, quanto falta e a projeção até o fim do trimestre"], metricas: ["Métricas detalhadas", "YouTube, Instagram e TikTok, semana a semana"], eps: ["Episódios e vídeos", "Desempenho por episódio: views, primeiros 7 dias, CTR e retenção"],
-    riscos: ["Riscos", "Problemas, riscos e ações corretivas"], melhorias: ["Melhorias", "Propostas baseadas nos indicadores"], reuniao: ["Reunião", "Relatório pronto para a reunião com o Felipe"], equipe: ["Equipe", "Quem faz o quê"]
+    riscos: ["Riscos", "Problemas, riscos e ações corretivas"], melhorias: ["Melhorias", "Propostas baseadas nos indicadores"], reuniao: ["Reunião", "Relatório pronto para a reunião com o Felipe"], equipe: ["Configurar", "Equipe e responsável padrão de cada tipo"]
   };
   function pageHead() {
     var p = PAGES[st.tab] || PAGES.painel, t = document.getElementById("cast-ptitle"), s = document.getElementById("cast-psub");
     if (t) t.textContent = p[0]; if (s) s.textContent = typeof p[1] === "function" ? p[1]() : p[1];
   }
   function renderTabs() {
-    var B = { alertas: dueReminders().length, conf: confLate().count, riscos: riscosAbertos().length, painel: rotina(mondayOf(TODAY)).late }, act = st.tab === "30" ? "mes" : st.tab;
+    var B = { painel: totalHoje() }, act = GRUPO[st.tab] || st.tab;
     document.getElementById("cast-tabs").innerHTML = NAV.map(function (g) {
       return '<div class="ngrp"><div class="nlabel">' + g[0] + "</div>" + g[1].map(function (t) {
         return '<button class="nv' + (act === t[0] ? " on" : "") + '" data-tab="' + t[0] + '"' + (act === t[0] ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[t[0]] + "</svg><span>" + t[1] + "</span>" + (B[t[0]] ? '<i class="nb">' + B[t[0]] + "</i>" : "") + "</button>";
@@ -912,7 +945,7 @@ window.iniciarCast = function (CTX) {
   }
 
   function viewConf() {
-    var pubs = confPubs(), html = '<div class="toolbar"><select id="f-conf" aria-label="Filtrar episódios"><option value="todos"' + (st.cf !== "pend" ? " selected" : "") + '>Todos os episódios</option><option value="pend"' + (st.cf === "pend" ? " selected" : "") + '>Só com pendência</option></select></div><p class="hint" style="margin-top:0">Cada episódio tem seis checagens com prazo relativo à publicação. O agendamento vem do calendário; as outras você marca aqui. Itens vencidos ficam em vermelho.</p>';
+    var pubs = confPubs(), html = '<div class="toolbar"><select id="f-conf" aria-label="Filtrar episódios"><option value="todos"' + (st.cf !== "pend" ? " selected" : "") + '>Todos os episódios</option><option value="pend"' + (st.cf === "pend" ? " selected" : "") + '>Só com pendência</option></select></div><p class="hint" style="margin-top:0">Três checagens por episódio, com prazo antes da publicação. O agendamento vem sozinho do calendário; as outras você marca aqui. Episódio já publicado não cobra mais.</p>';
     if (st.cf === "pend") pubs = pubs.filter(function (p) { return confItems(p).some(function (i) { return !i.done; }); });
     if (!pubs.length) return html + '<div class="empty-note">Nenhum episódio para mostrar.</div>';
     pubs.forEach(function (p) {
@@ -1056,14 +1089,24 @@ window.iniciarCast = function (CTX) {
       L.push("YouTube Studio (" + es.periodo + "): CTR das miniaturas " + pf2.format(es.total.ctr) + "% em " + fN(es.total.imp) + " impressões; duração média da visualização " + mmss(es.total.avg_s) + ".");
       (es.itens || []).filter(function (i) { return i.tipo === "episodio"; }).forEach(function (i) { L.push("Episódio " + i.ep + ": " + fN(i.views) + " views no período; CTR " + pf2.format(i.ctr) + "%; retenção " + (i.ret != null ? fP(i.ret) : "—") + "; primeiros 7 dias: " + (i.d7 ? fN(i.d7.views) + " views e " + sgn(i.d7.subs) + " inscritos" + (i.d7.dias < 7 ? " (parcial, " + i.d7.dias + " dias)" : "") : "—") + "."); });
     }
-    if (doc && doc.ig && doc.ig.views != null) {
+    var fech = cut < TODAY ? cut : add(TODAY, -1), nd_ = diff(fech, mon) + 1;
+    if (isCur) {
+      var vv = nd_ > 0 ? somaDias("views", mon, fech) : { s: 0, n: 0 }, pv = nd_ > 0 ? somaDias("views", add(mon, -7), add(fech, -7)) : { s: 0, n: 0 };
+      if (!vv.n) L.push("Instagram: a semana ainda não tem dia fechado (o dia de hoje entra amanhã). A comparação aparece a partir de amanhã.");
+      else {
+        var sv = somaDias("salvamentos", mon, fech), cm = somaDias("comentarios", mon, fech), sh = somaDias("compart", mon, fech);
+        L.push("Instagram (" + dm(mon) + " a " + dm(fech) + ", " + vv.n + (vv.n === 1 ? " dia fechado" : " dias fechados") + "): " + fN(vv.s) + " visualizações" + (pv.n === vv.n ? dd(vv.s, pv.s) + " contra os mesmos dias da semana anterior" : "") +
+          ", " + fN(sv.s) + " salvamentos, " + fN(cm.s) + " comentários, " + fN(sh.s) + " compartilhamentos.");
+      }
+    }
+    if (!isCur && doc && doc.ig && doc.ig.views != null) {
       var c = doc.ig, prev = ws.filter(function (w) { return w.fim < doc.fim && w.ig && w.ig.views != null; }).pop(), p = (prev && prev.ig) || {};
       L.push("Instagram" + (doc.periodo_ig ? " (" + doc.periodo_ig + ")" : "") + ": " + fN(c.views) + " visualizações" + dd(c.views, p.views) + ", " + fN(c.alcance) + " contas alcançadas, " + fN(c.interacoes) + " interações" + (c.salvamentos != null ? ", " + fN(c.salvamentos) + " salvamentos" : "") + ".");
       if (c.visitas != null) L.push("Funil do perfil: " + fN(c.visitas) + " visitas ao perfil e " + fN(c.toques) + " toques no link da bio" + (c.visitas ? " (" + fP(c.toques / c.visitas * 100) + ")" : "") + ". Mediana por post: " + fN(c.med_views) + " views e " + fN(c.med_inter) + " interações.");
       lines(doc.melhores).length && L.push("Melhores conteúdos: " + lines(doc.melhores).join(" | "));
       lines(doc.piores).length && L.push("Piores conteúdos: " + lines(doc.piores).join(" | "));
       doc.analise && L.push("Leitura: " + doc.analise);
-    } else L.push("Instagram (Insights): sem fechamento de métricas registrado nesta semana.");
+    } else if (!isCur) L.push("Instagram (Insights): sem fechamento de métricas registrado nesta semana.");
     sec.push({ h: "1. Resultados", items: L, empty: none });
     /* 2. Riscos e bloqueios */
     L = [];

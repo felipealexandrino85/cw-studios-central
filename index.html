@@ -1208,9 +1208,9 @@
   }
 
   // seções do CW Cast, abertas por baixo do item no menu lateral
-  const CAST_SECOES = [[null, [["resultados", "Resultados"], ["meta", "Metas"]]], ["Produção", [["mes", "Calendário"], ["conf", "Conferência"], ["alertas", "Pendências"]]],
-    ["Mais", [["painel", "Resumo da semana"], ["eps", "Episódios e vídeos"], ["metricas", "Métricas detalhadas"], ["riscos", "Riscos"], ["melhorias", "Melhorias"], ["reuniao", "Reunião"], ["equipe", "Equipe"]]]];
-  let castSecao = "resultados", castCont = {}, castMenuAberto = false;
+  // (1.84.1) CW Cast em 5 partes; o resto virou divisão no topo de cada parte
+  const CAST_SECOES = [[null, [["painel", "Hoje"], ["mes", "Calendário"], ["resultados", "Resultados"], ["reuniao", "Reunião"], ["equipe", "Configurar"]]]];
+  let castSecao = "painel", castCont = {}, castMenuAberto = false;
   function subCast() {
     return h("div", { class: "sb-sub", id: "sb-sub-cast", hidden: !castMenuAberto }, CAST_SECOES.map(([grupo, itens]) => [grupo && h("p", {}, grupo),
       itens.map(([id, nome]) => h("button", { class: "sb-subitem" + (aba === "cast" && castSecao === id ? " is-active" : ""), "data-cast": id,
@@ -1960,18 +1960,36 @@
     if (castDb) { castDb.puxar(); return; }
     castDb = criarCastDb();
     const podeEditar = ["gestor", "producao"].includes(eu.papel);
-    $("#cast-importar").hidden = !podeEditar;
-    window.iniciarCast({ db: castDb, user: { can: () => Promise.resolve(podeEditar) }, ajustarCard: ajustarCardCast,
+    $("#cast-importar").hidden = true;   // importação do painel antigo já foi feita (1.84.1)
+    carregarCortesCast().then(() => { if (castDb) castDb.puxar(); });
+    window.iniciarCast({ db: castDb, user: { can: () => Promise.resolve(podeEditar) }, ajustarCard: ajustarCardCast, cortesNoDia: (d) => CORTES_CAST.dia ? (CORTES_CAST.dia[d] || { postados: 0, programados: 0 }) : null,
       aoMudarSecao: (secao, contadores) => {
-        castSecao = secao === "30" ? "mes" : secao;
+        castSecao = secao;
         const novos = JSON.stringify(contadores || {}), mudou = novos !== JSON.stringify(castCont);
         castCont = contadores || {};
         if (mudou) { const sub = $("#sb-sub-cast"); if (sub) sub.replaceWith(subCast()); }
         atualizarSubCast();
       } });
-    if (castSecao !== "resultados") irParaSecaoCast(castSecao);
+    if (castSecao !== "painel") irParaSecaoCast(castSecao);
     castDb.puxar();
     setInterval(() => { if (aba === "cast" && !document.hidden) castDb.puxar(); }, 20000);
+    setInterval(() => { if (aba === "cast" && !document.hidden) carregarCortesCast(); }, 300000);
+  }
+  // cortes do CW Cast por dia, da Publicação: postado (hora do primeiro post) ou programado (agendado_para)
+  const CORTES_CAST = { dia: null };
+  async function carregarCortesCast() {
+    const desde = new Date(Date.now() - 100 * 864e5).toISOString();
+    const { data, error } = await db.from("publicacoes").select("estado,agendado_para,resultados,atualizado,programa").eq("programa", "cwcast").gte("criado", desde).limit(2000);
+    if (error) return;
+    const dia = {}, diaSP = (iso) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(iso));
+    for (const x of data || []) {
+      let t = null, k = null;
+      if (x.estado === "postado") { t = Object.values(x.resultados || {}).filter((v) => v && v.estado === "postado" && v.ts).map((v) => v.ts).sort()[0] || x.atualizado; k = "postados"; }
+      else if (["aprovado", "postando"].includes(x.estado) && x.agendado_para) { t = x.agendado_para; k = "programados"; }
+      if (!t) continue;
+      const d = diaSP(t); (dia[d] = dia[d] || { postados: 0, programados: 0 })[k]++;
+    }
+    CORTES_CAST.dia = dia;
   }
 
   // importação do painel antigo: { coleção: { id: dados } } ou { coleção: [ { id, ...dados } ] }
