@@ -4944,10 +4944,13 @@
     EST.estilos = ests.data || [];
     const LA = L.filter((l) => !["concluido", "cancelado"].includes(l.estado)), LE = L.filter((l) => ["concluido", "cancelado"].includes(l.estado));   // encerrados ficam recolhidos (Felipe, 09/11/2026: fila zerada)
     if (EST.vista === "folha" && linha !== "reels") EST.vista = "cortes";
-    const navEst = h("div", { class: "chips" }, [["cortes", linha === "reels" ? "🎬 Reels" : "✂️ Cortes"], ["estilos", "🎨 Estilos"], linha === "reels" ? ["folha", "📊 Folha"] : null].filter(Boolean).map(([v, t]) =>
+    const navEst = h("div", { class: "chips" }, [["cortes", linha === "reels" ? "🎬 Reels" : "✂️ Cortes"], ["estilos", "🎨 Estilos"], linha === "reels" ? ["folha", "📊 Folha"] : null, ["tempos", "⏱ Tempos"]].filter(Boolean).map(([v, t]) =>
       h("button", { class: "chip" + (EST.vista === v ? " tom-ok" : ""), style: "cursor:pointer;border:0;font-size:14px;padding:6px 12px", onclick: () => { EST.vista = v; desenharEsteira(); } }, t)));
     if (EST.vista === "estilos") return desenharEstilos(navEst);
-    if (EST.vista === "folha") return desenharFolhaReels(navEst, C.filter((c) => L.some((l) => l.id === c.lote_id)));
+    const CL = C.filter((c) => L.some((l) => l.id === c.lote_id));
+    EST.normal = medianaProducao(CL); EST.cl = CL; EST.lotes = L;
+    if (EST.vista === "folha") return desenharFolhaReels(navEst, CL);
+    if (EST.vista === "tempos") return desenharTempos(navEst, CL, L, E);
     const epDe = (id) => E.find((e) => e.id === id) || { nome: "episódio " + id };
     const barra = (pct) => h("div", { style: "height:8px;border-radius:6px;background:var(--surface-2);overflow:hidden" }, h("div", { style: `height:100%;width:${pct || 0}%;background:var(--brand)` }));
     const cartaoEp = (e) => { const [rot, tom] = ESTADO_EP[e.estado] || [e.estado, "tom-neutro"];
@@ -4987,7 +4990,8 @@
           c.ajuste_mudancas && !["na_fila", "produzindo"].includes(c.estado) ? h("div", { class: "nota" }, "Mudou: " + c.ajuste_mudancas) : null,
           avisoConferencia(c) ? h("span", { class: "chip " + (/DEFEITO NA CONFERÊNCIA/.test(c.etapa) ? "tom-critico" : "tom-aviso"), style: "justify-self:start;white-space:normal", title: avisoConferencia(c) },
             "⚠ " + avisoConferencia(c).slice(0, 110) + (avisoConferencia(c).length > 110 ? "…" : "")) : null),
-        td(h("span", { class: "chip " + tom }, rot)), td(["produzindo", "na_fila", "pausado"].includes(c.estado) ? c.etapa || (c.estado === "na_fila" ? "esperando um operário livre" : "") : c.erro || (dur ? `em ${duracao(dur)}` : "")),
+        td(h("span", { class: "chip " + tom }, rot)), h("td", {}, ["produzindo", "na_fila", "pausado"].includes(c.estado) ? c.etapa || (c.estado === "na_fila" ? "esperando um operário livre" : "") : c.erro || (dur ? `em ${duracao(dur)}` : ""),
+          demorando(c) ? h("div", {}, h("span", { class: "chip tom-critico", title: "Produzindo há mais que o dobro do normal desta linha" }, `⚠ ${duracao(demorando(c))} (normal ~${duracao(EST.normal)})`)) : null),
         h("td", {}, c.publicacao_id ? h("a", { href: "#publicacao", onclick: (ev) => { ev.preventDefault(); trocarAba("publicacao"); } }, "P-" + String(c.publicacao_id).padStart(4, "0")) : null,
           c.estado === "previa" ? h("button", { class: "botao amarelo peq", onclick: () => verPrevia(c) }, "▶ Ver prévia") : null,
           ["na_fila", "produzindo", "pausado", "previa", "erro", "reprovado"].includes(c.estado)
@@ -5088,7 +5092,7 @@
   function campoAjuste() {
     const lista = h("div", { style: "display:grid;gap:8px" });
     const linhas = [];
-    const novo = () => {
+    const novo = (t) => {
       const area = h("select", { "aria-label": "Área" }, AREAS_AJUSTE.map(([v, t]) => h("option", { value: v }, t)));
       const momento = h("input", { placeholder: "Momento (ex.: 0:12 ou 0:18–0:29)", "aria-label": "Momento", style: "min-width:0" });
       const pedido = h("textarea", { placeholder: "O que mudar (ex.: b-roll sem relação com a fala, troque por um vídeo de motoboy entregando)", style: "min-height:56px" });
@@ -5096,9 +5100,13 @@
       const tirar = h("button", { type: "button", class: "botao leve peq", "aria-label": "Tirar item", onclick: () => { linhas.splice(linhas.indexOf(linha), 1); caixa.remove(); } }, "✕");
       const caixa = h("div", { class: "card", style: "display:grid;gap:6px;padding:10px;min-width:0" },
         h("div", { style: "display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px" }, area, momento, tirar), pedido);
+      if (t != null) momento.value = mmss(t);
       linhas.push(linha); lista.append(caixa); pedido.focus();
     };
     novo();
+    // (1.82.0) 📍 no player: o momento do vídeo vira um item (usa o item vazio, se houver)
+    const marcar = (t) => { const vazio = linhas.find((l) => !l.pedido.value.trim() && !l.momento.value.trim());
+      if (vazio) { vazio.momento.value = mmss(t); vazio.pedido.focus(); } else novo(t); };
     const el = h("div", { style: "display:grid;gap:6px" }, lista,
       h("button", { type: "button", class: "botao leve peq", style: "justify-self:start", onclick: novo }, "+ outro item"),
       h("span", { class: "nota" }, "Um item por mudança. O corte só muda no que você pedir: o resto (headline, imagens, enquadramento…) fica igual."));
@@ -5107,7 +5115,7 @@
       const tag = [area.value, momento.value.trim()].filter(Boolean).join(" · ");
       return (tag ? `[${tag}] ` : "") + p.replace(/\s*\n+\s*/g, " ");
     }).filter(Boolean).join("\n");
-    return { el, texto, itens: () => texto().split("\n").filter(Boolean) };
+    return { el, texto, marcar, itens: () => texto().split("\n").filter(Boolean) };
   }
   function campoPrints() {
     const arquivos = [], lista = h("div", { class: "chips" });
@@ -5126,7 +5134,8 @@
         if (!error) caminhos.push(cam);
       }
       return caminhos;
-    }, soltar() { $("#detalhe").removeEventListener("paste", colar); } };
+    }, soltar() { $("#detalhe").removeEventListener("paste", colar); },
+    adicionar(f) { if (arquivos.length < 6) { arquivos.push(f); pintar(); } } };
   }
   // ficha do corte (28/10/2026): o que a esteira decidiu, editável por qualquer pessoa do time. O que é mecânico (headline,
   // tirar momento, trilha, palavra da legenda) a esteira aplica sem IA; trocar/pôr imagem vai para a IA só naquele item.
@@ -5234,9 +5243,58 @@
     if (!$("#detalhe").open) $("#detalhe").showModal();
     ACOMP.timer = setInterval(() => { if (!$("#detalhe").open || ACOMP.id !== c0.id) { clearInterval(ACOMP.timer); return; } if (!document.hidden) desenhar(); }, 5000);
   }
+  // tempos por etapa (1.82.0): onde o tempo vai em cada corte/reel e o que está demorando agora
+  const medianaPos = (xs) => { const v = xs.filter((x) => x > 0).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; };
+  const medianaProducao = (cs) => medianaPos(cs.filter((c) => ["previa", "aprovado", "entregue"].includes(c.estado)).slice(-40).map((c) => c.producao_seg || 0));
+  const correndoSeg = (c) => c.estado === "produzindo" && c.iniciado ? Math.round((Date.now() - new Date(c.iniciado)) / 1000) : 0;
+  const demorando = (c) => { const s = correndoSeg(c); return EST.normal && s > Math.max(2 * EST.normal, 1800) ? s : 0; };
+  function etapasLongas(c, n = 2) {   // as etapas da última rodada que mais tomaram tempo (diferença entre um passo e o próximo)
+    const ps = (Array.isArray(c.passos) ? c.passos : []).map((x) => ({ e: x.e, t: +new Date(x.t) })).filter((x) => x.t);
+    const ds = ps.slice(0, -1).map((x, i) => ({ e: x.e, s: Math.round((ps[i + 1].t - x.t) / 1000) })).filter((x) => x.s >= 60 && etapaDeGente(x.e));
+    return ds.sort((a, b) => b.s - a.s).slice(0, n);
+  }
+  function desenharTempos(navEst, cortes, lotes, eps) {
+    const reels = linhaEst() === "reels";
+    const feitos = cortes.filter((c) => ["previa", "aprovado", "entregue"].includes(c.estado) && c.producao_seg > 0).sort((a, b) => b.id - a.id).slice(0, 40);
+    const agora = cortes.filter((c) => c.estado === "produzindo").sort((a, b) => correndoSeg(b) - correndoSeg(a));
+    const fila = cortes.filter((c) => c.estado === "na_fila").length;
+    const epDoCorte = (c) => { const l = lotes.find((x) => x.id === c.lote_id); return l ? eps.find((e) => e.id === l.episodio_id) : null; };
+    const preparo = (e) => e && e.pronto_em && e.criado ? Math.round((new Date(e.pronto_em) - new Date(e.criado)) / 1000) : null;
+    const prods = feitos.map((c) => c.producao_seg), p90 = prods.length ? prods.slice().sort((a, b) => a - b)[Math.floor(prods.length * 0.9)] : null;
+    const preps = reels ? eps.map(preparo).filter((x) => x > 0) : [];
+    const longas = {};
+    for (const c of feitos) for (const x of etapasLongas(c, 3)) { const k = x.e.replace(/\d+(\.\d+)?/g, "#").slice(0, 60); (longas[k] = longas[k] || []).push(x.s); }
+    const topoLongas = Object.entries(longas).map(([k, v]) => [k, medianaPos(v), v.length]).sort((a, b) => b[1] * b[2] - a[1] * a[2]).slice(0, 6);
+    encher(corpoEst(), navEst,
+      h("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px" },
+        numero([EST.normal ? duracao(EST.normal) : "—", "produção normal (mediana)"]),
+        numero([p90 ? duracao(p90) : "—", "9 em cada 10 ficam abaixo de"]),
+        reels ? numero([medianaPos(preps) ? duracao(medianaPos(preps)) : "—", "chegada até começar a editar"]) : null,
+        numero([String(agora.length) + (fila ? ` + ${fila} na fila` : ""), "produzindo agora"])),
+      agora.length ? [h("h3", { class: "grupo" }, "Agora"), h("div", { class: "tabela" }, h("table", {}, h("thead", {}, h("tr", {}, ["Corte", "Há quanto tempo", "Fazendo"].map((t) => h("th", {}, t)))),
+        h("tbody", {}, agora.map((c) => h("tr", { style: "cursor:pointer", onclick: () => acompanharCorte(c, epDoCorte(c)) },
+          h("td", {}, h("b", {}, c.titulo), c.ajuste ? h("div", { class: "nota" }, "ajuste") : null),
+          h("td", {}, duracao(correndoSeg(c)), demorando(c) ? h("span", { class: "chip tom-critico", style: "margin-left:6px" }, "acima do normal") : null),
+          td(etapaDeGente(c.etapa) ? c.etapa : "trabalhando"))))))] : null,
+      topoLongas.length ? [h("h3", { class: "grupo" }, "Etapas que mais tomam tempo"), h("p", { class: "nota" }, "Somando os últimos cortes: a etapa, quanto ela costuma levar e em quantos cortes apareceu entre as mais longas."),
+        h("div", { class: "tabela" }, h("table", {}, h("tbody", {}, topoLongas.map(([k, m, n]) => h("tr", {}, td(k), td(duracao(m)), td(n + "×", 1)))))) ] : null,
+      h("h3", { class: "grupo" }, "Últimos " + (reels ? "reels" : "cortes")),
+      feitos.length ? h("div", { class: "tabela" }, h("table", {}, h("thead", {}, h("tr", {}, [reels ? "Reel" : "Corte", reels ? "Chegada → editar" : null, "Produção", "Rodadas", "Ajustes", "Etapas mais longas"].filter(Boolean).map((t) => h("th", {}, t)))),
+        h("tbody", {}, feitos.map((c) => { const lento = EST.normal && c.producao_seg > 2 * EST.normal;
+          return h("tr", {}, h("td", {}, h("b", {}, c.titulo)), reels ? td(preparo(epDoCorte(c)) ? duracao(preparo(epDoCorte(c))) : "—") : null,
+            h("td", {}, duracao(c.producao_seg), lento ? h("span", { class: "chip tom-critico", style: "margin-left:6px" }, "lento") : null),
+            td(String(c.tentativas || 1), 1), td(String((c.qc && c.qc.ajustes) || 0), 1),
+            h("td", { class: "nota" }, etapasLongas(c).map((x) => `${x.e.slice(0, 50)} (${duracao(x.s)})`).join(" · ") || "—")); }))))
+        : h("div", { class: "vazio" }, "Ainda sem cortes terminados nesta linha."));
+  }
   // folha dos reels (1.76.0): o que a conferência medida viu em cada reel, quantos ajustes e se saiu de primeira
-  function desenharFolhaReels(navEst, cortes) {
+  async function desenharFolhaReels(navEst, cortes) {
     const R = cortes.filter((c) => c.qc).sort((a, b) => b.id - a.id).slice(0, 60);
+    // (1.82.0) desempenho depois de postado: o robô publicador grava as métricas de cada post (Instagram) na publicação
+    const pubIds = R.map((c) => c.publicacao_id).filter(Boolean), met = {};
+    if (pubIds.length) { const { data } = await db.from("publicacoes").select("id,metricas").in("id", pubIds); for (const p of data || []) met[p.id] = (p.metricas || {}).instagram || null; }
+    const temMet = Object.values(met).some(Boolean);
+    const fmtN = (n) => n == null ? "—" : n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(".", ",") + " mil" : String(n);
     const prontos = R.filter((c) => ["aprovado", "entregue"].includes(c.estado));
     const primeira = prontos.filter((c) => !(c.qc.ajustes > 0)).length;
     const conta = {};
@@ -5260,7 +5318,8 @@
           numero([mt ? duracao(Math.round(mt)) : "—", "tempo médio de produção"])),
         topo.length ? h("p", { class: "nota" }, "Defeitos que mais aparecem: " + topo.map(([k, n]) => `${NOME[k] || k} (${n})`).join(" · ")) : null,
         pedTopo.length ? h("p", { class: "nota" }, "Pedidos que mais ficam sem fazer: " + pedTopo.map(([k, n]) => `${TIPO_PED[k] || k} (${n} de ${pedTot[k]})`).join(" · ")) : null,
-        h("div", { class: "tabela" }, h("table", {}, h("thead", {}, h("tr", {}, ["Reel", "Duração", "Defeitos", "Avisos", "Produção", "Ajustes", "De primeira"].map((t) => h("th", {}, t)))),
+        temMet ? h("p", { class: "nota" }, "Views e retenção: Instagram, lidos 1x por dia pelo robô publicador.") : null,
+        h("div", { class: "tabela" }, h("table", {}, h("thead", {}, h("tr", {}, ["Reel", "Duração", "Defeitos", "Avisos", "Produção", "Ajustes", "De primeira", temMet ? "Views" : null, temMet ? "Retenção" : null].filter(Boolean).map((t) => h("th", {}, t)))),
           h("tbody", {}, R.map((c) => { const q = c.qc, [rot, tom] = ESTADO_CORTE[c.estado] || [c.estado, "tom-neutro"];
             return h("tr", { style: "cursor:pointer", onclick: () => c.estado === "previa" ? verPrevia(c) : null },
               h("td", {}, h("b", {}, c.titulo), h("div", { class: "nota" }, h("span", { class: "chip " + tom }, rot), " " + (q.modo || ""))),
@@ -5268,7 +5327,9 @@
               h("td", { title: (q.graves || []).join("\n") }, (q.graves || []).length ? h("span", { class: "chip tom-critico" }, String(q.graves.length)) : "0"),
               h("td", { title: (q.avisos || []).join("\n") }, String((q.avisos || []).length)),
               td(q.tempo_s ? duracao(q.tempo_s) : "—"), td(String(q.ajustes || 0), 1),
-              td(["aprovado", "entregue"].includes(c.estado) ? (q.ajustes > 0 ? "não" : "✅ sim") : "—")); }))))]);
+              td(["aprovado", "entregue"].includes(c.estado) ? (q.ajustes > 0 ? "não" : "✅ sim") : "—"),
+              temMet ? td(fmtN((met[c.publicacao_id] || {}).views), 1) : null,
+              temMet ? td((met[c.publicacao_id] || {}).retencao_pct != null ? Math.round(met[c.publicacao_id].retencao_pct) + "%" : "—", 1) : null); }))))]);
   }
   // conferência medida do reel na prévia: defeitos, avisos e "não é defeito" (o alarme falso não é cobrado de novo)
   const IC_PEDIDO = { feito: "✅", nao_feito: "❌", sem_medida: "❓" };
@@ -5290,7 +5351,7 @@
       (q.ouvido || []).filter((x) => x.sev !== "LOW").map((x) => h("div", { class: "aviso" + (["BLOCKER", "HIGH"].includes(x.sev) && !x.liberado ? " erro" : ""), style: "display:grid;gap:4px" },
         h("span", {}, h("b", {}, `${x.item} · ${Number(x.t || 0).toFixed(1)} s: `), x.obs || ""),
         x.liberado ? h("span", { class: "nota" }, "✓ liberado como alarme falso" + (x.liberado_por ? " por " + x.liberado_por.split("@")[0] : ""))
-          : pode ? h("div", {}, h("button", { class: "botao leve peq", onclick: umaVez(async () => {
+          : pode ? h("div", {}, h("button", { class: "botao leve peq", title: "Este alarme não é cobrado de novo. Regra marcada 3 vezes em 30 dias passa a ser só aviso (legenda, marca e palavrão nunca)", onclick: umaVez(async () => {
             const { error } = await db.rpc("cw_qc_liberar", { p_corte: c.id, p_item: x.item, p_texto: x.texto || "" });
             if (error) return alert(error.message);
             x.liberado = true; x.liberado_por = eu.email; desenhar(); }) }, "Não é defeito")) : null)),
@@ -5298,16 +5359,53 @@
     desenhar();
     return caixa;
   }
+  // quadro do vídeo num momento, como imagem (num vídeo à parte, com CORS; se o navegador não deixar, segue sem o print)
+  async function quadroDoVideo(url, t, nome) {
+    try {
+      const v = document.createElement("video"); v.crossOrigin = "anonymous"; v.muted = true; v.preload = "auto"; v.src = url;
+      await new Promise((ok, erro) => { v.onloadeddata = ok; v.onerror = erro; setTimeout(erro, 15000); });
+      v.currentTime = Math.max(0, t);
+      await new Promise((ok, erro) => { v.onseeked = ok; setTimeout(erro, 15000); });
+      const cv = document.createElement("canvas"); cv.width = v.videoWidth; cv.height = v.videoHeight;
+      cv.getContext("2d").drawImage(v, 0, 0);
+      const b = await new Promise((ok) => cv.toBlob(ok, "image/jpeg", 0.85)); v.removeAttribute("src"); v.load();
+      return b ? new File([b], nome, { type: "image/jpeg" }) : null;
+    } catch (e) { return null; }
+  }
   async function verPrevia(c) {
     const { data } = await db.storage.from("previas").createSignedUrl(c.previa, 3600);
     const nota = campoAjuste();
     const prints = campoPrints();
     const msg = h("div", { class: "aviso erro", hidden: true });
     const ficha = blocoFicha(c);
+    const video = data && data.signedUrl ? h("video", { src: data.signedUrl, controls: true, playsinline: true, preload: "metadata", style: "width:100%;max-width:340px;max-height:60vh;border-radius:12px;background:#000;justify-self:center" }) : null;
+    // (1.82.0) 📍 marca o momento do vídeo no pedido, com o quadro como print; ⇆ compara com a versão anterior lado a lado
+    const marcar = umaVez(async () => { if (!video) return; video.pause(); const t = video.currentTime; nota.marcar(t);
+      const f = await quadroDoVideo(data.signedUrl, t, `momento-${mmss(t).replace(":", "m")}s.jpg`); if (f) prints.adicionar(f); });
+    const comparar = h("div", { style: "display:grid;gap:6px" });
+    const abrirComparar = umaVez(async () => {
+      if (comparar.childElementCount) { encher(comparar); return; }
+      const { data: ant } = await db.storage.from("previas").createSignedUrl(c.previa_anterior, 3600);
+      if (!ant || !ant.signedUrl) { encher(comparar, h("div", { class: "aviso" }, "Não consegui abrir a versão anterior.")); return; }
+      const est = "width:100%;max-height:55vh;border-radius:12px;background:#000";
+      const va = h("video", { src: ant.signedUrl, controls: true, playsinline: true, preload: "metadata", muted: true, style: est });
+      const vn = h("video", { src: data.signedUrl, controls: true, playsinline: true, preload: "metadata", style: est });
+      const juntos = () => { va.currentTime = vn.currentTime = 0; va.muted = true; va.play(); vn.play(); };
+      encher(comparar, h("div", { style: "display:grid;grid-template-columns:1fr 1fr;gap:8px" },
+        h("div", { style: "display:grid;gap:4px" }, h("b", {}, "Antes"), va), h("div", { style: "display:grid;gap:4px" }, h("b", {}, "Depois (esta prévia)"), vn)),
+        h("button", { type: "button", class: "botao leve peq", style: "justify-self:start", onclick: juntos }, "▶ Tocar os dois juntos (som do depois)"));
+    });
+    const legenda = (c.legenda_post || "").trim();
     encher($("#detalhe-corpo"), h("h2", {}, `${c.ordem}. ${c.titulo}`),
       h("p", { class: "nota", style: "margin:0" }, `${mmss(c.inicio)}–${mmss(c.fim)} do episódio${c.final_drive ? " · no Drive: " + c.final_drive.split("/").slice(-2).join("/") : ""}`),
-      data && data.signedUrl ? h("video", { src: data.signedUrl, controls: true, playsinline: true, preload: "metadata", style: "width:100%;max-width:340px;max-height:60vh;border-radius:12px;background:#000;justify-self:center" })
-        : h("div", { class: "aviso" }, "Não consegui abrir a prévia."),
+      video || h("div", { class: "aviso" }, "Não consegui abrir a prévia."),
+      video ? h("div", { class: "acoes", style: "justify-content:center;margin:0" },
+        h("button", { type: "button", class: "botao leve peq", title: "Pausa o vídeo e cria um item de mudança neste momento, com o quadro como print", onclick: marcar }, "📍 Marcar este momento"),
+        c.previa_anterior ? h("button", { type: "button", class: "botao leve peq", onclick: abrirComparar }, "⇆ Comparar com a versão anterior") : null) : null,
+      comparar,
+      legenda ? h("details", { class: "card" }, h("summary", { style: "cursor:pointer" }, h("b", {}, "📝 Legenda sugerida para o post")),
+        h("p", { style: "white-space:pre-wrap;margin:8px 0" }, legenda),
+        h("button", { type: "button", class: "botao leve peq", onclick: (ev) => { navigator.clipboard.writeText(legenda).then(() => { ev.target.textContent = "✓ Copiada"; }); } }, "Copiar")) : null,
       c.ajuste_mudancas ? h("div", { class: "aviso" }, h("b", {}, "O que mudou nesta versão: "), c.ajuste_mudancas) : null,
       avisoConferencia(c) ? h("div", { class: "aviso" + (/DEFEITO NA CONFERÊNCIA/.test(c.etapa) ? " erro" : "") }, h("b", {}, "A conferência automática viu: "), avisoConferencia(c)) : null,
       blocoPedido(c.qc),
@@ -5365,11 +5463,12 @@
       return caminhos;
     } };
   }
-  function pedirEstilo(x) {   // x = estilo para melhorar; sem x = estilo novo a partir de referências
+  function pedirEstilo(x, inicial) {   // x = estilo para melhorar; sem x = estilo novo a partir de referências
     const nome = h("input", { placeholder: linhaEst() === "reels" ? "Ex.: Reels CW · cartões grandes" : "Ex.: CW Cast · legenda gigante" });
     const base = h("select", {}, EST.estilos.filter((e) => e.ativo).map((e) => h("option", { value: e.id, selected: e.padrao || null }, e.nome)));
     const pedido = h("textarea", { style: "min-height:110px", placeholder: x ? "O que melhorar (ex.: legenda maior e mais para cima; menos zoom; gancho com a frase mais forte em 2 linhas; trilha mais baixa)…"
       : "Como você quer que fique (ex.: igual às referências: legenda palavra por palavra no meio da tela, cortes secos a cada 2 s, sem P&B)…" });
+    if (inicial) pedido.value = inicial;
     const refs = campoRefs(), msg = h("div", { class: "aviso erro", hidden: true });
     encher($("#detalhe-corpo"), h("h2", {}, x ? `✨ Melhorar "${x.nome}"` : "🎨 Criar estilo por referência"),
       x ? null : h("label", {}, "Nome do estilo", nome), x ? null : h("label", {}, "Partir de qual estilo (scripts, fontes e sons que ele já usa)", base),
@@ -5414,6 +5513,24 @@
       msg, h("div", { class: "acoes" }, h("button", { class: "botao leve", onclick: () => $("#detalhe").close() }, "Fechar")));
     $("#detalhe").showModal();
   }
+  // o estilo aprende (1.82.0): pedido que se repete nos últimos reels do estilo vira sugestão de deixar no padrão
+  const SUG_TIPO = { menos_zoom: "Menos zoom por padrão (teto de zoom baixo, sem punch-in forte)", cortar_menos: "Cortar menos: manter as falas inteiras e tirar só as pausas",
+    musica: "Trilha de fundo sempre audível, baixando sob a voz", acelerar: "Acelerar deslocamentos, caminhadas e esperas em vez de cortar",
+    encerramento: "Encerramento da marca sempre no final", legenda: "Legenda com mais destaque nas palavras-chave", transicao: "Transição na troca de bloco (flash/whip com whoosh)",
+    zoom: "Punch-in nas frases fortes", desacelerar: "Câmera lenta nas reações", congelar: "Congelar o quadro no ponto alto" };
+  function sugestoesEstilo(x, pode) {
+    if (!pode || !x.ativo || linhaEst() !== "reels") return null;
+    const lotes = (EST.lotes || []).filter((l) => l.estilo_id === x.id).map((l) => l.id);
+    const cs = (EST.cl || []).filter((c) => lotes.includes(c.lote_id) && c.qc && (c.qc.checklist || []).length).sort((a, b) => b.id - a.id).slice(0, 12);
+    const conta = {};
+    for (const c of cs) for (const t of new Set((c.qc.checklist || []).map((i) => i.tipo))) if (SUG_TIPO[t]) conta[t] = (conta[t] || 0) + 1;
+    const sug = Object.entries(conta).filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    if (!sug.length) return null;
+    return h("div", { class: "aviso", style: "display:grid;gap:6px" }, h("b", {}, "💡 Pedido que se repete"),
+      sug.map(([t, n]) => h("div", { style: "display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap" },
+        h("span", {}, `${SUG_TIPO[t]} — pedido em ${n} dos últimos ${cs.length} reels`),
+        h("button", { class: "botao leve peq", onclick: () => pedirEstilo(x, SUG_TIPO[t] + ` (pedido em ${n} dos últimos ${cs.length} reels: deixar como padrão do estilo, sem precisar pedir)`) }, "✨ Deixar no padrão"))));
+  }
   async function desenharEstilos(navEst) {
     const g = eu.papel === "gestor", pode = g || !!meuSlug();
     const salvar = async (id, dados) => { const { error } = await db.rpc("cw_estilo_salvar", { p_id: id, p_dados: dados }); if (error) return alert(error.message); desenharEsteira(); };
@@ -5434,6 +5551,7 @@
               x.kit ? h("span", { class: "chip tom-neutro" }, KITS[x.kit]) : null, !x.ativo ? h("span", { class: "chip tom-neutro" }, x.versao ? "Desligado" : "Em criação") : null)),
           h("span", { class: "nota" }, x.descricao),
           versoesDe(x.id).slice(0, 4).map((v) => linhaVer(x, v)),
+          sugestoesEstilo(x, pode),
           h("div", { class: "acoes", style: "margin:0" },
             pode && x.versao ? h("button", { class: "botao leve peq", onclick: () => pedirEstilo(x) }, "✨ Melhorar") : null,
             g && !x.padrao && x.ativo ? h("button", { class: "botao leve peq", onclick: () => salvar(x.id, { padrao: true }) }, "Tornar padrão") : null,
