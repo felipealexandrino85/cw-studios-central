@@ -5372,7 +5372,11 @@
       enviar.disabled = !mud.length; aprovar.disabled = mud.length > 0;
       aprovar.title = mud.length ? "Você tem mudanças na lista: envie ou tire antes de aprovar" : "";
     };
-    const add = (o) => { if (!mud.some((x) => JSON.stringify(x) === JSON.stringify(o))) mud.push(o); fechaForm(); erro(""); pintar(); };
+    const MOM = ["momento_trocar", "momento_remover", "momento_adicionar", "pb_remover"];
+    const add = (o) => {   // um pedido por imagem: trocar e tirar a mesma imagem não vão juntos (o último vale)
+      if (MOM.includes(o.tipo)) for (let i = mud.length - 1; i >= 0; i--) if (MOM.includes(mud[i].tipo) && Math.abs(mud[i].t - o.t) < 0.05) mud.splice(i, 1);
+      if (["foto_gancho", "headline"].includes(o.tipo) || o.tipo.startsWith("trilha_")) for (let i = mud.length - 1; i >= 0; i--) if (mud[i].tipo === o.tipo || (o.tipo.startsWith("trilha_") && mud[i].tipo.startsWith("trilha_"))) mud.splice(i, 1);
+      if (!mud.some((x) => JSON.stringify(x) === JSON.stringify(o))) mud.push(o); fechaForm(); erro(""); pintar(); };
     const comPrint = async (t) => { if (!url) return; const fq = await quadroDoVideo(url, t, `momento-${mmss(t).replace(":", "m")}s.jpg`); if (fq) prints.adicionar(fq); };
     // ações no ponto do vídeo
     const trocarImagem = () => { const t = pausa(), m = perto(t);
