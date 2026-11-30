@@ -967,16 +967,16 @@
     ["motion", "Legenda e motion"], ["render", "Render"], ["acabamento", "Acabamento (Premiere)"], ["revisao", "Revisão"], ["entrega", "Entrega"]];
   // menu lateral: seções com [id, nome]; "extras" abrem por botão (Pedir edição, no topo)
   const MENU = {
-    gestor: [["Operação", [["inicio", "Início"], ["sala", "Sala"], ["aovivo", "Ao vivo"], ["demandas", "Demandas"]]], ["Programas", [["cast", "CW Cast"], ["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["publicacao", "Publicação"]]],
+    gestor: [["Operação", [["inicio", "Início"], ["sala", "Sala"], ["aovivo", "Ao vivo"], ["demandas", "Demandas"]]], ["Programas", [["cast", "CW Cast"], ["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["reels", "FabI.Ano · reels"], ["publicacao", "Publicação"]]],
              ["Gestão", [["relatorio", "Relatório"], ["agentes", "Oficina"], ["conhecimento", "Conhecimento"], ["ferramentas", "Ferramentas"], ["servidor", "Servidor"], ["conexoes", "Conexões"], ["gestao", "Pessoas"], ["permissoes", "Permissões"]]]],
-    producao: [["Programas", [["cast", "CW Cast"], ["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["publicacao", "Publicação"]]], ["Operação", [["sala", "Sala"], ["aovivo", "Ao vivo"], ["demandas", "Demandas"], ["agentes", "Oficina"]]]],
-    editor: [["Meu trabalho", [["meudia", "Meu dia"], ["agentes", "Oficina"], ["ferramentas", "Ferramentas"], ["entregas", "Minhas entregas"]]], ["Time", [["sala", "Sala"], ["aovivo", "Ao vivo"], ["demandas", "Fila"], ["cast", "CW Cast"], ["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["publicacao", "Publicação"]]]],
+    producao: [["Programas", [["cast", "CW Cast"], ["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["reels", "FabI.Ano · reels"], ["publicacao", "Publicação"]]], ["Operação", [["sala", "Sala"], ["aovivo", "Ao vivo"], ["demandas", "Demandas"], ["agentes", "Oficina"]]]],
+    editor: [["Meu trabalho", [["meudia", "Meu dia"], ["agentes", "Oficina"], ["ferramentas", "Ferramentas"], ["entregas", "Minhas entregas"]]], ["Time", [["sala", "Sala"], ["aovivo", "Ao vivo"], ["demandas", "Fila"], ["cast", "CW Cast"], ["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["reels", "FabI.Ano · reels"], ["publicacao", "Publicação"]]]],
     solicitante: [["Time", [["sala", "Sala"]]]],   // Pedir edição e Meus pedidos saíram do menu em 26/11/2026 (sem uso)
   };
   const EXTRAS = { gestor: ["padrao"], producao: [], editor: [], solicitante: [] };   // abas sem item no menu (Meu computador, Kit e Pedir edição saíram em 26/11/2026)
   // permissões extras (aba Permissões): o que a gestão liberou para esta pessoa além do papel dela
   const tenho = (x) => eu.papel === "gestor" || (eu.extras || []).includes(x);
-  const ABAS_ESTEIRA = [["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"]];
+  const ABAS_ESTEIRA = [["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["reels", "FabI.Ano · reels"]];
   const ABAS_EXTRA = { operacao: ABAS_ESTEIRA, estilos: ABAS_ESTEIRA, publicacao: [["publicacao", "Publicação"]], contas: [["publicacao", "Publicação"], ["conexoes", "Conexões"]],
                        servidor: [["servidor", "Servidor"]], conta_claude: [["servidor", "Servidor"], ["conexoes", "Conexões"]] };
   function menuDe(papel) {
@@ -988,7 +988,7 @@
   }
   const abasDe = (papel) => menuDe(papel).flatMap(([, itens]) => itens.map(([id]) => id)).concat(EXTRAS[papel] || []);
   // menu enxuto (04/11/2026): abas parecidas viram um item só; dentro da aba aparecem as divisões no topo
-  const GRUPOS_MENU = [["g-inicio", "Início", ["inicio", "aovivo"]], ["g-esteira", "Esteira", ["esteira", "canal2", "dark", "nanquim", "glautin"]],
+  const GRUPOS_MENU = [["g-inicio", "Início", ["inicio", "aovivo"]], ["g-esteira", "Esteira", ["esteira", "canal2", "dark", "nanquim", "glautin", "reels"]],
                        ["g-ias", "IAs", ["agentes", "conhecimento", "ferramentas"]], ["g-pessoas", "Pessoas", ["gestao", "permissoes"]]];
   const ICONE_GRUPO = { "g-inicio": "inicio", "g-esteira": "esteira", "g-ias": "agentes", "g-pessoas": "gestao" };
   const GRUPO_LEMBRA = {};   // última divisão aberta de cada grupo
