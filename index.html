@@ -5246,6 +5246,11 @@
     const media = (xs) => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
     const tempos = R.map((c) => c.qc.tempo_s).filter((x) => x > 0), mt = media(tempos);
     const topo = Object.entries(conta).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const TIPO_PED = { acelerar: "acelerar", desacelerar: "câmera lenta", congelar: "congelar", transicao: "transição", menos_zoom: "menos zoom", zoom: "zoom",
+      cortar_menos: "não cortar falas", encerramento: "encerramento", musica: "música", legenda: "legenda", outro: "outros" };
+    const ped = {}, pedTot = {};
+    for (const c of R) for (const x of c.qc.checklist || []) { pedTot[x.tipo] = (pedTot[x.tipo] || 0) + 1; if (x.status === "nao_feito") ped[x.tipo] = (ped[x.tipo] || 0) + 1; }
+    const pedTopo = Object.entries(ped).sort((a, b) => b[1] - a[1]).slice(0, 5);
     encher(corpoEst(), navEst,
       !R.length ? h("div", { class: "vazio" }, "Nenhum reel com a conferência medida ainda. A folha aparece a partir do próximo reel do FabI.Ano.") : [
         h("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px" },
@@ -5254,6 +5259,7 @@
           numero([String(R.filter((c) => (c.qc.graves || []).length).length), "com defeito no fim"]),
           numero([mt ? duracao(Math.round(mt)) : "—", "tempo médio de produção"])),
         topo.length ? h("p", { class: "nota" }, "Defeitos que mais aparecem: " + topo.map(([k, n]) => `${NOME[k] || k} (${n})`).join(" · ")) : null,
+        pedTopo.length ? h("p", { class: "nota" }, "Pedidos que mais ficam sem fazer: " + pedTopo.map(([k, n]) => `${TIPO_PED[k] || k} (${n} de ${pedTot[k]})`).join(" · ")) : null,
         h("div", { class: "tabela" }, h("table", {}, h("thead", {}, h("tr", {}, ["Reel", "Duração", "Defeitos", "Avisos", "Produção", "Ajustes", "De primeira"].map((t) => h("th", {}, t)))),
           h("tbody", {}, R.map((c) => { const q = c.qc, [rot, tom] = ESTADO_CORTE[c.estado] || [c.estado, "tom-neutro"];
             return h("tr", { style: "cursor:pointer", onclick: () => c.estado === "previa" ? verPrevia(c) : null },
