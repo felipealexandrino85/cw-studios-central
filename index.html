@@ -39,8 +39,8 @@
     --glow-cta: 0 12px 26px -12px rgba(24, 99, 220, .4);
     --shadow-card: 0 18px 40px -24px rgba(89, 50, 122, .28);
     --r-lg: 24px; --r-md: 16px; --r-sm: 10px;
-    --font-display: "Nunito", "Museo Sans Rounded", ui-rounded, system-ui, sans-serif;
-    --font-body: "Inter", system-ui, -apple-system, sans-serif;
+    --font-display: "Nunito", "Museo Sans Rounded", ui-rounded, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+    --font-body: "Inter", system-ui, -apple-system, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
     color-scheme: light;
   }
   * { box-sizing: border-box; }
@@ -2926,7 +2926,7 @@
         c ? h("button", { class: "botao " + (c.aprova_tudo ? "amarelo" : "leve") + " peq", onclick: () => escAprovarTudo(c) }, c.aprova_tudo ? "Desligar aprovar tudo" : "Aprovar tudo") : null,
         c ? seletorModelo(c.modelo, async (v) => { const { error } = await db.rpc("cw_esc_modelo", { p_conversa: c.id, p_modelo: v }); if (error) return alert(error.message); c.modelo = v; }) : null,
         ativa ? h("button", { class: "botao perigo peq", onclick: () => escParar(c) }, "Parar") : null,
-        minhaGravacao() ? h("button", { class: "botao perigo peq", onclick: () => terminarGravacao(minhaGravacao()) }, "⏹ Terminei a gravação")
+        minhaGravacao() ? h("button", { class: "botao perigo peq", onclick: () => terminarGravacao(minhaGravacao()) }, "⏹️ Terminei a gravação")
           : h("button", { class: "botao leve peq", onclick: iniciarGravacao }, "🎬 Estou gravando"),
         brutoPendente() ? h("button", { class: "botao leve peq", onclick: () => terminarGravacao(brutoPendente()) }, "⬆ Subir brutos") : null,
         h("button", { class: "botao leve peq", onclick: abrirPersonalizar }, "🎨 Meu bonequinho"),
@@ -3072,7 +3072,7 @@
     };
     const botoes = [h("button", { class: "botao amarelo", onclick: () => terminar(true) }, g.fim ? "Subir" : "Terminar e subir"),
       g.fim ? null : h("button", { class: "botao leve", onclick: () => terminar(false) }, "Terminar sem subir agora")].filter(Boolean);
-    encher($("#detalhe-corpo"), h("h2", {}, g.fim ? "⬆ Subir os brutos" : "⏹ Terminei a gravação"),
+    encher($("#detalhe-corpo"), h("h2", {}, g.fim ? "⬆ Subir os brutos" : "⏹️ Terminei a gravação"),
       h("p", { class: "nota", style: "margin:0" }, `"${g.titulo}" · começou ${horaBR(g.inicio)}. Os arquivos vão para "0. GRAVAÇÕES" no Drive, numa pasta só desta gravação, com a sua conta Google.`),
       h("label", { for: "grav-arquivos" }, "Brutos (vídeo e áudio)", entrada), lista, msg,
       h("div", { class: "acoes" }, botoes, h("button", { class: "botao leve", onclick: () => $("#detalhe").close() }, "Fechar")));
@@ -3940,17 +3940,17 @@
         g.ultimo_postado && h("span", { class: "chip tom-neutro" }, "último postado " + diaHora(g.ultimo_postado)),
         h("span", { class: "nota" }, "Aprovou, vai para depois do último programado. Nunca dois no mesmo horário.")) : null,
       fila.length || postados.length ? h("div", { style: "display:grid;gap:6px;min-width:0" },
-        fila.map((x) => linha(x, x.agendado_para ? "🗓 " + diaHora(x.agendado_para) : "assim que possível", "tom-aviso")),
+        fila.map((x) => linha(x, x.agendado_para ? "🗓️ " + diaHora(x.agendado_para) : "assim que possível", "tom-aviso")),
         postados.map((x) => linha(x, "✓ " + diaHora(x.atualizado), "tom-ok"))) : h("span", { class: "nota" }, "Nenhum corte aprovado na fila deste canal."));
   }
-  // "⚙ Configurações do canal": resumo de uma linha; robô, contas e programação ficam dentro (abre sozinho se algo pede atenção)
+  // "⚙️ Configurações do canal": resumo de uma linha; robô, contas e programação ficam dentro (abre sozinho se algo pede atenção)
   function resumoConfigPub(st) {
     const prog = PUB.prog, cp = prog === "cwcast" ? null : ((st.contas || {})[prog] || {});
     const ig = prog === "cwcast" ? { ok: !!st.instagram && !st.erro_instagram, nome: st.instagram_conta, dias: st.instagram_dias } : { ok: !!cp.instagram && !cp.erro, nome: cp.conta, dias: cp.dias };
     const yt = prog === "cwcast" ? { ok: !!st.youtube, nome: st.youtube_canal } : { ok: !!cp.youtube, nome: cp.youtube_canal };
     const g = gradeDe(prog), atrasado = roboAtrasado(st);
     const chips = [
-      h("b", {}, "⚙ Configurações do canal"),
+      h("b", {}, "⚙️ Configurações do canal"),
       h("span", { class: "chip " + (atrasado ? "tom-aviso" : "tom-neutro") }, atrasado ? "robô atrasado" : st.visto ? "robô passou " + ha(st.visto) : "robô ainda não rodou"),
       h("span", { class: "chip " + (ig.ok ? "tom-ok" : "tom-critico") }, (ig.ok ? "✓ " : "✗ ") + "Instagram" + (ig.nome ? " @" + ig.nome : "")),
       ig.ok && ig.dias != null && ig.dias < 15 ? h("span", { class: "chip tom-aviso" }, `Instagram vence em ${ig.dias} dias`) : null,
@@ -4012,9 +4012,9 @@
           h("input", { type: "checkbox", checked: todos, style: "width:18px;height:18px;margin:0", onchange: () => { if (todos) PUB.sel.clear(); else itens.forEach((x) => PUB.sel.add(x.id)); desenharPublicacao(); } }),
           todos ? "Desmarcar todos" : `Selecionar todos (${itens.length})`),
         h("span", { class: "nota" }, n ? `${n} selecionado${n > 1 ? "s" : ""}` : "Marque os cortes para agir em lote"),
-        PUB.seg === "aguardando" && n ? h("button", { class: "botao amarelo peq", onclick: () => programarLote(itens.filter((x) => PUB.sel.has(x.id))) }, `🗓 Programar ${n}`) : null,
+        PUB.seg === "aguardando" && n ? h("button", { class: "botao amarelo peq", onclick: () => programarLote(itens.filter((x) => PUB.sel.has(x.id))) }, `🗓️ Programar ${n}`) : null,
         PUB.seg === "fila" && n ? h("button", { class: "botao leve peq", onclick: () => mudarLote(itens.filter((x) => PUB.sel.has(x.id) && x.estado === "aprovado"), "voltar", "Voltar para aprovação") }, "↩ Voltar para aprovação") : null,
-        n ? h("button", { class: "botao perigo peq", onclick: () => mudarLote(itens.filter((x) => PUB.sel.has(x.id)), "cancelar", "Excluir") }, `🗑 Excluir ${n}`) : null);
+        n ? h("button", { class: "botao perigo peq", onclick: () => mudarLote(itens.filter((x) => PUB.sel.has(x.id)), "cancelar", "Excluir") }, `🗑️ Excluir ${n}`) : null);
     }
     encher($("#pub-lista"), itens.length ? itens.map((x) => selecionavel ? h("div", { class: "pub-item" + (PUB.sel.has(x.id) ? " marcado" : "") },
         h("label", { class: "pub-sel", title: "Selecionar", onclick: (ev) => ev.stopPropagation() },
@@ -4068,7 +4068,7 @@
         const hh = t.getHours() + t.getMinutes() / 60;
         if (hh < gradeL.inicio_h) t.setHours(gradeL.inicio_h, 0, 0, 0);
         else if (hh > gradeL.fim_h || (hh === gradeL.fim_h && t.getMinutes() > 0)) { t.setDate(t.getDate() + 1); t.setHours(gradeL.inicio_h, 0, 0, 0); }
-        l.st.textContent = "🗓 previsto: " + diaHora(t.toISOString());
+        l.st.textContent = "🗓️ previsto: " + diaHora(t.toISOString());
         t = new Date(t.getTime() + gradeL.intervalo_min * 60000);
       });
     }
@@ -4092,7 +4092,7 @@
       if (ok === linhas.length) $("#detalhe").close();
       else { botao.disabled = false; msg.hidden = false; msg.textContent = `${ok} programados; ${linhas.length - ok} com erro (veja abaixo).`; }
     };
-    encher($("#detalhe-corpo"), h("h2", {}, `🗓 Programar ${itens.length} corte${itens.length > 1 ? "s" : ""}`),
+    encher($("#detalhe-corpo"), h("h2", {}, `🗓️ Programar ${itens.length} corte${itens.length > 1 ? "s" : ""}`),
       h("div", { class: "card", style: "display:grid;gap:10px;background:var(--surface-2)" },
         h("b", {}, "Para todos"),
         h("div", { style: "display:flex;gap:14px;flex-wrap:wrap" }, redesLote.map(([, l]) => l), !ttOk ? h("span", { class: "nota" }, "TikTok: poste pelo celular até o app ser aprovado") : null),
@@ -4153,7 +4153,7 @@
       h("div", { class: "corpo" },
         h("div", { class: "chips" }, h("span", { class: "chip " + tom }, rot), x.episodio && h("span", { class: "chip" }, x.episodio),
           x.duracao_s && h("span", { class: "chip tom-neutro" }, Math.round(x.duracao_s) + " s"),
-          x.agendado_para && x.estado !== "postado" && h("span", { class: "chip tom-aviso" }, "🗓 " + horaBR(x.agendado_para))),
+          x.agendado_para && x.estado !== "postado" && h("span", { class: "chip tom-aviso" }, "🗓️ " + horaBR(x.agendado_para))),
         h("div", { class: "tit" }, x.titulo),
         x.legenda && h("div", { class: "leg" }, x.legenda),
         avisos.length ? h("div", { class: "pub-avisos" }, avisos.map(([t, tm]) => h("span", { class: "chip " + tm }, "⚠ " + t))) : null,
@@ -4399,10 +4399,10 @@
         gradeDe(prog) ? h("span", { class: "nota" }, `Grade do canal ligada (um a cada ${gradeDe(prog).intervalo_min / 60} h): sem data, ou num horário ocupado, o corte vai para depois do último programado${gradeDe(prog).proximo_livre ? " — próximo livre: " + diaHora(gradeDe(prog).proximo_livre) : ""}.`)
           : h("span", { class: "nota" }, "Sem data, use “Publicar agora”: o Chico posta na hora."),
         futuros.length ? h("div", { style: "display:grid;gap:6px" }, h("span", { class: "nota" }, "Já agendados neste perfil:"),
-          h("div", { class: "pub-avisos" }, futuros.slice(0, 6).map((y) => h("span", { class: "chip tom-neutro", title: y.titulo }, "🗓 " + horaBR(y.agendado_para))))) : null);
+          h("div", { class: "pub-avisos" }, futuros.slice(0, 6).map((y) => h("span", { class: "chip tom-neutro", title: y.titulo }, "🗓️ " + horaBR(y.agendado_para))))) : null);
 
       // lado direito: configurações avançadas e prévia por rede
-      const avancado = h("details", { class: "cmp-avancado" }, h("summary", {}, "⚙ 5. Configurações avançadas"),
+      const avancado = h("details", { class: "cmp-avancado" }, h("summary", {}, "⚙️ 5. Configurações avançadas"),
         h("div", {}, h("label", { for: "pub-destino" }, "Pasta da sprint (contagem dos vídeos feitos com IA)", destino),
           pv.transcricao ? h("details", {}, h("summary", { class: "nota", style: "cursor:pointer" }, "O que é falado no corte"), h("p", { class: "nota", style: "margin:4px 0 0" }, pv.transcricao)) : null,
           h("span", { class: "nota" }, `Arquivo: ${[x.arquivo, mb(x.tamanho)].filter(Boolean).join(" · ")}`)));
@@ -4414,7 +4414,7 @@
         const ms = marcados();
         if (!ms.includes(redePrev)) redePrev = ms[0] || null;
         encher(abasPrev, ms.map((k) => h("button", { type: "button", role: "tab", "aria-selected": String(k === redePrev), onclick: () => { redePrev = k; desenharPrevia(); } }, NOME[k])));
-        if (!redePrev) return encher(prevCorpo, h("div", { class: "cmp-vazio" }, h("span", { style: "font-size:28px" }, "🖼"), "Aguardando conteúdo. Escolha os canais para ver a prévia."));
+        if (!redePrev) return encher(prevCorpo, h("div", { class: "cmp-vazio" }, h("span", { style: "font-size:28px" }, "🖼️"), "Aguardando conteúdo. Escolha os canais para ver a prévia."));
         if (!prevCorpo.contains(celular)) encher(prevCorpo, celular, post);
         const leg = legenda.value.trim(), legEl = h("div", { class: "leg curta" }, leg || h("i", {}, "Sem legenda"));
         encher(post, h("div", { class: "quem" }, h("span", { class: "av" }, "CW"), CONTA[redePrev] || nomeProg,
@@ -4422,7 +4422,7 @@
           redePrev === "youtube" ? h("b", {}, tyt.value || x.titulo) : null, legEl,
           leg.length > 160 ? h("button", { type: "button", class: "cmp-link", style: "padding:0;justify-self:start",
             onclick: (ev) => { ev.target.textContent = legEl.classList.toggle("curta") ? "mais" : "menos"; } }, "mais") : null,
-          h("span", { class: "nota" }, quando() ? "🗓 Agendado para " + horaBR(quando()) : "Publica assim que aprovar"));
+          h("span", { class: "nota" }, quando() ? "🗓️ Agendado para " + horaBR(quando()) : "Publica assim que aprovar"));
       }
 
       // barra de baixo: andar entre os cortes, recusar/ajuste, publicar agora, agendar
@@ -4442,7 +4442,7 @@
       function atualizar() {
         const ms = marcados();
         resumoCanais.textContent = ms.length ? ms.map((k) => NOME[k]).join(", ") : "Nenhum canal selecionado";
-        botaoAgendar.textContent = quando() ? "🗓 Agendar · " + horaBR(quando()) : "🗓 Agendar";
+        botaoAgendar.textContent = quando() ? "🗓️ Agendar · " + horaBR(quando()) : "🗓️ Agendar";
         desenharAbas(); desenharPrevia();
       }
       caixas.forEach(([c]) => c.addEventListener("change", atualizar));
@@ -4927,7 +4927,7 @@
   const ESTADO_EP = { chegou: ["Chegou", "tom-neutro"], preparando: ["Preparando", "tom-aviso"], pronto: ["Pronto para cortar", "tom-ok"], erro: ["Erro", "tom-critico"] };
   const ESTADO_LOTE = { selecionando: ["Escolhendo os momentos", "tom-aviso"], conferir: ["Esperando conferência", "tom-aviso"], produzindo: ["Produzindo", "tom-ok"],
     concluido: ["Concluído", "tom-neutro"], erro: ["Erro", "tom-critico"], cancelado: ["Cancelado", "tom-neutro"] };
-  const ESTADO_CORTE = { proposto: ["Proposto", "tom-neutro"], descartado: ["Excluído", "tom-neutro"], na_fila: ["Na fila", "tom-neutro"], produzindo: ["Produzindo", "tom-aviso"], pausado: ["⏸ Pausado", "tom-neutro"],
+  const ESTADO_CORTE = { proposto: ["Proposto", "tom-neutro"], descartado: ["Excluído", "tom-neutro"], na_fila: ["Na fila", "tom-neutro"], produzindo: ["Produzindo", "tom-aviso"], pausado: ["⏸️ Pausado", "tom-neutro"],
     previa: ["Prévia: aprovar", "tom-aviso"], aprovado: ["Indo para a Publicação", "tom-ok"],
     entregue: ["Na Publicação", "tom-ok"], reprovado: ["Reprovado no QC", "tom-critico"], erro: ["Erro", "tom-critico"] };
   const mmss = (x) => { x = Math.round(+x || 0); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, "0")}`; };
@@ -4956,7 +4956,7 @@
     EST.estilos = ests.data || [];
     const LA = L.filter((l) => !["concluido", "cancelado"].includes(l.estado)), LE = L.filter((l) => ["concluido", "cancelado"].includes(l.estado));   // encerrados ficam recolhidos (Felipe, 09/11/2026: fila zerada)
     if (EST.vista === "folha" && linha !== "reels") EST.vista = "cortes";
-    const navEst = h("div", { class: "chips" }, [["caixa", "📥 Caixa"], ["cortes", linha === "reels" ? "🎬 Reels" : "✂️ Cortes"], ["estilos", "🎨 Estilos"], linha === "reels" ? ["folha", "📊 Folha"] : null, ["tempos", "⏱ Tempos"], ["imagens", "🖼 Imagens"]].filter(Boolean).map(([v, t]) =>
+    const navEst = h("div", { class: "chips" }, [["caixa", "📥 Caixa"], ["cortes", linha === "reels" ? "🎬 Reels" : "✂️ Cortes"], ["estilos", "🎨 Estilos"], linha === "reels" ? ["folha", "📊 Folha"] : null, ["tempos", "⏱️ Tempos"], ["imagens", "🖼️ Imagens"]].filter(Boolean).map(([v, t]) =>
       h("button", { class: "chip" + (EST.vista === v ? " tom-ok" : ""), style: "cursor:pointer;border:0;font-size:14px;padding:6px 12px", onclick: () => { EST.vista = v; desenharEsteira(); } }, t)));
     if (EST.vista === "estilos") return desenharEstilos(navEst);
     const CL = C.filter((c) => L.some((l) => l.id === c.lote_id));
@@ -4989,9 +4989,9 @@
     const acoesCorte = (c) => {
       if (!["gestor", "producao"].includes(eu.papel) && !tenho("operacao")) return null;
       const b = (rot, acao, cls) => h("button", { class: "botao peq " + (cls || "leve"), style: "margin-left:6px", onclick: () => mexerCorte(c, acao) }, rot);
-      if (["na_fila", "produzindo"].includes(c.estado)) return [b("⏸ Pausar", "pausar"), b("🗑 Excluir", "excluir", "perigo")];
-      if (c.estado === "pausado") return [b("▶ Retomar", "retomar", "amarelo"), b("🗑 Excluir", "excluir", "perigo")];
-      if (["previa", "erro", "reprovado", "proposto"].includes(c.estado)) return b("🗑 Excluir", "excluir", "perigo");
+      if (["na_fila", "produzindo"].includes(c.estado)) return [b("⏸️ Pausar", "pausar"), b("🗑️ Excluir", "excluir", "perigo")];
+      if (c.estado === "pausado") return [b("▶ Retomar", "retomar", "amarelo"), b("🗑️ Excluir", "excluir", "perigo")];
+      if (["previa", "erro", "reprovado", "proposto"].includes(c.estado)) return b("🗑️ Excluir", "excluir", "perigo");
       if (c.estado === "descartado") return [b("↩ Restaurar", "restaurar"),
         c.parado_por ? h("span", { class: "nota", style: "margin-left:6px" }, `excluído por ${c.parado_por.split("@")[0]} ${ha(c.parado_em)}`) : null];
       return null;
@@ -5012,7 +5012,7 @@
         h("td", {}, c.publicacao_id ? h("a", { href: "#publicacao", onclick: (ev) => { ev.preventDefault(); trocarAba("publicacao"); } }, "P-" + String(c.publicacao_id).padStart(4, "0")) : null,
           c.estado === "previa" ? h("button", { class: "botao amarelo peq", onclick: () => verPrevia(c) }, "▶ Ver prévia") : null,
           ["na_fila", "produzindo", "pausado", "previa", "erro", "reprovado"].includes(c.estado)
-            ? h("button", { class: "botao leve peq", style: "margin-left:6px", onclick: () => acompanharCorte(c, epDe((L.find((l) => l.id === c.lote_id) || {}).episodio_id)) }, "👁 Acompanhar") : null,
+            ? h("button", { class: "botao leve peq", style: "margin-left:6px", onclick: () => acompanharCorte(c, epDe((L.find((l) => l.id === c.lote_id) || {}).episodio_id)) }, "👁️ Acompanhar") : null,
           ["entregue", "reprovado", "erro"].includes(c.estado) ? h("button", { class: "botao leve peq", style: "margin-left:6px", onclick: () => ajustarCorte(c) }, "Pedir ajuste") : null,
           acoesCorte(c))); };
     // quem revisa o lote (1.84.0): sem escolha, quem pediu; a Caixa de cada um mostra só o que é dele
@@ -5071,7 +5071,7 @@
           h("tbody", {}, visiveis.map(linhaCorte)))),
         excluidos.length ? h("div", { style: "margin-top:8px;display:grid;gap:8px" },
           h("button", { class: "botao leve peq", style: "justify-self:start", type: "button", onclick: () => { verEx ? EST.verExcl.delete(l.id) : EST.verExcl.add(l.id); desenharEsteira(); } },
-            verEx ? "Esconder excluídos" : `🗑 Ver excluídos (${excluidos.length})`),
+            verEx ? "Esconder excluídos" : `🗑️ Ver excluídos (${excluidos.length})`),
           verEx ? h("div", { class: "tabela", style: "opacity:.85" }, h("table", {}, h("tbody", {}, excluidos.map(linhaCorte)))) : null) : null);
     };
     encher(corpoEst(), navEst,
@@ -5147,7 +5147,7 @@
   }
   function campoPrints() {
     const arquivos = [], lista = h("div", { class: "chips" });
-    const pintar = () => encher(lista, arquivos.map((f, i) => h("span", { class: "chip tom-neutro" }, "🖼 " + (f.name || "print " + (i + 1)),
+    const pintar = () => encher(lista, arquivos.map((f, i) => h("span", { class: "chip tom-neutro" }, "🖼️ " + (f.name || "print " + (i + 1)),
       h("button", { type: "button", style: "border:0;background:none;cursor:pointer", "aria-label": "Tirar", onclick: () => { arquivos.splice(i, 1); pintar(); } }, "✕"))));
     const entrada = h("input", { type: "file", accept: "image/*", multiple: true, onchange: (ev) => { for (const f of ev.target.files) if (arquivos.length < 6) arquivos.push(f); ev.target.value = ""; pintar(); } });
     const el = h("div", { style: "display:grid;gap:6px" }, h("span", { class: "nota" }, "Prints do problema (opcional, ajuda muito): escolha a imagem ou cole com Ctrl+V aqui na janela."), entrada, lista);
@@ -5194,7 +5194,7 @@
       encher($("#detalhe-corpo"), h("h2", {}, c.titulo || "Corte " + c.id),
         h("div", { class: "chips" }, h("span", { class: "chip " + tom }, rot), linhaEst() === "reels" ? h("span", { class: "chip tom-neutro" }, nomeLinha()) : null,
           nomeOrigem ? h("span", { class: "chip tom-ok" }, "📱 veio pelo WhatsApp de " + nomeOrigem) : null,
-          correndo !== null ? h("span", { class: "chip tom-aviso" }, "⏱ " + duracao(correndo)) : null,
+          correndo !== null ? h("span", { class: "chip tom-aviso" }, "⏱️ " + duracao(correndo)) : null,
           c.estado !== "produzindo" && c.producao_seg ? h("span", { class: "chip tom-neutro" }, "produção " + duracao(c.producao_seg)) : null),
         ep && ep.estado === "preparando" ? h("div", { class: "card", style: "display:grid;gap:6px" }, h("b", {}, "Preparando o vídeo"),
           h("div", { style: "height:8px;border-radius:6px;background:var(--surface-2);overflow:hidden" }, h("div", { style: `height:100%;width:${ep.progresso || 0}%;background:var(--brand)` })),
@@ -5516,7 +5516,7 @@
   // tela de revisão da prévia (1.83.0): o vídeo de um lado e a lista de mudanças do outro. Cada ação usa o ponto em que o vídeo
   // está (pausa e marca): o que é mecânico vira edição direta; o resto vira pedido com o tempo e o quadro como print.
   // Antes eram ficha + itens + prints + conferência empilhados, e o pedido vago ("faça") ou sem dizer o que pôr no lugar falhava.
-  const ICONE_MUD = { momento_trocar: "🖼", momento_adicionar: "➕", momento_remover: "🚫", pb_remover: "🚫", foto_gancho: "🔁", headline: "📰",
+  const ICONE_MUD = { momento_trocar: "🖼️", momento_adicionar: "➕", momento_remover: "🚫", pb_remover: "🚫", foto_gancho: "🔁", headline: "📰",
     trilha_volume: "🎵", trilha_trocar: "🎵", palavra: "🔤", pedido: "💬" };
   const textoMud = (o) => ({ headline: `Headline: “${o.texto}”`, foto_gancho: "Trocar a foto do gancho" + (o.nota ? `: ${o.nota}` : ""),
     momento_remover: `${mmss(o.t)} · tirar a imagem`, pb_remover: `${mmss(o.t)} · tirar o preto e branco`,
@@ -5675,7 +5675,7 @@
         h("div", { class: "rev-video" }, video || h("div", { class: "aviso" }, "Não consegui abrir a prévia."),
           momentos.length && video ? h("div", { class: "rev-acoes", title: "Clique para ir ao momento" }, momentos.map((m) =>
             h("button", { type: "button", class: "chip tom-neutro", style: "cursor:pointer;border:0", onclick: () => { video.currentTime = m.t + 0.2; video.pause(); } },
-              `${mmss(m.t)} ${m.tipo === "P&B" ? "P&B" : "🖼"} ${(m.o_que || "").slice(0, 22)}`))) : null,
+              `${mmss(m.t)} ${m.tipo === "P&B" ? "P&B" : "🖼️"} ${(m.o_que || "").slice(0, 22)}`))) : null,
           c.previa_anterior ? btn("⇆ Comparar com a versão anterior", abrirComparar) : null),
         h("div", { style: "display:grid;gap:12px;min-width:0" },
           conf,
@@ -5684,7 +5684,7 @@
               video ? h("span", { class: "nota" }, "vídeo em ", relogio) : null),
             lista, caixaForm,
             video ? [h("span", { class: "nota", style: "margin:0" }, "No ponto em que o vídeo está:"),
-              h("div", { class: "rev-acoes" }, btn("🖼 Trocar / pôr imagem", trocarImagem), btn("🚫 Tirar imagem", tirarImagem), btn("💬 Pedido aqui", pedidoAqui, "Cria um pedido neste momento, com o quadro como print"))] : null,
+              h("div", { class: "rev-acoes" }, btn("🖼️ Trocar / pôr imagem", trocarImagem), btn("🚫 Tirar imagem", tirarImagem), btn("💬 Pedido aqui", pedidoAqui, "Cria um pedido neste momento, com o quadro como print"))] : null,
             h("span", { class: "nota", style: "margin:0" }, "No vídeo todo:"),
             h("div", { class: "rev-acoes" }, f ? btn("📰 Headline", headline) : null, f ? btn("🔁 Foto do gancho", fotoGancho) : null, btn("🔤 Legenda errada", palavra),
               btn("🎵 Trilha mais baixa", () => trilha("baixa")), btn("🎵 Mais alta", () => trilha("alta")), btn("🎵 Trocar trilha", () => trilha("trocar")), btn("💬 Outro pedido", pedidoGeral, "Atalho: M")),
@@ -5698,7 +5698,7 @@
             btn("Copiar", (ev) => { navigator.clipboard.writeText(legenda).then(() => { ev.target.textContent = "✓ Copiada"; }); })) : null,
           h("div", { class: "acoes", style: "margin:0" }, voltar,
             c.final_drive ? h("span", { class: "nota", style: "flex:1" }, "No Drive: " + c.final_drive.split("/").slice(-1)[0]) : null,
-            h("span", { class: "nota", title: "Atalhos do teclado" }, "⌨ A aprova · M pedido · K pausa" + (proxima ? " · → próxima" : "")),
+            h("span", { class: "nota", title: "Atalhos do teclado" }, "⌨️ A aprova · M pedido · K pausa" + (proxima ? " · → próxima" : "")),
             h("button", { class: "botao leve peq", onclick: () => dlg.close() }, "Fechar")))));
     dlg.showModal();
   }
@@ -5711,7 +5711,7 @@
   const quemEstilo = () => nomeLinha();
   function campoRefs() {
     const arquivos = [], lista = h("div", { class: "chips" });
-    const pintar = () => encher(lista, arquivos.map((f, i) => h("span", { class: "chip tom-neutro" }, (f.type.startsWith("video/") ? "🎬 " : "🖼 ") + f.name,
+    const pintar = () => encher(lista, arquivos.map((f, i) => h("span", { class: "chip tom-neutro" }, (f.type.startsWith("video/") ? "🎬 " : "🖼️ ") + f.name,
       h("button", { type: "button", style: "border:0;background:none;cursor:pointer", "aria-label": "Tirar", onclick: () => { arquivos.splice(i, 1); pintar(); } }, "✕"))));
     const aviso = h("span", { class: "nota" });
     const entrada = h("input", { type: "file", accept: "image/*,video/*", multiple: true, onchange: (ev) => {
@@ -5920,7 +5920,7 @@
       (a.ferramentas || []).length ? h("span", { class: "nota" }, "Ferramentas: " + a.ferramentas.map((f) => ({ higgsfield: "Higgsfield", openrouter: "OpenRouter" })[f] || f).join(", ")) : null,
       a.trabalha ? h("span", { class: "chip tom-ok", style: "justify-self:start" }, "⚙️ " + comoTrabalha(a)) : null,
       a.trabalha && (a.estilos || []).length ? h("div", { class: "chips" }, a.estilos.map((x, i) => h("span", { class: "chip " + (i === (a.estilo_padrao || 0) ? "tom-ok" : "tom-neutro") }, "🎨 " + x.nome))) : null,
-      a.trabalha && (a.etapas || []).length ? h("span", { class: "nota" }, "Etapas: " + a.etapas.map((e, i) => `${i + 1}. ${e.nome}${e.aprovar || i === a.etapas.length - 1 ? " ⏸" : ""}`).join(" → ")) : null,
+      a.trabalha && (a.etapas || []).length ? h("span", { class: "nota" }, "Etapas: " + a.etapas.map((e, i) => `${i + 1}. ${e.nome}${e.aprovar || i === a.etapas.length - 1 ? " ⏸️" : ""}`).join(" → ")) : null,
       h("div", { class: "acoes", style: "margin:0" },
         a.trabalha ? h("button", { class: "botao amarelo peq", onclick: () => abrirTrabalhos(a) }, "📋 Trabalhos") : null,
         h("button", { class: a.trabalha ? "botao leve peq" : "botao amarelo peq", onclick: () => abrirChatRobo(a) }, "💬 Conversar"),

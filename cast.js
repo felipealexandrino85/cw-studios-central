@@ -219,7 +219,7 @@ window.iniciarCast = function (CTX) {
       html += '<div class="cell' + (d === TODAY ? " today" : "") + (wd(d) > 5 ? " wk" : "") + '" data-day="' + d + '" role="button" tabindex="0" aria-label="Dia ' + Number(d.slice(8)) + '">' +
         '<div class="dnum"><span class="n' + (d === TODAY ? " today" : "") + '">' + Number(d.slice(8)) + "</span>" + (HOL[d] ? '<span class="hol" title="Feriado: a postagem segue programada">' + esc(HOL[d]) + "</span>" : "") + "</div>" +
         rest.slice(0, 6).map(chip).join("") + (rest.length > 6 ? '<span class="more">+' + (rest.length - 6) + " no dia</span>" : "") +
-        (cortes.length ? '<span class="cortes">✂ ' + cortes.length + " cortes · " + cortes.filter(function (c) { return c.status === "concluido"; }).length + "/" + cortes.length + "</span>" : "") + "</div>";
+        (cortes.length ? '<span class="cortes">✂️ ' + cortes.length + " cortes · " + cortes.filter(function (c) { return c.status === "concluido"; }).length + "/" + cortes.length + "</span>" : "") + "</div>";
     });
     html += "</div></div></div>";
     var undated = cards().filter(function (c) { return !c.date && passes(c); });
@@ -245,7 +245,7 @@ window.iniciarCast = function (CTX) {
         var day = add(mo, k); if (day < TODAY || day > end) continue;
         var li = dayItems(day).sort(sortDay), co = li.filter(function (c) { return c.type === "corte"; });
         html += '<div class="row' + (day === TODAY ? " today" : "") + '"><button class="d" data-day="' + day + '"><b>' + dm(day) + "</b><span>" + DNAME[toD(day).getUTCDay()] + "</span>" + (HOL[day] ? '<span class="hol" style="display:block">' + esc(HOL[day]) + "</span>" : "") + '</button><div class="items">' +
-          li.filter(function (c) { return c.type !== "corte"; }).map(chip).join("") + (co.length ? '<button class="cortes" data-day="' + day + '">✂ ' + co.length + " cortes</button>" : "") + "</div></div>";
+          li.filter(function (c) { return c.type !== "corte"; }).map(chip).join("") + (co.length ? '<button class="cortes" data-day="' + day + '">✂️ ' + co.length + " cortes</button>" : "") + "</div></div>";
       }
       html += "</section>";
     });
