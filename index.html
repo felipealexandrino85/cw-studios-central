@@ -1130,6 +1130,8 @@
   }
 
   // ---------------------------------------------------------------- sessão e papel
+  // (1.85.0) link do robô do WhatsApp para vídeo grande: #enviar/<código>. Guarda o código antes do login (o Google volta sem o #)
+  { const m = location.hash.match(/^#enviar\/([0-9a-f]{16,40})$/); if (m) localSet("cw-enviar", m[1]); }
   async function iniciar() {
     const { data: { session } } = await db.auth.getSession();
     if (!session) return mostrarEntrar();
@@ -1162,7 +1164,9 @@
       PUB.abrirCfg = true;   // volta do Google: mostra o cartão do canal aberto
       history.replaceState(null, "", location.pathname + (abasDe(eu.papel).includes("conexoes") ? "#conexoes" : "#publicacao"));
     }
-    montarNav(location.hash.slice(1));
+    const codEnviar = localGet("cw-enviar");
+    montarNav(/^enviar\//.test(location.hash.slice(1)) ? "" : location.hash.slice(1));
+    if (codEnviar) abrirEnvioWhatsApp(codEnviar);
     setInterval(() => { if (!document.hidden) carregar(); }, 20000);   // aba esquecida em segundo plano não gasta tráfego
     document.addEventListener("visibilitychange", () => { if (!document.hidden) carregar(); });
     setInterval(atualizarAoVivo, 8000);
@@ -3777,6 +3781,51 @@
     const url = await comAcessoDrive((token) => iniciarEnvioDrive(token, arquivo, nome, pasta));
     if (!url) throw new Error("O Drive não devolveu o endereço de envio");
     return enviarParaDrive(url, arquivo, progresso);
+  }
+  // envio do vídeo grande que não passou pelo WhatsApp: sobe do navegador para o Drive, na pasta que o robô vigia
+  const PASTA_WA_COPIANDO = "1EQCb0WTRNIhx7IUEJWuNkETM7j953RYJ";   // CW Cast - Cortes/_sistema (não mexer)/WhatsApp (copiando)
+  async function abrirEnvioWhatsApp(codigo) {
+    const fechar = () => { localSet("cw-enviar", ""); try { localStorage.removeItem("cw-enviar"); } catch {} history.replaceState(null, "", location.pathname + "#inicio"); $("#detalhe").close(); };
+    const { data: info, error } = await db.rpc("cw_wa_upload_ver", { p_codigo: codigo });
+    const msg = h("div", { class: "aviso", hidden: true }), barra = h("div", { style: "height:10px;border-radius:6px;background:var(--surface-2);overflow:hidden" }, h("div", { style: "height:100%;width:0;background:var(--brand)" }));
+    if (error || !info) {
+      encher($("#detalhe-corpo"), h("h2", {}, "📦 Enviar vídeo do reel"), h("div", { class: "aviso erro" }, (error && error.message) || "Link inválido."),
+        h("div", { class: "acoes" }, h("button", { class: "botao leve", onclick: fechar }, "Fechar")));
+      return $("#detalhe").showModal();
+    }
+    if (info.estado !== "aguardando") {
+      encher($("#detalhe-corpo"), h("h2", {}, "📦 Enviar vídeo do reel"), h("div", { class: "aviso" }, "Este vídeo já foi enviado. Volte ao WhatsApp: o robô continua por lá."),
+        h("div", { class: "acoes" }, h("button", { class: "botao leve", onclick: fechar }, "Fechar")));
+      return $("#detalhe").showModal();
+    }
+    const entrada = h("input", { type: "file", accept: "video/*,image/*", multiple: true });
+    const lista = h("div", { class: "nota" });
+    entrada.onchange = () => { const fs = [...entrada.files]; lista.textContent = fs.length ? fs.map((f) => `${f.name} (${(f.size / 1e6).toFixed(0)} MB)`).join(" · ") : ""; };
+    const enviar = h("button", { class: "botao amarelo" }, "Enviar");
+    enviar.onclick = umaVez(async () => {
+      const fs = [...entrada.files]; msg.hidden = true;
+      if (!fs.length) { msg.hidden = false; msg.className = "aviso erro"; msg.textContent = "Escolha o vídeo primeiro."; return; }
+      const total = fs.reduce((t, f) => t + f.size, 0); let feito = 0;
+      try {
+        const pasta = await criarPastaDrive(info.nome, PASTA_WA_COPIANDO);
+        for (const [i, f] of fs.entries()) {
+          lista.textContent = `Enviando ${i + 1} de ${fs.length}: ${f.name}… não feche esta tela.`;
+          await subirNoDrive(f, String(i + 1).padStart(2, "0") + "_" + f.name.replace(/[\/:*?"<>|]+/g, " "), (p) => { barra.firstChild.style.width = Math.round(100 * (feito + p * f.size) / total) + "%"; }, pasta.id);
+          feito += f.size;
+        }
+        const { error: e2 } = await db.rpc("cw_wa_upload_feito", { p_codigo: codigo, p_arquivos: fs.map((f) => f.name) });
+        if (e2) throw e2;
+        barra.firstChild.style.width = "100%";
+        encher($("#detalhe-corpo"), h("h2", {}, "✅ Vídeo enviado"), h("p", {}, "Pronto! Pode voltar ao WhatsApp: o robô avisa em até 3 minutos que recebeu e segue a edição por lá."),
+          h("div", { class: "acoes" }, h("button", { class: "botao amarelo", onclick: fechar }, "Fechar")));
+      } catch (e) { msg.hidden = false; msg.className = "aviso erro"; msg.textContent = (e && e.message) || String(e); }
+    });
+    encher($("#detalhe-corpo"), h("h2", {}, "📦 Enviar vídeo do reel"),
+      h("p", { class: "nota", style: "margin:0" }, `Pedido de ${info.quem || "quem mandou no WhatsApp"} · ${info.nome}`),
+      h("p", {}, "Escolha o vídeo (e as telas ou prints, se tiver). Ele vai direto para o Drive do CW Studios, em qualidade original. O Google pode pedir para você liberar o Drive na primeira vez."),
+      entrada, lista, barra, msg,
+      h("div", { class: "acoes" }, enviar, h("button", { class: "botao leve", onclick: fechar }, "Cancelar")));
+    $("#detalhe").showModal();
   }
   async function analisarVideo(arquivo) {   // duração e 3 quadros lado a lado (prévia do card), no próprio navegador
     const url = URL.createObjectURL(arquivo), v = document.createElement("video");
