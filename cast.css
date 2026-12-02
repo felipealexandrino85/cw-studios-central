@@ -313,3 +313,48 @@
 #cast-root .lg.mid { background: var(--muted); opacity: .45; }
 #cast-root .mgrid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
 #cast-root .mcard .big b { font-size: 32px; }
+
+/* (1.88.0) Instagram: o que funciona */
+#cast-root .igbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#cast-root .igp { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 13px; font-weight: 800; font-size: 13px; cursor: pointer; }
+#cast-root .igp.on { background: var(--eminence); color: var(--on-eminence); border-color: var(--eminence); }
+#cast-root .igsep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+#cast-root .iggrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+#cast-root .igup { color: var(--ok); font-weight: 900; }
+#cast-root .igdn { color: var(--bad); font-weight: 900; }
+#cast-root .igl { text-transform: none; letter-spacing: 0; background: var(--surface2); color: var(--ink); }
+#cast-root .igl-titeu { background: #FFF1CC; color: #7a5300; }
+#cast-root .igl-fabiano { background: #EEDCFE; color: #59327A; }
+#cast-root .igl-zeca { background: #D9FFE9; color: #126b3c; }
+#cast-root .igl-breu { background: #2a2333; color: #f1ecf6; }
+#cast-root .igl-nanquim { background: #ECECEC; color: #222; }
+#cast-root .igl-glautin { background: #F6E9CF; color: #6b4c12; }
+#cast-root .igbars > div { display: grid; grid-template-columns: minmax(130px, 170px) 1fr 70px; align-items: center; gap: 8px; margin: 6px 0; font-weight: 800; font-size: 13px; }
+#cast-root .igbars em { font-style: normal; color: var(--muted); font-size: 11px; }
+#cast-root .igbars i { display: block; height: 14px; border-radius: 7px; background: var(--heart); }
+#cast-root .igbars i.y { background: var(--yellow); }
+#cast-root .igbars b { text-align: right; font-variant-numeric: tabular-nums; }
+#cast-root .igpost { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+#cast-root .igpost:first-of-type { border-top: 0; }
+#cast-root .igpost img, #cast-root .igpost > i { width: 64px; height: 36px; object-fit: cover; border-radius: 6px; background: linear-gradient(160deg, #59327A, #A543FA); display: block; }
+#cast-root .igpost.pior > i { background: linear-gradient(160deg, #888, #ccc); }
+#cast-root .igpost b { font-size: 14px; }
+#cast-root .igpost b a { color: inherit; }
+#cast-root .igpost p { margin: 3px 0 0; font-size: 12px; color: var(--muted); font-weight: 700; }
+#cast-root .ignum { text-align: right; font-weight: 900; font-variant-numeric: tabular-nums; }
+#cast-root .ignum small { display: block; color: var(--muted); font-size: 11px; }
+#cast-root .igtestes { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+#cast-root .igteste { border: 2px dashed var(--heart); border-radius: 12px; padding: 10px 12px; }
+#cast-root .igteste.r { border-style: solid; border-color: var(--yellow); }
+#cast-root .igteste.w { border-style: solid; border-color: var(--ok); }
+#cast-root .igteste.l { border-style: solid; border-color: var(--line); }
+#cast-root .igteste > b { display: block; font-size: 14px; margin-top: 6px; }
+#cast-root .igteste p { margin: 4px 0 0; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+#cast-root .igst { font-size: 11px; font-weight: 900; border-radius: 999px; padding: 2px 9px; background: #EEDCFE; color: var(--eminence); }
+#cast-root .igst.r { background: var(--warnbg); color: var(--ink); }
+#cast-root .igst.w { background: var(--okbg); color: var(--ok); }
+#cast-root .igst.l { background: var(--surface2); color: var(--muted); }
+#cast-root .igprog { height: 8px; background: var(--surface2); border-radius: 4px; margin-top: 6px; }
+#cast-root .igprog i { display: block; height: 8px; border-radius: 4px; background: var(--yellow); }
+#cast-root .igbt { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 1000px) { #cast-root .iggrid { grid-template-columns: 1fr; } }

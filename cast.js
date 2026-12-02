@@ -395,6 +395,7 @@ window.iniciarCast = function (CTX) {
     if (t.id === "f-conf") { st.cf = t.value; renderMain(); return; }
     if (t.id === "f-owner") { st.owner = t.value; render(); return; }
     if (t.id === "f-type") { st.type = t.value; render(); return; }
+    if (t.dataset && t.dataset.igPost) { igAcao("cw_ig_post_teste", { p_midia: t.dataset.igPost, p_teste: t.value ? Number(t.value) : null }, t.value ? "Post marcado no teste." : "Post tirado do teste."); return; }
     editField(t, true);
   });
   ROOT.addEventListener("input", function (e) { if (e.target.closest(".task") && /^(text|textarea)$/.test(e.target.type)) editField(e.target, false); });
@@ -788,7 +789,7 @@ window.iniciarCast = function (CTX) {
   }
 
   function viewFor() {
-    var m = { resultados: viewResultados, painel: viewPainel, mes: viewMonth, "30": viewNext30, conf: viewConf, meta: viewMeta, eps: viewEps, metricas: viewMetricas, riscos: viewRiscos, melhorias: viewMelhorias, reuniao: viewReuniao, alertas: viewAlerts, equipe: viewTeam };
+    var m = { resultados: viewResultados, painel: viewPainel, mes: viewMonth, "30": viewNext30, conf: viewConf, meta: viewMeta, eps: viewEps, metricas: viewMetricas, instagram: viewInstagram, riscos: viewRiscos, melhorias: viewMelhorias, reuniao: viewReuniao, alertas: viewAlerts, equipe: viewTeam };
     if (st.tab === "eps" && !studio()) st.tab = "resultados";
     var body = (m[st.tab] || viewPainel)(), subs = subsDe(GRUPO[st.tab]);
     if (subs.length > 1) body = '<div class="seg" role="tablist" aria-label="Divisões">' + subs.map(function (x) { return '<button data-tab="' + x[0] + '"' + (st.tab === x[0] ? ' class="on"' : "") + ">" + esc(x[1]) + "</button>"; }).join("") + "</div>" + body;
@@ -907,6 +908,7 @@ window.iniciarCast = function (CTX) {
     eps: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5l5 2.5-5 2.5z"/>',
     meta: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
     metricas: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
+    instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/>',
     riscos: '<path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18h.01"/>',
     melhorias: '<path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/>',
     reuniao: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
@@ -914,11 +916,11 @@ window.iniciarCast = function (CTX) {
   };
   /* (1.84.1) 5 partes; o que era aba separada virou divisão no topo da parte */
   var NAV = [["CW Cast", [["painel", "Hoje"], ["mes", "Calendário"], ["resultados", "Resultados"], ["reuniao", "Reunião"], ["equipe", "Configurar"]]]];
-  var GRUPO = { painel: "painel", alertas: "painel", mes: "mes", "30": "mes", conf: "mes", resultados: "resultados", meta: "resultados", metricas: "resultados", eps: "resultados",
+  var GRUPO = { painel: "painel", alertas: "painel", mes: "mes", "30": "mes", conf: "mes", resultados: "resultados", meta: "resultados", metricas: "resultados", instagram: "resultados", eps: "resultados",
     reuniao: "reuniao", riscos: "reuniao", melhorias: "reuniao", equipe: "equipe" };
   function subsDe(g) {
     return ({ painel: [["painel", "O que fazer"], ["alertas", "Prazos e responsáveis"]], mes: [["mes", "Mês"], ["30", "Próximos 30 dias"], ["conf", "Conferência"]],
-      resultados: [["resultados", "Visão geral"], ["meta", "Metas"], ["metricas", "Semana a semana"]].concat(studio() ? [["eps", "Episódios"]] : []),
+      resultados: [["resultados", "Visão geral"], ["meta", "Metas"], ["metricas", "Semana a semana"], ["instagram", "Instagram: o que funciona"]].concat(studio() ? [["eps", "Episódios"]] : []),
       reuniao: [["reuniao", "Relatório"], ["riscos", "Riscos"], ["melhorias", "Melhorias"]] })[g] || [];
   }
   var PAGES = {
@@ -926,7 +928,7 @@ window.iniciarCast = function (CTX) {
     painel: ["Hoje", function () { var mo = mondayOf(TODAY); return br(TODAY) + " · tudo o que pede ação, numa lista só · semana de " + dm(mo) + " a " + dm(add(mo, 6)); }],
     mes: ["Calendário", "Gravações, edições, aprovações e publicações do trimestre"], "30": ["Calendário", "Gravações, edições, aprovações e publicações do trimestre"],
     conf: ["Conferência dos episódios", "Três checagens por episódio, com prazo antes da publicação"], alertas: ["Prazos e responsáveis", "Agendamentos, aprovações, convidados e itens sem responsável"],
-    meta: ["Metas do trimestre", "Onde estamos, quanto falta e a projeção até o fim do trimestre"], metricas: ["Métricas detalhadas", "YouTube, Instagram e TikTok, semana a semana"], eps: ["Episódios e vídeos", "Desempenho por episódio: views, primeiros 7 dias, CTR e retenção"],
+    meta: ["Metas do trimestre", "Onde estamos, quanto falta e a projeção até o fim do trimestre"], metricas: ["Métricas detalhadas", "YouTube, Instagram e TikTok, semana a semana"], instagram: ["Instagram: o que funciona", "Cada post, o que está subindo e caindo, padrões e os testes da semana"], eps: ["Episódios e vídeos", "Desempenho por episódio: views, primeiros 7 dias, CTR e retenção"],
     riscos: ["Riscos", "Problemas, riscos e ações corretivas"], melhorias: ["Melhorias", "Propostas baseadas nos indicadores"], reuniao: ["Reunião", "Relatório pronto para a reunião com o Felipe"], equipe: ["Configurar", "Equipe e responsável padrão de cada tipo"]
   };
   function pageHead() {
@@ -1148,9 +1150,189 @@ window.iniciarCast = function (CTX) {
     return html;
   }
 
+  /* ----- (1.88.0) Instagram: o que funciona. Números de cada post vêm do robô publicador 1x por dia ----- */
+  var IG = { conta: "cwcast", dias: 14, chave: "", data: null, carregando: false, erro: "", msg: "", lista: false };
+  var IG_LINHA = { titeu: ["Titeu", "cortes do CW Cast"], fabiano: ["FabI.Ano", "reels do sistema"], zeca: ["Zeca", "frases (canal 2)"], breu: ["Breu", "dark"],
+    nanquim: ["Nanquim", "reflexivo P&B"], glautin: ["Glautin", "Glauton"], fora: ["Fora da Central", "postado direto no Instagram"] };
+  var IG_CONTA = { cwcast: "@cw.cast", canal2: "Canal 2", dark: "Dark", nanquim: "Nanquim", glautin: "Glautin" };
+  var IG_TEMAS = [["CMV e precificação", /\bcmv\b|precifica|pre[cç]o|margem|markup|ficha t[eé]cnica|custo/i], ["iFood e apps", /ifood|aplicativo|marketplace|\btaxas?\b/i],
+    ["Marketing e vendas", /marketing|cliente|vend[ae]|promo|cupom|cashback|fideliz|instagram|tr[aá]fego/i], ["Equipe e liderança", /equipe|funcion[aá]ri|gar[cç]om|contrat|lideran|s[oó]cio|cacique/i],
+    ["Finanças", /lucro|caixa|financ|faturament|d[ií]vida|imposto|dinheiro|preju[ií]zo/i], ["Delivery e operação", /delivery|entrega|motoboy|cozinha|card[aá]pio|estoque|opera[cç]/i],
+    ["História e mentalidade", /hist[oó]ria|come[cç]ou|sonho|mentalidade|desist|fracass|aprend/i]];
+  var IG_MET = { views: "views medianas", retencao: "retenção média", compart: "compart. por mil views", salvamentos: "salvos por mil views" };
+  var DSEM = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+  var mil = function (v) { return v == null || isNaN(v) ? "—" : v >= 1000 ? pf.format(v / 1000) + " mil" : nf.format(Math.round(v)); };
+  var med = function (a) { a = a.filter(function (x) { return x != null && !isNaN(x); }).sort(function (x, y) { return x - y; }); if (!a.length) return null; var k = a.length >> 1; return a.length % 2 ? a[k] : (a[k - 1] + a[k]) / 2; };
+  var avg = function (a) { a = a.filter(function (x) { return x != null && !isNaN(x); }); return a.length ? a.reduce(function (s, x) { return s + x; }, 0) / a.length : null; };
+  var spQuando = function (iso) {
+    try { var p = {}; new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", weekday: "short", hour: "numeric", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(iso)).forEach(function (x) { p[x.type] = x.value; });
+      return { h: Number(p.hour), dow: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday), dia: p.year + "-" + p.month + "-" + p.day }; } catch (e) { return { h: 0, dow: 0, dia: "" }; }
+  };
+  function igPost(x) {
+    var m = x.m || {}, v = Number(m.views) || 0, dur = Number(x.dur) || null, q = spQuando(x.data);
+    var txt = String(x.gancho || x.titulo || "") || String(x.legenda || "").split(/[\n.!]/)[0];
+    var tema = null, base = [x.titulo, x.gancho, x.legenda].join(" ");
+    for (var i = 0; i < IG_TEMAS.length; i++) if (IG_TEMAS[i][1].test(base)) { tema = IG_TEMAS[i][0]; break; }
+    return { x: x, v: v, dur: dur, ret: m.tempo_medio_ms != null && dur ? Math.min(1, m.tempo_medio_ms / 1000 / dur) * 100 : null,
+      cm: v ? (Number(m.compart) || 0) * 1000 / v : null, sm: v ? (Number(m.salvamentos) || 0) * 1000 / v : null, seg: m.seguiram != null ? Number(m.seguiram) : null,
+      ms: new Date(x.data).getTime(), q: q, linha: x.linha || "fora", tema: tema, ganchoTipo: /\d/.test(txt) ? "número" : /\?/.test(txt) ? "pergunta" : "frase",
+      nome: x.titulo || txt || "(sem legenda)" };
+  }
+  var igVal = function (ps, met) { return met === "retencao" ? avg(ps.map(function (p) { return p.ret; })) : met === "compart" ? avg(ps.map(function (p) { return p.cm; })) : met === "salvamentos" ? avg(ps.map(function (p) { return p.sm; })) : med(ps.map(function (p) { return p.v; })); };
+  var igFmt = function (met, v) { return v == null ? "—" : met === "retencao" ? Math.round(v) + "%" : met === "views" ? mil(v) : pf.format(v); };
+  var tagLinha = function (l) { return '<span class="tag igl igl-' + l + '">' + esc(IG_LINHA[l] ? IG_LINHA[l][0] : l) + "</span>"; };
+  var durFaixa = function (s) { return s == null ? null : s <= 25 ? "até 25 s" : s <= 40 ? "25 a 40 s" : s <= 60 ? "40 a 60 s" : "mais de 60 s"; };
+  var horaFaixa = function (h) { return h < 6 ? "madrugada" : h < 11 ? "6h às 11h" : h < 14 ? "11h às 14h" : h < 18 ? "14h às 18h" : "18h às 23h"; };
+
+  function igCarregar(forcar) {
+    var chave = IG.conta + "/" + IG.dias;
+    if (!forcar && (IG.chave === chave || IG.carregando)) return;
+    if (!CTX.rpc) { IG.erro = "Esta versão da Central ainda não liga a tela ao banco. Recarregue a página."; IG.chave = chave; return; }
+    IG.chave = chave; IG.carregando = true; IG.erro = "";
+    Promise.resolve(CTX.rpc("cw_ig_painel", { p_conta: IG.conta, p_dias: IG.dias })).then(function (r) {
+      IG.carregando = false;
+      if (r && r.error) IG.erro = /cw_ig_painel|function/i.test(r.error.message || "") ? "O banco ainda não tem a parte do Instagram (falta aplicar o SQL 1.88.0)." : r.error.message;
+      else IG.data = r ? r.data : null;
+      if (st.tab === "instagram") renderMain();
+    }, function (e) { IG.carregando = false; IG.erro = String(e && e.message || e); if (st.tab === "instagram") renderMain(); });
+  }
+  function igAcao(fn, p, ok) {
+    Promise.resolve(CTX.rpc(fn, p)).then(function (r) {
+      IG.msg = r && r.error ? "Não deu certo: " + r.error.message : ok; igCarregar(true); renderMain();
+    }, function (e) { IG.msg = "Não deu certo: " + (e && e.message || e); renderMain(); });
+  }
+
+  function viewInstagram() {
+    igCarregar(false);
+    var D = IG.data, contas = (D && D.contas && D.contas.length ? D.contas : ["cwcast"]);
+    if (contas.indexOf(IG.conta) < 0) contas = [IG.conta].concat(contas);
+    var html = '<div class="toolbar igbar">' + contas.map(function (c) { return '<button class="igp' + (c === IG.conta ? " on" : "") + '" data-act="ig-conta" data-v="' + esc(c) + '">' + esc(IG_CONTA[c] || c) + "</button>"; }).join("") +
+      '<span class="igsep"></span>' + [14, 30, 90].map(function (n) { return '<button class="igp' + (n === IG.dias ? " on" : "") + '" data-act="ig-dias" data-v="' + n + '">' + (n === 14 ? "Últimos 14 dias" : n + " dias") + "</button>"; }).join("") + "</div>";
+    if (IG.msg) html += '<div class="notice">' + esc(IG.msg) + "</div>";
+    if (IG.erro) return html + '<div class="empty-note">' + esc(IG.erro) + "</div>";
+    if (!D) return html + '<div class="empty-note">Carregando os posts…</div>';
+    var agora = Date.now(), dia = 864e5, iniCur = agora - IG.dias * dia, iniPrev = iniCur - Math.max(IG.dias, 28) * dia;
+    var todos = (D.posts || []).map(igPost), maduros = todos.filter(function (p) { return agora - p.ms >= 2 * dia; });   // post com menos de 2 dias ainda está crescendo
+    var cur = maduros.filter(function (p) { return p.ms >= iniCur; }), prev = maduros.filter(function (p) { return p.ms < iniCur && p.ms >= iniPrev; });
+    var testes = D.testes || [], pode = !!D.pode && canWrite;
+    var cmpTxt = "últimos " + IG.dias + " dias × " + Math.max(IG.dias, 28) + " dias antes";
+    if (!todos.length) return html + '<div class="empty-note">Ainda não há números de post para ' + esc(IG_CONTA[IG.conta] || IG.conta) + '. O robô publicador lê o Instagram todo dia de manhã; os números aparecem aqui depois da próxima rodada.</div>' + igTestes(testes, [], pode);
+
+    /* KPIs */
+    var dPct = function (a, b) { if (a == null || b == null || !b) return ""; var x = (a / b - 1) * 100; return Math.abs(x) < 1 ? "<small>● estável</small>" : '<small class="' + (x > 0 ? "up" : "down") + '">' + (x > 0 ? "▲ " : "▼ ") + Math.round(Math.abs(x)) + "%</small>"; };
+    var dAbs = function (a, b, suf) { if (a == null || b == null) return ""; var x = a - b; return Math.abs(x) < 0.05 ? "<small>● estável</small>" : '<small class="' + (x > 0 ? "up" : "down") + '">' + (x > 0 ? "▲ " : "▼ ") + pf.format(Math.abs(x)) + (suf || "") + "</small>"; };
+    var segC = cur.some(function (p) { return p.seg != null; }) ? cur.reduce(function (s, p) { return s + (p.seg || 0); }, 0) : null;
+    var segP = prev.some(function (p) { return p.seg != null; }) ? prev.reduce(function (s, p) { return s + (p.seg || 0); }, 0) : null;
+    var k = function (l, v, d) { return '<div class="kpi"><span>' + esc(l) + "</span><b>" + v + "</b>" + (d || "") + "</div>"; };
+    var rC = igVal(cur, "retencao"), rP = igVal(prev, "retencao");
+    html += '<div class="kpis">' + k("Views medianas por post", mil(igVal(cur, "views")), dPct(igVal(cur, "views"), igVal(prev, "views"))) +
+      k("Retenção média", rC == null ? "—" : Math.round(rC) + "%", dAbs(rC == null ? null : Math.round(rC), rP == null ? null : Math.round(rP), " pts")) +
+      k("Compart. por mil views", igFmt("compart", igVal(cur, "compart")), dAbs(igVal(cur, "compart"), igVal(prev, "compart"))) +
+      k("Salvos por mil views", igFmt("salvamentos", igVal(cur, "salvamentos")), dAbs(igVal(cur, "salvamentos"), igVal(prev, "salvamentos"))) +
+      k("Seguidores vindos de posts", segC == null ? "—" : sgn(segC), segC != null && segP != null ? dPct(segC / IG.dias, segP / Math.max(IG.dias, 28)) : "") +
+      k("Posts no período", fN(todos.filter(function (p) { return p.ms >= iniCur; }).length), prev.length ? "<small>" + fN(prev.length) + " antes</small>" : "") + "</div>";
+
+    /* subindo e caindo: por linha e por tema */
+    var grupos = function (chaveDe, rotulo) {
+      var g = {}; cur.concat(prev).forEach(function (p) { var c = chaveDe(p); if (!c) return; (g[c] = g[c] || { c: [], p: [] })[p.ms >= iniCur ? "c" : "p"].push(p); });
+      return Object.keys(g).filter(function (c) { return g[c].c.length >= 3; }).map(function (c) {
+        var a = igVal(g[c].c, "views"), b = g[c].p.length >= 3 ? igVal(g[c].p, "views") : null;
+        return { rot: rotulo(c), n: g[c].c.length, v: a, ret: igVal(g[c].c, "retencao"), t: b ? (a / b - 1) * 100 : null };
+      });
+    };
+    var linhas = grupos(function (p) { return p.linha; }, function (c) { return tagLinha(c) + " " + esc(IG_LINHA[c] ? IG_LINHA[c][1] : ""); })
+      .concat(grupos(function (p) { return p.tema; }, function (c) { return "Tema: " + esc(c); }))
+      .sort(function (a, b) { return (b.t == null ? -1e9 : b.t) - (a.t == null ? -1e9 : a.t); });
+    var tend = function (t) { return t == null ? '<td class="quiet">pouca base antes</td>' : t >= 10 ? '<td class="igup">▲ ' + Math.round(t) + "% subindo</td>" : t <= -10 ? '<td class="igdn">▼ ' + Math.round(-t) + "% caindo</td>" : "<td>● estável</td>"; };
+    var c1 = '<section class="card"><div class="cardhead"><h3>Subindo e caindo</h3><span class="quiet">mediana de views · ' + cmpTxt + "</span></div>" + (linhas.length ?
+      '<div class="tablewrap flat"><table class="hist"><thead><tr><th>Formato / tema</th><th>Posts</th><th>Views</th><th>Retenção</th><th>Tendência</th></tr></thead><tbody>' +
+      linhas.map(function (r) { return '<tr><td class="t">' + r.rot + "</td><td>" + r.n + "</td><td>" + mil(r.v) + "</td><td>" + (r.ret == null ? "—" : Math.round(r.ret) + "%") + "</td>" + tend(r.t) + "</tr>"; }).join("") + "</tbody></table></div>"
+      : '<div class="empty-note">Nenhum formato ou tema com 3 posts no período ainda.</div>') + "</section>";
+
+    /* padrões: usa todos os posts carregados para ter amostra */
+    var base = maduros, barras = [], dim = function (nome, chaveDe, ordem, cls) {
+      var g = {}; base.forEach(function (p) { var c = chaveDe(p); if (c) (g[c] = g[c] || []).push(p); });
+      var ok = ordem.filter(function (c) { return g[c] && g[c].length >= 3; });
+      if (ok.length < 2) return;
+      ok.forEach(function (c) { barras.push({ rot: nome(c), v: igVal(g[c], "views"), n: g[c].length, cls: cls }); });
+    };
+    dim(function (c) { return "Duração " + c; }, function (p) { return durFaixa(p.dur); }, ["até 25 s", "25 a 40 s", "40 a 60 s", "mais de 60 s"], "");
+    dim(function (c) { return "Gancho com " + c; }, function (p) { return p.ganchoTipo; }, ["número", "pergunta", "frase"], "y");
+    dim(function (c) { return "Postado " + c; }, function (p) { return horaFaixa(p.q.h); }, ["6h às 11h", "11h às 14h", "14h às 18h", "18h às 23h", "madrugada"], "");
+    var vmax = Math.max.apply(null, barras.map(function (b) { return b.v || 0; }).concat([1]));
+    var c2 = '<section class="card"><div class="cardhead"><h3>Padrões</h3><span class="quiet">views medianas · ' + base.length + " posts dos últimos " + (IG.dias + Math.max(IG.dias, 28)) + " dias</span></div>" +
+      (base.length >= 5 && barras.length ? '<div class="igbars">' + barras.map(function (b) { return "<div><span>" + esc(b.rot) + ' <em>' + b.n + '</em></span><i class="' + b.cls + '" style="width:' + Math.max(3, Math.round((b.v || 0) / vmax * 100)) + '%"></i><b>' + mil(b.v) + "</b></div>"; }).join("") + "</div>" +
+        '<p class="hint">Cada faixa precisa de 3 posts ou mais. Gancho é a primeira frase do corte (ou da legenda).</p>'
+      : '<div class="empty-note">Padrão só aparece com 5 posts ou mais e 2 faixas para comparar.</div>') + "</section>";
+
+    /* melhores e piores */
+    var mRet = avg(cur.map(function (p) { return p.ret; })), mV = igVal(cur, "views");
+    var linhaPost = function (p, pior) {
+      var f = [p.dur ? Math.round(p.dur) + " s" : null, "gancho com " + p.ganchoTipo, DSEM[p.q.dow] + " " + p.q.h + "h", p.ret != null ? "reteve " + Math.round(p.ret) + "%" : null].filter(Boolean);
+      if (pior) {
+        var pq = p.ret != null && mRet != null && p.ret < mRet - 5 ? "retenção abaixo da média (" + Math.round(p.ret) + "% contra " + Math.round(mRet) + "%): o gancho pode estar demorando"
+          : p.dur > 60 ? "longo (" + Math.round(p.dur) + " s)" : p.ganchoTipo === "frase" ? "gancho sem número nem pergunta" : null;
+        if (pq) f.push("provável: " + pq);
+      }
+      var img = p.x.previa && /^data:image\//.test(p.x.previa) ? '<img src="' + esc(p.x.previa) + '" alt="">' : "<i></i>";
+      return '<div class="igpost' + (pior ? " pior" : "") + '">' + img + '<div><b>' + (p.x.link ? '<a href="' + esc(p.x.link) + '" target="_blank" rel="noopener">' + esc(p.nome.slice(0, 90)) + "</a>" : esc(p.nome.slice(0, 90))) + "</b><p>" + tagLinha(p.linha) + " " + esc(f.join(" · ")) + '</p></div><div class="ignum">' + mil(p.v) + "<small>" + fN((p.x.m || {}).compart) + " compart.</small></div></div>";
+    };
+    var ord = cur.slice().sort(function (a, b) { return b.v - a.v; }), nTop = Math.min(3, Math.floor(ord.length / 2));
+    var c3 = '<section class="card"><div class="cardhead"><h3>Melhores do período</h3><span class="quiet">views · compart.</span></div>' + (nTop ? ord.slice(0, nTop).map(function (p) { return linhaPost(p, false); }).join("") : '<div class="empty-note">Poucos posts no período para separar melhores e piores (precisa de 2 ou mais com 2 dias de vida).</div>') + "</section>";
+    var c4 = '<section class="card"><div class="cardhead"><h3>Piores do período</h3><span class="quiet">e o provável porquê</span></div>' + (nTop ? ord.slice(-nTop).reverse().map(function (p) { return linhaPost(p, true); }).join("") : '<div class="empty-note">—</div>') + "</section>";
+
+    html += '<div class="iggrid">' + c1 + c2 + c3 + c4 + "</div>" + igTestes(testes, maduros, pode);
+
+    /* todos os posts do período, para conferir e marcar no teste */
+    var doPer = todos.filter(function (p) { return p.ms >= iniCur; }), rodando = testes.filter(function (t) { return t.estado === "andamento"; });
+    html += '<section class="card"><div class="cardhead"><h3>Posts do período (' + doPer.length + ')</h3><button class="link" data-act="ig-lista">' + (IG.lista ? "esconder" : "mostrar") + "</button></div>" + (IG.lista ?
+      '<div class="tablewrap flat"><table class="hist"><thead><tr><th>Dia</th><th>Post</th><th>Duração</th><th>Views</th><th>Retenção</th><th>Compart.</th><th>Salvos</th><th>Seguiram</th>' + (rodando.length ? "<th>Teste</th>" : "") + "</tr></thead><tbody>" +
+      doPer.map(function (p) {
+        var m = p.x.m || {}, sel = rodando.length ? "<td>" + (pode ? '<select data-ig-post="' + esc(p.x.id) + '" aria-label="Teste deste post"><option value="">—</option>' + rodando.map(function (t) { return '<option value="' + t.id + '"' + (p.x.teste === t.id ? " selected" : "") + ">" + esc(t.titulo) + "</option>"; }).join("") + "</select>" : esc((rodando.filter(function (t) { return t.id === p.x.teste; })[0] || {}).titulo || "—")) + "</td>" : "";
+        return "<tr><td>" + DSEM[p.q.dow] + " " + dm(p.q.dia) + " " + p.q.h + "h</td><td class=\"t\">" + tagLinha(p.linha) + " " + (p.x.link ? '<a href="' + esc(p.x.link) + '" target="_blank" rel="noopener">' + esc(p.nome.slice(0, 70)) + "</a>" : esc(p.nome.slice(0, 70))) + (agora - p.ms < 2 * dia ? ' <span class="quiet">(novo)</span>' : "") +
+          "</td><td>" + (p.dur ? Math.round(p.dur) + " s" : "—") + "</td><td>" + fN(m.views) + "</td><td>" + (p.ret == null ? "—" : Math.round(p.ret) + "%") + "</td><td>" + fN(m.compart) + "</td><td>" + fN(m.salvamentos) + "</td><td>" + (m.seguiram == null ? "—" : fN(m.seguiram)) + "</td>" + sel + "</tr>";
+      }).join("") + "</tbody></table></div>" : "") + "</section>";
+    return html + '<p class="hint">Atualiza sozinho todo dia de manhã' + (D.lido_em ? " (última leitura " + br(String(D.lido_em).slice(0, 10)) + ")" : "") + ". Posts com menos de 2 dias ficam fora das comparações porque ainda estão crescendo. Retenção = tempo médio assistido ÷ duração do corte (só para posts que vieram da Central).</p>";
+  }
+
+  function igTestes(testes, posts, pode) {
+    var EST = { sugerido: ["Sugerido", "s"], andamento: ["Em andamento", "r"], ganhou: ["Ganhou", "w"], perdeu: ["Perdeu", "l"], inconclusivo: ["Inconclusivo", "l"], descartado: ["Descartado", "l"] };
+    var cards = testes.map(function (t) {
+      var e = EST[t.estado] || [t.estado, "l"], met = t.metrica || "views", txt = "", bt = "";
+      if (t.estado === "sugerido") {
+        txt = "<p><b>Hipótese:</b> " + esc(t.hipotese || "—") + "</p><p><b>Teste:</b> " + esc(t.mudanca || "—") + " · " + t.alvo_posts + " posts · decide por " + esc(IG_MET[met] || met) + "</p>";
+        if (pode) bt = '<button class="btn mini" data-act="ig-teste" data-id="' + t.id + '" data-acao="comecar">Começar teste</button> <button class="btn mini sec" data-act="ig-teste" data-id="' + t.id + '" data-acao="descartado">Descartar</button>';
+      } else if (t.estado === "andamento") {
+        var nos = posts.filter(function (p) { return p.x.teste === t.id; }), outros = posts.filter(function (p) { return p.x.teste !== t.id && p.ms >= new Date(t.iniciado_em || t.criado).getTime() - 28 * 864e5; });
+        var a = igVal(nos, met), b = igVal(outros, met), dif = a != null && b ? Math.round((a / b - 1) * 100) : null;
+        t._res = nos.length + " posts: " + igFmt(met, a) + " de " + (IG_MET[met] || met) + " contra " + igFmt(met, b) + " do normal" + (dif == null ? "" : " (" + (dif > 0 ? "+" : "") + dif + "%)");
+        txt = "<p>" + esc(t.mudanca || "") + "</p><p>" + (nos.length ? "Até aqui: " + esc(t._res) + "." : "Nenhum post marcado ainda. Marque os posts do teste na lista \"Posts do período\" aqui embaixo.") + (nos.length < t.alvo_posts ? " Faltam " + (t.alvo_posts - nos.length) + " para decidir." : " Já dá para decidir.") + "</p>" +
+          '<div class="igprog"><i style="width:' + Math.min(100, Math.round(nos.length / t.alvo_posts * 100)) + '%"></i></div>';
+        if (pode) bt = ["ganhou", "perdeu", "inconclusivo"].map(function (x) { return '<button class="btn mini' + (x === "ganhou" ? "" : " sec") + '" data-act="ig-teste" data-id="' + t.id + '" data-acao="' + x + '">' + EST[x][0] + "</button>"; }).join(" ");
+        e = [e[0] + " · " + nos.length + " de " + t.alvo_posts + " posts", "r"];
+      } else {
+        txt = "<p>" + esc(t.resultado || t.mudanca || "") + "</p>";
+        e = [e[0] + (t.concluido_em ? " · " + dm(String(t.concluido_em).slice(0, 10)) : ""), e[1]];
+      }
+      return '<div class="igteste ' + e[1] + '"><span class="igst ' + e[1] + '">' + esc(e[0]) + "</span><b>" + esc(t.titulo) + "</b>" + txt + (bt ? '<div class="igbt">' + bt + "</div>" : "") + "</div>";
+    });
+    return '<section class="card"><div class="cardhead"><h3>Testes</h3><span class="quiet">a Doti sugere toda segunda · quem publica começa o teste e marca os posts dele</span></div>' +
+      (cards.length ? '<div class="igtestes">' + cards.join("") + "</div>" : '<div class="empty-note">Nenhum teste ainda. A Doti sugere até 3 na próxima segunda, junto com o relatório.</div>') + "</section>";
+  }
+
   /* ----- ações dos botões novos ----- */
   function gAct(t, a) {
     var d = t.dataset;
+    if (a === "ig-conta") { IG.conta = d.v; IG.data = null; IG.msg = ""; renderMain(); return true; }
+    if (a === "ig-dias") { IG.dias = Number(d.v) || 14; IG.msg = ""; renderMain(); return true; }
+    if (a === "ig-lista") { IG.lista = !IG.lista; renderMain(); return true; }
+    if (a === "ig-teste") {
+      var tt = ((IG.data && IG.data.testes) || []).filter(function (x) { return String(x.id) === d.id; })[0] || {};
+      if (d.acao !== "comecar" && !d.sure) { d.sure = "1"; t.textContent = "Confirmar: " + t.textContent.toLowerCase(); return true; }
+      igAcao("cw_ig_teste", { p_id: Number(d.id), p_acao: d.acao, p_resultado: d.acao === "descartado" ? null : tt._res || null },
+        d.acao === "comecar" ? "Teste começou. Marque os posts dele em \"Posts do período\"." : "Teste marcado como " + d.acao + ".");
+      return true;
+    }
     if (a === "new-risco" && canWrite) { var id = newId("r"); gPut("riscos", id, { titulo: "", desc: "", impacto: "medio", prob: "media", acao: "", resp: "", prazo: "", status: "aberto", criado: TODAY }); st.rf = "abertos"; renderTabs(); renderMain(); var e1 = document.getElementById(fid("riscos", id, "titulo")); if (e1) e1.focus(); return true; }
     if (a === "new-mel" && canWrite) { var id2 = newId("m"); gPut("melhorias", id2, { titulo: "", base: "", hipotese: "", medir: "", resp: "", prazo: "", status: "proposta", resultado: "", criado: TODAY }); st.mf = "abertas"; renderMain(); var e2 = document.getElementById(fid("melhorias", id2, "titulo")); if (e2) e2.focus(); return true; }
     if (a === "new-sem" && canWrite) { var id3 = newId("w"); gPut("metricas", id3, { fim: TODAY, periodo_ig: "", periodo_yt: "", fonte: "", ig: {}, yt: {}, melhores: "", piores: "", analise: "" }); renderMain(); return true; }
