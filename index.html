@@ -5127,8 +5127,8 @@
           c.ajuste ? h("div", { class: "nota" }, "Ajuste: " + c.ajuste) : null,
           refazendo(c) ? h("span", { class: "chip tom-aviso", style: "justify-self:start", title: "Volta do bruto: transcrição, plano, b-roll e motion novos. A versão anterior fica guardada (dá para voltar na prévia)." }, "🔄 Refazendo do zero")
             : c.prioridade > 0 && ["na_fila", "produzindo"].includes(c.estado) ? h("span", { class: "chip tom-aviso", style: "justify-self:start" }, "⚡ ajuste com prioridade") : null,
-          c.ajuste_conferido ? h("span", { class: "chip " + (c.ajuste_conferido === "sim" ? "tom-ok" : "tom-critico"), style: "justify-self:start", title: c.ajuste_nota || "" },
-            (c.ajuste_conferido === "sim" ? "✅ ajuste conferido" : "❌ ajuste não atendido") + (c.ajuste_nota ? ": " + c.ajuste_nota.slice(0, 90) : "")) : null,
+          c.ajuste_conferido ? h("span", { class: "chip " + (c.ajuste_conferido === "sim" ? "tom-ok" : soOuvir(c) ? "tom-aviso" : "tom-critico"), style: "justify-self:start", title: c.ajuste_nota || "" },
+            soOuvir(c) ? "👂 " + c.ajuste_nota.slice(0, 110) : (c.ajuste_conferido === "sim" ? "✅ ajuste conferido" : "❌ ajuste não atendido") + (c.ajuste_nota ? ": " + c.ajuste_nota.slice(0, 90) : "")) : null,
           c.ajuste_mudancas && !["na_fila", "produzindo"].includes(c.estado) ? h("div", { class: "nota" }, "Mudou: " + c.ajuste_mudancas) : null,
           avisoConferencia(c) ? h("span", { class: "chip " + (/DEFEITO NA CONFERÊNCIA/.test(c.etapa) ? "tom-critico" : "tom-aviso"), style: "justify-self:start;white-space:normal", title: avisoConferencia(c) },
             "⚠ " + avisoConferencia(c).slice(0, 110) + (avisoConferencia(c).length > 110 ? "…" : "")) : null),
@@ -5292,6 +5292,7 @@
   }
   const textoEdicoes = (ops) => "Edição direta: " + ops.map((o) => textoMud(o)).join("; ");
   // a esteira grava o que a conferência viu na etapa da prévia ("esperando aprovação · ⚠ conferência: ...")
+  const soOuvir = (c) => c.ajuste_conferido === "nao" && (c.ajuste_nota || "").startsWith("CONFIRA DE OUVIDO");   // trilha/efeito: quadro não mostra som (17/12/2026)
   function avisoConferencia(c) { return c.estado === "previa" && (c.etapa || "").includes("⚠ conferência: ") ? c.etapa.split("⚠ conferência: ")[1] : null; }
   // acompanhar a edição (1.78.0): linha do tempo do corte ao vivo (etapas que o operário grava em esteira_cortes.passos)
   const ACOMP = { timer: null, id: null };
@@ -5494,7 +5495,7 @@
       const desdeQuando = c.terminado || c.atualizado;
       if (c.estado === "previa") {
         const nivel = c.ajuste_conferido === "nao" ? 1 : /DEFEITO NA CONFERÊNCIA/.test(c.etapa || "") ? 2 : 3;
-        itens.push({ tipo: "previa", nivel, c, l, desde: desdeQuando, rotulo: nivel === 1 ? "❌ Ajuste não ficou" : nivel === 2 ? "⚠ Defeito na conferência" : "👀 Prévia para aprovar",
+        itens.push({ tipo: "previa", nivel, c, l, desde: desdeQuando, rotulo: nivel === 1 ? soOuvir(c) ? "👂 Confira de ouvido" : "❌ Ajuste não ficou" : nivel === 2 ? "⚠ Defeito na conferência" : "👀 Prévia para aprovar",
           detalhe: nivel === 1 ? (c.ajuste_nota || "a conferência viu que o pedido não foi atendido") : nivel === 2 ? avisoConferencia(c) : null });
       } else if (desdeQuando > desde && !String(c.erro || "").startsWith("↻")) {
         itens.push({ tipo: "erro", nivel: 5, c, l, desde: desdeQuando, rotulo: c.estado === "erro" ? "🛑 Erro" : "🛑 Reprovado", detalhe: c.erro });
