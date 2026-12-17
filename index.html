@@ -4087,6 +4087,7 @@
         h("span", { class: "nota" }, n ? `${n} selecionado${n > 1 ? "s" : ""}` : "Marque os cortes para agir em lote"),
         PUB.seg === "aguardando" && n ? h("button", { class: "botao amarelo peq", onclick: () => programarLote(itens.filter((x) => PUB.sel.has(x.id))) }, `🗓️ Programar ${n}`) : null,
         PUB.seg === "fila" && n ? h("button", { class: "botao leve peq", onclick: () => mudarLote(itens.filter((x) => PUB.sel.has(x.id) && x.estado === "aprovado"), "voltar", "Voltar para aprovação") }, "↩ Voltar para aprovação") : null,
+        n ? h("button", { class: "botao leve peq", onclick: () => marcarPostado(itens.filter((x) => PUB.sel.has(x.id))) }, `✓ Já postei ${n}`) : null,
         n ? h("button", { class: "botao perigo peq", onclick: () => mudarLote(itens.filter((x) => PUB.sel.has(x.id)), "cancelar", "Excluir") }, `🗑️ Excluir ${n}`) : null);
     }
     encher($("#pub-lista"), itens.length ? itens.map((x) => selecionavel ? h("div", { class: "pub-item" + (PUB.sel.has(x.id) ? " marcado" : "") },
@@ -4105,6 +4106,53 @@
     for (const x of itens) { const { error } = await db.rpc("cw_pub_mudar", { p_id: x.id, p_acao: acao }); if (error) erros.push(`P-${x.id}: ${error.message}`); }
     PUB.sel.clear(); await carregarPublicacao(); desenharPublicacao(); montarNav(aba);
     if (erros.length) alert(`${rotulo}: ${itens.length - erros.length} ok, ${erros.length} com erro\n\n` + erros.join("\n"));
+  }
+  // corte postado à mão: vai para Postados sem o robô postar de novo (17/12/2026)
+  const postadoAMao = (x) => x.estado === "postado" && Object.values(x.resultados || {}).some((r) => r && r.manual);
+  function marcarPostado(itens) {
+    itens = itens.filter((x) => ["aguardando", "aprovado", "recusado", "erro", "cancelado"].includes(x.estado));
+    if (!itens.length) return alert("Nenhum corte selecionado pode ser marcado: já foi postado ou o robô está postando agora.");
+    const um = itens.length === 1 ? itens[0] : null, feito = (k) => um && ((um.resultados || {})[k] || {}).estado === "postado";
+    const pad = (n) => String(n).padStart(2, "0"), d = new Date();
+    const agora = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const quando = h("input", { type: "datetime-local", value: agora, max: agora });
+    const linhas = REDES.map(([k, nome]) => {
+      const c = h("input", { type: "checkbox", value: k, checked: feito(k) || null, disabled: feito(k) || null, style: "width:auto;margin:0" });
+      const link = h("input", { type: "url", placeholder: "Link do post (opcional)", "aria-label": "Link do post no " + nome, hidden: true });
+      c.onchange = () => { link.hidden = !um || !c.checked; };
+      return { k, c, link, el: h("div", { style: "display:grid;gap:6px" }, h("label", { class: "check", style: "display:flex;gap:8px;align-items:center" }, c, nome + (feito(k) ? " · o robô já postou" : "")), link) };
+    });
+    const msg = h("div", { class: "aviso erro", hidden: true }), erro = (t) => { msg.textContent = t; msg.hidden = false; };
+    const botao = h("button", { class: "botao amarelo" }, um ? "✓ Marcar como postado" : `✓ Marcar ${itens.length} como postados`);
+    botao.onclick = async () => {
+      const marcadas = linhas.filter((l) => l.c.checked && !l.c.disabled);
+      if (!marcadas.length) return erro("Marque em qual rede o vídeo foi postado.");
+      if (!quando.value) return erro("Informe o dia e a hora do post.");
+      const links = Object.fromEntries(marcadas.filter((l) => um && l.link.value.trim()).map((l) => [l.k, l.link.value.trim()])), falhas = [];
+      botao.disabled = true; msg.hidden = true;
+      for (const x of itens) {
+        const { error } = await db.rpc("cw_pub_postado_manual", { p_id: x.id, p_redes: marcadas.map((l) => l.k), p_quando: new Date(quando.value).toISOString(), p_links: links });
+        if (error) falhas.push(`P-${x.id}: ${error.message}`);
+      }
+      botao.disabled = false;
+      if (um && falhas.length) return erro(falhas[0].replace(/^P-\d+: /, ""));
+      $("#detalhe").close(); PUB.sel.clear(); await carregarPublicacao(); desenharPublicacao(); montarNav(aba);
+      if (falhas.length) alert(`${itens.length - falhas.length} marcados, ${falhas.length} com erro\n\n` + falhas.join("\n"));
+    };
+    $("#detalhe").classList.remove("compositor");
+    encher($("#detalhe-corpo"), h("h2", {}, um ? "Já postei este vídeo" : `Já postei estes ${itens.length} vídeos`),
+      h("p", { class: "nota", style: "margin:0" }, um ? um.titulo : itens.map((x) => x.titulo).join(" · ")),
+      h("p", { style: "margin:0" }, "Vai para Postados e o robô não posta em nenhuma rede, nem nas que ficarem desmarcadas."),
+      h("div", { style: "display:grid;gap:10px" }, h("b", {}, "Onde foi postado?"), linhas.map((l) => l.el)),
+      h("label", {}, "Quando foi postado", quando), msg,
+      h("div", { class: "acoes" }, botao, h("button", { class: "botao leve", onclick: () => um ? abrirPub(um) : $("#detalhe").close() }, um ? "Voltar" : "Fechar")));
+    if (!$("#detalhe").open) $("#detalhe").showModal();
+  }
+  async function desfazerPostado(x) {
+    if (!confirm("Desfazer a marcação?\n\nO corte volta para \"Para aprovar\". Se alguém aprovar, o robô posta nas redes.")) return;
+    const { error } = await db.rpc("cw_pub_desfazer_manual", { p_id: x.id });
+    if (error) return alert(error.message);
+    $("#detalhe").close(); await carregarPublicacao(); desenharPublicacao(); montarNav(aba);
   }
   function programarLote(itens) {
     const ttOk = !!(PUB.situacao || {}).tiktok_publico;
@@ -4181,8 +4229,9 @@
   function chipsRedes(x) {
     return h("div", { class: "redes-res" }, (x.redes || []).map((r) => {
       const res = (x.resultados || {})[r] || {}, nome = (REDES.find(([k]) => k === r) || [r, r])[1];
-      if (res.estado === "postado") return res.link ? h("a", { class: "chip tom-ok", href: res.link, target: "_blank", rel: "noopener", onclick: (ev) => ev.stopPropagation() }, "✓ " + nome)
-        : h("span", { class: "chip tom-ok" }, "✓ " + nome);
+      const aMao = res.manual ? " (à mão)" : "", dica = res.manual ? `Postado à mão${res.ts ? " em " + horaBR(res.ts) : ""}${res.por ? " · marcado por " + res.por.split("@")[0] : ""}` : null;
+      if (res.estado === "postado") return res.link ? h("a", { class: "chip tom-ok", title: dica, href: res.link, target: "_blank", rel: "noopener", onclick: (ev) => ev.stopPropagation() }, "✓ " + nome + aMao)
+        : h("span", { class: "chip tom-ok", title: dica }, "✓ " + nome + aMao);
       if (res.estado === "erro") return h("span", { class: "chip tom-critico", title: res.erro || "" }, "✗ " + nome);
       if (res.estado === "sem_conexao") return h("span", { class: "chip tom-neutro", title: "Rede ainda não conectada ao robô" }, "⏳ " + nome);
       return h("span", { class: "chip" }, nome);
@@ -4508,6 +4557,7 @@
             h("button", { type: "button", "aria-label": "Próximo corte", disabled: pos >= vistos.length - 1 || null, onclick: () => abrirPub(vistos[pos + 1]) }, "›")) : null,
           x.editor_slug === "esteira" ? h("button", { type: "button", class: "cmp-link", onclick: ajusteTiteu }, "✏️ Pedir ajuste ao " + agenteIA) : null,
           h("button", { type: "button", class: "cmp-link perigo", onclick: () => decidir(false) }, "✕ Recusar"),
+          h("button", { type: "button", class: "cmp-link", title: "Marca como postado sem o robô postar de novo", onclick: () => marcarPostado([x]) }, "✓ Já postei à mão"),
           h("span", { style: "flex:1" }),
           h("button", { type: "button", class: "cmp-link", onclick: () => decidir(true, true) }, gradeDe(prog) ? "➤ Programar na grade" : "➤ Publicar agora"),
           botaoAgendar));
@@ -4558,6 +4608,8 @@
            pode && ["aprovado", "cancelado", "recusado", "erro"].includes(x.estado) && h("button", { class: "botao " + (x.estado === "aprovado" ? "leve" : "amarelo"), onclick: () => mudar("voltar") }, "Voltar para aprovação"),
            pode && x.estado === "erro" && h("button", { class: "botao amarelo", onclick: () => mudar("tentar") }, "Tentar de novo"),
            pode && ["aprovado", "erro"].includes(x.estado) && h("button", { class: "botao perigo peq", onclick: () => mudar("cancelar") }, "Cancelar"),
+           pode && ["aprovado", "erro", "cancelado"].includes(x.estado) && h("button", { class: "botao leve", onclick: () => marcarPostado([x]) }, "✓ Já postei à mão"),
+           pode && postadoAMao(x) && h("button", { class: "botao leve", onclick: () => desfazerPostado(x) }, "↩ Desfazer “postado à mão”"),
            h("button", { class: "botao leve", onclick: () => $("#detalhe").close() }, "Fechar"))]);
     if (!$("#detalhe").open) $("#detalhe").showModal();
   }
