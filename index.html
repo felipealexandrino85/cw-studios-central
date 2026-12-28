@@ -5859,7 +5859,7 @@
         out.push({ tipo: "reel", tom: minutosDesde(u.criado) > 24 * 60 ? "aviso" : "neutro", rotulo: "Aguardando arquivo", canal: "reels", desde: u.criado, titulo: "Reel " + (r.nome || r.id || ""),
           texto: `Link de envio aberto, sem arquivo (vence ${horaBR(u.vence)})`, quem: r.quem || "quem pediu" });
     }
-    const daFaixa = /^(servidor:offline|robo:postagem|jira|erro:)/;
+    const daFaixa = /^(servidor:offline|robo:postagem|jira|erro:|previas:paradas:)/;   // já estão na faixa ou na lista (prévia parada, erro repetido)
     for (const a of ((V.saude || {}).alertas || []).filter((a) => !daFaixa.test(a.chave)))
       out.push({ tipo: "sistema", tom: a.nivel === "critico" ? "critico" : "aviso", rotulo: "Sistema", canalNome: "Sistema", desde: a.aberto, titulo: a.titulo, texto: a.texto, quem: "a gestão" });
     for (const a of alertas().filter((a) => !["Agente", "Sistema"].includes(a.rotulo)))   // o que era a lista de Atenção do Início
