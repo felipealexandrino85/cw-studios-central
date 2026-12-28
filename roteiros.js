@@ -49,7 +49,7 @@ window.iniciarRoteiros = function (CTX) {
     var d = h("dialog", { style: "width:min(980px,96vw);height:90vh;padding:0;border:0;border-radius:16px;overflow:hidden" });
     var fechar = function () { d.close(); };
     encher(d,
-      h("div", { style: "display:flex;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid #eee" },
+      h("div", { style: "display:flex;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid #E6E6E6" },
         h("strong", { style: "flex:1" }, r.titulo),
         r.gravado_em ? null : h("button", { class: "botao peq", type: "button", onclick: function () { fechar(); marcar(r); } }, "Marcar gravado"),
         h("a", { class: "botao peq leve", href: r.link, target: "_blank", rel: "noopener" }, "Abrir no Docs"),
@@ -160,7 +160,7 @@ window.iniciarRoteiros = function (CTX) {
     if (F.aba === "gravado") return h("td", {}, data(r.gravado_em), r.gravado_por ? h("div", { class: "nota" }, "por " + quem(r.gravado_por)) : null);
     if (F.aba === "revisao") return h("td", {}, r.status || "—", r.revisao ? h("div", { class: "nota" }, r.revisao) : null);
     var n = dias(r.aprovado_em);
-    return h("td", {}, data(r.aprovado_em), h("div", { class: "nota", style: F.aba === "atraso" ? "color:#c0392b;font-weight:600" : "" }, n === 0 ? "hoje" : "há " + n + (n === 1 ? " dia" : " dias")));
+    return h("td", {}, data(r.aprovado_em), h("div", { class: "nota", style: F.aba === "atraso" ? "color:#8F1D1D;font-weight:600" : "" }, n === 0 ? "hoje" : "há " + n + (n === 1 ? " dia" : " dias")));
   }
   function tabela(corpo) {
     var lista = filtrados();

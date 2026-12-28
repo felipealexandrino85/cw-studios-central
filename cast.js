@@ -6,18 +6,24 @@ window.iniciarCast = function (CTX) {
   /* ---------- dados fixos ---------- */
   var TYPES = {
     gravacao_podcast: { label: "Gravação de podcast (estúdio CW)", short: "Gravação", bg: "#59327A", fg: "#FFFFFF", bd: "#59327A" },
-    gravacao_giro: { label: "Gravação Giro do Food", short: "Grav. Giro", bg: "#A543FA", fg: "#FFFFFF", bd: "#A543FA" },
-    edicao: { label: "Edição", short: "Edição", bg: "#FFB600", fg: "#3B2150", bd: "#FFB600" },
-    aprovacao: { label: "Aprovação", short: "Aprovação", bg: "#FFB600", fg: "#3B2150", bd: "#59327A" },
-    publicacao: { label: "Publicação de episódio", short: "Episódio", bg: "#A543FA", fg: "#FFFFFF", bd: "#59327A" },
+    gravacao_giro: { label: "Gravação Giro do Food", short: "Grav. Giro", bg: "rgba(165,67,250,.18)", fg: "#59327A", bd: "#A543FA" },
+    edicao: { label: "Edição", short: "Edição", bg: "#FFB600", fg: "#2B1A3D", bd: "#FFB600" },
+    aprovacao: { label: "Aprovação", short: "Aprovação", bg: "#FFB600", fg: "#2B1A3D", bd: "#59327A" },
+    publicacao: { label: "Publicação de episódio", short: "Episódio", bg: "#2B1A3D", fg: "#FFFFFF", bd: "#A543FA" },
     video_extra: { label: "Vídeo extra no YouTube (terça)", short: "Vídeo YT", bg: "#F4EDF7", fg: "#59327A", bd: "#A543FA" },
-    corte: { label: "Corte IG / Short YouTube", short: "Corte", bg: "#E6D2FC", fg: "#59327A", bd: "#D2AEF8" },
-    divulgacao: { label: "Divulgação (teaser, card/thumb)", short: "Divulgação", bg: "#F1E4FD", fg: "#59327A", bd: "#C9A0F5" },
-    post_giro: { label: "Post Giro do Food (quinta)", short: "Post Giro", bg: "#FFC9C9", fg: "#7A1F1F", bd: "#FF9B9B" },
-    agendamento: { label: "Lembrete: agendar episódio", short: "Agendar", bg: "#FFF4D1", fg: "#59327A", bd: "#FFB600" },
-    risco: { label: "Risco / alerta", short: "Risco", bg: "#FF5959", fg: "#FFFFFF", bd: "#FF5959" }
+    corte: { label: "Corte IG / Short YouTube", short: "Corte", bg: "#FFFFFF", fg: "#59327A", bd: "#B3B3B3" },
+    divulgacao: { label: "Divulgação (teaser, card/thumb)", short: "Divulgação", bg: "#F4EDF7", fg: "#59327A", bd: "#B3B3B3" },
+    post_giro: { label: "Post Giro do Food (quinta)", short: "Post Giro", bg: "rgba(255,89,89,.16)", fg: "#8F1D1D", bd: "#FF5959" },
+    agendamento: { label: "Lembrete: agendar episódio", short: "Agendar", bg: "rgba(255,182,0,.22)", fg: "#59327A", bd: "#FFB600" },
+    risco: { label: "Risco / alerta", short: "Risco", bg: "rgba(255,89,89,.16)", fg: "#8F1D1D", bd: "#FF5959" }
   };
-  var STATUS = { pendente: "Pendente", andamento: "Em andamento", concluido: "Concluído" };
+  // (central 1.92.0) estado único A fazer › Em andamento › Feito. As chaves gravadas continuam as mesmas (pendente, andamento,
+  // concluido); valores antigos ou soltos são lidos pelo mapa abaixo, e o original fica em status_antigo quando o item é salvo de novo.
+  var STATUS = { pendente: "A fazer", andamento: "Em andamento", concluido: "Feito" };
+  var STATUS_ANTIGO = { "": "pendente", pendente: "pendente", a_fazer: "pendente", afazer: "pendente", nao_iniciado: "pendente", nao_iniciada: "pendente", todo: "pendente",
+    andamento: "andamento", em_andamento: "andamento", fazendo: "andamento", mesa: "andamento", revisao: "andamento", em_revisao: "andamento", ajustes: "andamento",
+    concluido: "concluido", "concluído": "concluido", concluida: "concluido", feito: "concluido", feita: "concluido", pronto: "concluido", ok: "concluido", done: "concluido", true: "concluido" };
+  var normStatus = function (v) { return STATUS_ANTIGO[String(v == null ? "" : v).toLowerCase().trim().replace(/\s+/g, "_")] || "pendente"; };
   var ICON = { pendente: "○", andamento: "◐", concluido: "✓" };
   /* Etapa editável dentro do próprio card: [chave, texto completo, texto curto no card, status resultante] */
   var STAGES = {
@@ -114,11 +120,13 @@ window.iniciarCast = function (CTX) {
     BASE.forEach(function (b) { var o = ov.get(b.id); if (o && o.deleted) return; out.push(o ? Object.assign({}, b, o) : b); });
     ov.forEach(function (o, id) { if (!BASEMAP[id] && !o.deleted) out.push(Object.assign(mk({ id: id, title: "", type: "edicao" }), o)); });
     if (CTX.ajustarCard) out = out.map(function (c) { return CTX.ajustarCard(c, ov.get(c.id)) || c; });
+    out = out.map(function (c) { var n = normStatus(c.status); return n === c.status ? c : Object.assign({}, c, { status: n, status_antigo: c.status_antigo || c.status }); });
     cache = out;
     return out;
   }
   function getCard(id) { var o = ov.get(id); return o ? Object.assign({}, BASEMAP[id] || mk({ id: id, title: "", type: "edicao" }), o) : BASEMAP[id]; }
   var own = function (c) { return c.owner || team.defaults[c.type] || ""; };
+  var aberto = function (c) { return c.status !== "concluido" && !c.arquivado; };
   var inits = function (n) { return n.replace(/\(.*?\)/g, "").trim().split(/\s+/).slice(0, 2).map(function (s) { return s[0]; }).join("").toUpperCase(); };
   var passes = function (c) { return (!st.type || c.type === st.type) && (!st.owner || (st.owner === "_none" ? !own(c) : own(c) === st.owner)); };
   var byId = function (id) { return cards().find(function (c) { return c.id === id; }); };
@@ -148,7 +156,9 @@ window.iniciarCast = function (CTX) {
     el.innerHTML = '<span class="dot' + (!dbOk || lastErr || !canWrite ? " off" : "") + '"></span>' + esc(txt);
   }
   function touch(id, patch) {
-    var next = Object.assign({}, getCard(id), patch);
+    var antes = getCard(id) || {};
+    if (patch.status != null && antes.status != null && antes.status !== patch.status && STATUS[antes.status] == null && !antes.status_antigo) patch = Object.assign({ status_antigo: antes.status }, patch);
+    var next = Object.assign({}, antes, patch);
     ov.set(id, next); pending.set(id, next); cache = null;
     clearTimeout(timers[id]);
     timers[id] = setTimeout(function () { flush(id); }, 500);
@@ -180,8 +190,8 @@ window.iniciarCast = function (CTX) {
   /* ---------- views ---------- */
   function chip(c, small) {
     var t = TYPES[c.type] || TYPES.risco, late = c.type === "agendamento" && (remState(c).s === "late" || remState(c).s === "today");
-    var bg = late ? "#FF5959" : t.bg, fg = late ? "#fff" : t.fg, bd = late ? "#FF5959" : t.bd, o = own(c);
-    return '<span class="chip' + (c.sug && c.status !== "concluido" ? " sug" : "") + (c.status === "concluido" ? " done" : "") + '" draggable="true" data-drag="' + esc(c.id) + '" data-open-day="' + esc(c.date || "") + '" title="' + esc(t.label + " — " + c.title) + '" style="background:' + bg + ";color:" + fg + ";border-color:" + bd + '">' +
+    var bg = late ? "rgba(255,89,89,.16)" : t.bg, fg = late ? "#8F1D1D" : t.fg, bd = late ? "#FF5959" : t.bd, o = own(c);
+    return '<span class="chip' + (c.sug && aberto(c) ? " sug" : "") + (!aberto(c) ? " done" : "") + '" draggable="true" data-drag="' + esc(c.id) + '" data-open-day="' + esc(c.date || "") + '" title="' + esc(t.label + " — " + c.title) + '" style="background:' + bg + ";color:" + fg + ";border-color:" + bd + '">' +
       "<span>" + ICON[c.status] + '</span><span class="t">' + esc(c.title) + (stageOf(c.type, c.stage) && stageOf(c.type, c.stage)[2] ? '<span class="stg">' + esc(stageOf(c.type, c.stage)[2]) + "</span>" : "") + "</span>" + (o ? '<span class="who">' + esc(inits(o)) + "</span>" : "") + "</span>";
   }
   function dayItems(d) { return cards().filter(function (c) { return c.date === d && passes(c); }); }
@@ -228,7 +238,7 @@ window.iniciarCast = function (CTX) {
       html += '<div class="cell' + (d === TODAY ? " today" : "") + (wd(d) > 5 ? " wk" : "") + '" data-day="' + d + '" role="button" tabindex="0" aria-label="Dia ' + Number(d.slice(8)) + '">' +
         '<div class="dnum"><span class="n' + (d === TODAY ? " today" : "") + '">' + Number(d.slice(8)) + "</span>" + (HOL[d] ? '<span class="hol" title="Feriado: a postagem segue programada">' + esc(HOL[d]) + "</span>" : "") + "</div>" +
         rest.slice(0, 6).map(chip).join("") + (rest.length > 6 ? '<span class="more">+' + (rest.length - 6) + " no dia</span>" : "") +
-        (cortes.length ? '<span class="cortes" title="' + esc(cortesTitulo(d)) + '">✂️ ' + cortesTexto(d, cortes) + "</span>" : "") + "</div>";
+        (cortes.length ? '<span class="cortes" title="' + esc(cortesTitulo(d)) + '">' + cortesTexto(d, cortes) + "</span>" : "") + "</div>";
     });
     html += "</div></div></div>";
     var undated = cards().filter(function (c) { return !c.date && passes(c); });
@@ -238,14 +248,14 @@ window.iniciarCast = function (CTX) {
 
   function viewNext30() {
     var end = add(TODAY, 29), win = cards().filter(function (c) { return c.date && c.date >= TODAY && c.date <= end && passes(c); });
-    var main = win.filter(function (c) { return c.type !== "corte" && c.type !== "agendamento"; }), cn = function (l, s) { return l.filter(function (c) { return c.status === s; }).length; };
+    var main = win.filter(function (c) { return c.type !== "corte" && c.type !== "agendamento"; }), cn = function (l, s) { return l.filter(function (c) { return c.status === s && !c.arquivado; }).length; };
     var risk = main.filter(function (c) { return c.risk && c.risk.on; }).length;
     var cort = win.filter(function (c) { return c.type === "corte"; });
     var html = '<div class="toolbar"><strong>De ' + dm(TODAY) + " a " + dm(end) + "</strong>" + ownerFilter() + "</div>" +
-      '<div class="stats"><div class="stat" style="background:var(--yellow);color:#3B2150"><b>' + (cn(main, "pendente") + cn(main, "andamento")) + "</b><span>Pendentes</span></div>" +
-      '<div class="stat" style="background:var(--heart);color:#fff"><b>' + cn(main, "concluido") + "</b><span>Concluídas</span></div>" +
+      '<div class="stats"><div class="stat" style="background:var(--yellow);color:#2B1A3D"><b>' + (cn(main, "pendente") + cn(main, "andamento")) + "</b><span>A fazer ou em andamento</span></div>" +
+      '<div class="stat" style="background:var(--heart);color:#fff"><b>' + cn(main, "concluido") + "</b><span>Feitas</span></div>" +
       '<div class="stat" style="background:var(--carnation);color:#fff"><b>' + (risk + dueReminders().length) + "</b><span>Em risco</span></div></div>" +
-      '<div class="hint" style="margin:0 0 6px">Entregas principais, sem contar os cortes. Cortes no período: ' + cort.length + " slots · " + cn(cort, "concluido") + " concluídos · " + cort.filter(function (c) { return !own(c); }).length + " sem responsável.</div>";
+      '<div class="hint" style="margin:0 0 6px">Entregas principais, sem contar os cortes. Cortes no período: ' + cort.length + " slots · " + cn(cort, "concluido") + " feitos · " + cort.filter(function (c) { return !own(c) && aberto(c); }).length + " sem dono.</div>";
     var weeks = [], d;
     for (d = TODAY; d <= end; d = add(d, 1)) { var mo = mondayOf(d); if (weeks.indexOf(mo) < 0) weeks.push(mo); }
     weeks.forEach(function (mo) {
@@ -254,7 +264,7 @@ window.iniciarCast = function (CTX) {
         var day = add(mo, k); if (day < TODAY || day > end) continue;
         var li = dayItems(day).sort(sortDay), co = li.filter(function (c) { return c.type === "corte"; });
         html += '<div class="row' + (day === TODAY ? " today" : "") + '"><button class="d" data-day="' + day + '"><b>' + dm(day) + "</b><span>" + DNAME[toD(day).getUTCDay()] + "</span>" + (HOL[day] ? '<span class="hol" style="display:block">' + esc(HOL[day]) + "</span>" : "") + '</button><div class="items">' +
-          li.filter(function (c) { return c.type !== "corte"; }).map(chip).join("") + (co.length ? '<button class="cortes" data-day="' + day + '" title="' + esc(cortesTitulo(day)) + '">✂️ ' + cortesTexto(day, co) + "</button>" : "") + "</div></div>";
+          li.filter(function (c) { return c.type !== "corte"; }).map(chip).join("") + (co.length ? '<button class="cortes" data-day="' + day + '" title="' + esc(cortesTitulo(day)) + '">' + cortesTexto(day, co) + "</button>" : "") + "</div></div>";
       }
       html += "</section>";
     });
@@ -266,22 +276,30 @@ window.iniciarCast = function (CTX) {
     var rems = all.filter(function (c) { return c.type === "agendamento"; }).map(function (r) { var x = remState(r); x.r = r; return x; }).filter(function (x) { return x.s !== "orphan" && x.s !== "past"; }).sort(function (a, b) { return a.r.date < b.r.date ? -1 : 1; });
     rems.slice(0, 8).forEach(function (x) {
       var tag = x.s === "ok" ? "✓ agendado" : x.s === "upcoming" ? "prazo " + br(x.r.date) : x.s === "today" ? "prazo é hoje" : "atrasado " + x.late + "d";
-      html += '<li><span class="dt">' + dm(x.r.date) + '</span><button class="link" data-day="' + esc(x.r.ep ? byId(x.r.ep).date : x.r.date) + '">' + esc(x.r.title) + "</button> <strong style=\"color:" + (x.s === "late" || x.s === "today" ? "var(--carnation)" : "inherit") + '">' + tag + "</strong></li>";
+      html += '<li><span class="dt">' + dm(x.r.date) + '</span><button class="link" data-day="' + esc(x.r.ep ? byId(x.r.ep).date : x.r.date) + '">' + esc(x.r.title) + "</button> <strong style=\"color:" + (x.s === "late" || x.s === "today" ? "var(--carnation)" : "inherit") + '">' + tag + "</strong>" + quem(x.r) + "</li>";
     });
     html += "</ul></div>";
     function group(title, list, fmt) {
       if (!list.length) return "";
       return '<div class="panel"><h3>' + esc(title) + " · " + list.length + '</h3><ul class="alist">' + list.slice(0, 40).map(function (c) {
-        return '<li><span class="dt">' + (c.date ? dm(c.date) : "—") + '</span><button class="link" data-day="' + esc(c.date || "undated") + '">' + esc(fmt ? fmt(c) : c.title) + "</button></li>";
+        return '<li><span class="dt">' + (c.date ? dm(c.date) : "—") + '</span><button class="link" data-day="' + esc(c.date || "undated") + '">' + esc(fmt ? fmt(c) : c.title) + "</button>" + quem(c) + "</li>";
       }).join("") + "</ul></div>";
     }
     html += group("Aprovados, aguardando agendamento", all.filter(function (c) { return c.type === "aprovacao" && c.stage === "aprovado"; }));
-    var live = all.filter(function (c) { return c.status !== "concluido" && c.type !== "agendamento"; });
+    var live = all.filter(function (c) { return aberto(c) && c.type !== "agendamento"; });
     html += group("Riscos sinalizados", live.filter(function (c) { return c.risk && c.risk.on; }), function (c) { return c.title + ": " + (c.risk.description || "risco") + (c.sub ? " · Plano B: " + c.sub : ""); });
     html += group("Convidado a confirmar", live.filter(function (c) { return c.gs === "a_confirmar"; }));
     html += group("Gravação sem data", live.filter(function (c) { return !c.date; }));
     var noOwner = {};
     live.filter(function (c) { return !own(c) && (!c.date || c.date >= TODAY); }).forEach(function (c) { (noOwner[c.type] = noOwner[c.type] || []).push(c); });
+    var porDono = {}, fim14 = add(TODAY, 13);
+    live.filter(function (c) { return c.date && c.date >= TODAY && c.date <= fim14; }).forEach(function (c) { var n = own(c) || "Sem dono"; (porDono[n] = porDono[n] || []).push(c); });
+    var donos = Object.keys(porDono).sort(function (a, b) { return (a === "Sem dono") - (b === "Sem dono") || a.localeCompare(b); });
+    if (donos.length) html += '<div class="panel"><h3>Por responsável · próximos 14 dias</h3><ul class="alist">' + donos.map(function (n) {
+      var l = porDono[n].sort(function (a, b) { return a.date < b.date ? -1 : 1; }), tipos = {};
+      l.forEach(function (c) { var k = (TYPES[c.type] || TYPES.risco).short; tipos[k] = (tipos[k] || 0) + 1; });
+      return '<li><span class="dt">' + l.length + "</span><span><b>" + esc(n) + "</b> · " + esc(Object.keys(tipos).map(function (k) { return tipos[k] + " " + k.toLowerCase(); }).join(", ")) + "</span></li>";
+    }).join("") + "</ul></div>";
     var keys = Object.keys(noOwner);
     if (keys.length) html += '<div class="panel"><h3>Sem responsável</h3><p>Defina o responsável padrão de cada tipo na aba Equipe para preencher tudo de uma vez.</p><ul class="alist">' + keys.map(function (k) {
       var l = noOwner[k].filter(function (c) { return c.date; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
@@ -290,6 +308,7 @@ window.iniciarCast = function (CTX) {
     return html;
   }
 
+  function quem(c) { var o = own(c); return ' <span class="' + (o ? "quiet" : "tag warn") + '">' + (o ? "· " + esc(o) : "sem dono") + "</span>"; }
   function viewTeam() {
     var html = '<div class="panel"><h3>Equipe</h3><p>Um nome por linha. Esses nomes aparecem na lista de responsáveis de cada atribuição.</p>' +
       '<textarea id="team-names" rows="6" placeholder="Ex.: Maria Silva&#10;João Souza">' + esc(team.names.join("\n")) + "</textarea></div>" +
@@ -309,9 +328,11 @@ window.iniciarCast = function (CTX) {
     var sched = c.type === "publicacao" ? '<div class="agendar"><label class="chk"><input type="checkbox" data-f="scheduled"' + (c.scheduled ? " checked" : "") + dis + ">Episódio já está AGENDADO na plataforma</label><small>Prazo: segunda-feira da semana anterior à publicação (" + esc(br(add(c.date || TODAY, OFF.agendamento))) + ").</small></div>" : "";
     var rbox = "", rpub = c.type === "agendamento" ? byId(c.ep) : null;
     if (rpub) rbox = '<div class="agendar row2"><button class="btn big' + (rpub.scheduled ? " ok" : "") + '" data-act="sched" data-pub="' + esc(rpub.id) + '"' + dis + ">" + (rpub.scheduled ? "✓ Agendado · desfazer" : "Marcar como agendado") + "</button><small>Episódio de " + esc(br(rpub.date)) + (rpub.guest ? " (" + esc(rpub.guest) + ")" : "") + " · prazo para agendar: " + esc(br(c.date)) + "</small></div>";
+    var semDono = !own(c) && aberto(c) ? '<p style="margin:0 0 8px"><span class="tag warn">sem dono</span> <button class="link" data-act="definir-dono">definir</button></p>' : "";
+    var aviso = avisoPublicado(c);
     var jira = c.jira ?' · <a href="https://cardapio-web.atlassian.net/browse/' + encodeURIComponent(c.jira) + '" target="_blank" rel="noreferrer">abrir ' + esc(c.jira) + "</a>" : "";
     return '<article class="task" data-id="' + esc(c.id) + '"><div class="bar" style="background:' + t.bg + ";color:" + t.fg + ";border-color:" + t.bd + '">' + esc(t.short) + (c.slot ? " " + c.slot + "/3" : "") + (c.sug ? " · sugestão" : "") + '<em>' + ICON[c.status] + " " + STATUS[c.status] + "</em></div>" +
-      '<input type="text" class="title" data-f="title" value="' + esc(c.title) + '" aria-label="Título"' + dis + ">" +
+      '<input type="text" class="title" data-f="title" value="' + esc(c.title) + '" aria-label="Título"' + dis + ">" + semDono + aviso +
       (STAGES[c.type] ? '<label class="f" style="margin-bottom:8px">Etapa<select data-f="stage"' + dis + ">" + STAGES[c.type].map(function (s) { return '<option value="' + s[0] + '"' + ((c.stage || "") === s[0] ? " selected" : "") + ">" + esc(s[1]) + "</option>"; }).join("") + "</select></label>" : "") +
       (c.auto ? '<p class="hint" style="margin:0 0 8px">' + esc(c.auto) + "</p>" : "") + '<div class="fields"><label class="f">Responsável<select data-f="owner"' + dis + ">" + opts + "</select></label>" +
       '<label class="f">Status<select data-f="status"' + dis + ">" + Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (c.status === k ? " selected" : "") + ">" + STATUS[k] + "</option>"; }).join("") + "</select></label>" +
@@ -329,6 +350,20 @@ window.iniciarCast = function (CTX) {
       '<label class="chk"><input type="checkbox" data-f="sug"' + (c.sug ? " checked" : "") + dis + ">A data é só uma sugestão</label></div></details>" +
       '<div class="foot"><button class="btn ghost" data-act="del"' + dis + ">Excluir</button></div></article>";
   }
+  /* (1.92.0) episódio publicado (marcado como feito ou com a data já passada) com conferência aberta: avisa e oferece fechar ou manter com dono */
+  function publicado(p) { return p.type === "publicacao" && !p.arquivado && (p.status === "concluido" || (p.date && TODAY > p.date)); }
+  function confAbertas(p) { return confItems(p).filter(function (i) { return !i.done; }); }
+  function confPendente(p) { var cf = gGet("conf", p.id); return publicado(p) && confAbertas(p).length && !(cf.manter_aberta && cf.resp); }
+  function avisoPublicado(c) {
+    if (!publicado(c)) return "";
+    var ab = confAbertas(c), cf = gGet("conf", c.id);
+    if (!ab.length) return "";
+    if (cf.manter_aberta && cf.resp) return '<p class="hint" style="margin:0 0 8px">Conferência mantida aberta com ' + esc(cf.resp) + ": " + esc(ab.map(function (i) { return i.label.toLowerCase(); }).join(", ")) + ".</p>";
+    var names = teamNames();
+    return '<div class="notice" data-aviso-pub="' + esc(c.id) + '">Episódio publicado com ' + ab.length + (ab.length === 1 ? " conferência aberta" : " conferências abertas") + ": " + esc(ab.map(function (i) { return i.label.toLowerCase(); }).join(", ")) + "." +
+      (canWrite ? '<div class="iact" style="margin-top:8px"><button class="btn mini" data-act="conf-fechar" data-pub="' + esc(c.id) + '">Fechar todas</button><select aria-label="Responsável pelas conferências abertas" data-manter-resp="' + esc(c.id) + '"><option value="">Responsável…</option>' +
+        names.map(function (n) { return "<option" + (cf.resp === n ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + '</select><button class="btn mini sec" data-act="conf-manter" data-pub="' + esc(c.id) + '">Manter abertas com responsável</button></div>' : "") + "</div>";
+  }
   function renderPanel() {
     var ov_ = document.getElementById("cast-overlay"), p = st.panel;
     if (p === undefined) { ov_.innerHTML = ""; return; }
@@ -337,7 +372,8 @@ window.iniciarCast = function (CTX) {
     var html = '<div class="scrim" data-act="close"></div><aside class="drawer" role="dialog" aria-label="Atribuições do dia"><div class="dhead"><div><h2>' + esc(head) + "</h2>" +
       (HOL[p] ? '<div class="hol">Feriado: ' + esc(HOL[p]) + ". As postagens seguem programadas.</div>" : "") + '</div><button class="x" data-act="close" aria-label="Fechar">×</button></div>';
     if (!canWrite) html += '<div class="notice">Você pode ver, mas não editar este calendário.</div>';
-    if (p !== "undated" && canWrite) html += '<div class="addbox"><select id="new-type" aria-label="Tipo">' + Object.keys(TYPES).map(function (k) { return '<option value="' + k + '"' + (k === "edicao" ? " selected" : "") + ">" + esc(TYPES[k].short) + "</option>"; }).join("") + '</select><input type="text" id="new-title" placeholder="Nova atribuição neste dia"><button class="btn" data-act="add">Adicionar</button></div>';
+    if (p !== "undated" && canWrite) html += '<div class="addbox"><select id="new-type" aria-label="Tipo">' + Object.keys(TYPES).map(function (k) { return '<option value="' + k + '"' + (k === "edicao" ? " selected" : "") + ">" + esc(TYPES[k].short) + "</option>"; }).join("") + '</select><input type="text" id="new-title" placeholder="Nova atribuição neste dia"><button class="btn" data-act="add">Adicionar</button>' +
+      '<select id="new-owner" aria-label="Responsável (obrigatório)"><option value="">Responsável (obrigatório)…</option>' + teamNames().map(function (n) { return "<option" + (team.defaults.edicao === n ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + '</select><span id="new-msg" class="quiet" role="status"></span></div>';
     html += list.length ? list.map(taskHtml).join("") : '<div class="empty-note">Nenhuma atribuição neste dia.</div>';
     ov_.innerHTML = html + "</aside>";
   }
@@ -346,7 +382,7 @@ window.iniciarCast = function (CTX) {
   /* ---------- render geral ---------- */
   function renderBanner() {
     var due = dueReminders(), el = document.getElementById("cast-banner");
-    el.innerHTML = false && due.length ? '<div class="alertbar"><b>⏰ Agendamento pendente (' + due.length + ')</b><ul>' + due.map(function (x) { return "<li><span>" + esc(remText(x)) + '</span><button class="link" data-day="' + esc(x.pub.date) + '">abrir episódio</button>' + (canWrite ? '<button class="link" data-act="sched" data-pub="' + esc(x.pub.id) + '">marcar como agendado</button>' : "") + "</li>"; }).join("") + "</ul></div>" : "";
+    el.innerHTML = false && due.length ? '<div class="alertbar"><b>Agendamento pendente (' + due.length + ')</b><ul>' + due.map(function (x) { return "<li><span>" + esc(remText(x)) + '</span><button class="link" data-day="' + esc(x.pub.date) + '">abrir episódio</button>' + (canWrite ? '<button class="link" data-act="sched" data-pub="' + esc(x.pub.id) + '">marcar como agendado</button>' : "") + "</li>"; }).join("") + "</ul></div>" : "";
     document.getElementById("cast-notice").innerHTML = db ? "" : '<div class="notice">As edições não serão salvas para o time nesta visualização.</div>';
   }
   function renderMain() {
@@ -367,10 +403,30 @@ window.iniciarCast = function (CTX) {
     if (a === "sched") { var pp = byId(t.dataset.pub); if (pp && canWrite) { setScheduled(pp.id, !pp.scheduled); renderPanel(); render(); } return; }
     if (a === "close") { st.panel = undefined; renderPanel(); return; }
     if (a === "add") {
-      var ti = document.getElementById("new-title"), ty = document.getElementById("new-type"), title = ti.value.trim() || TYPES[ty.value].short;
+      var ti = document.getElementById("new-title"), ty = document.getElementById("new-type"), title = ti.value.trim() || TYPES[ty.value].short, no = document.getElementById("new-owner");
+      if (!no.value) { document.getElementById("new-msg").textContent = "Escolha o responsável para adicionar."; no.focus(); return; }   // (1.92.0) item novo só com dono
       var id = "m-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-      touch(id, mk({ id: id, type: ty.value, title: title, date: st.panel }));
+      touch(id, mk({ id: id, type: ty.value, title: title, date: st.panel, owner: no.value }));
       renderPanel(); render(); return;
+    }
+    if (a === "definir-dono") { var sd = t.closest(".task").querySelector('[data-f="owner"]'); if (sd) { sd.focus(); if (sd.showPicker) try { sd.showPicker(); } catch (x) {} } return; }
+    if (a === "conf-fechar" && canWrite) {
+      var pf_ = byId(t.dataset.pub); if (!pf_) return;
+      gPut("conf", pf_.id, { thumb: true, titulo: true, fechado_em: TODAY, fechado_por: "publicado", manter_aberta: false });
+      if (!pf_.scheduled) setScheduled(pf_.id, true);
+      renderPanel(); render(); return;
+    }
+    if (a === "conf-manter" && canWrite) {
+      var rs = ROOT.querySelector('[data-manter-resp="' + t.dataset.pub + '"]');
+      if (!rs || !rs.value) { if (rs) rs.focus(); return; }
+      gPut("conf", t.dataset.pub, { resp: rs.value, manter_aberta: true, manter_em: TODAY });
+      renderPanel(); render(); return;
+    }
+    if ((a === "limpa-dono" || a === "limpa-arq") && canWrite) {
+      var ids = String(t.dataset.ids || "").split(",").filter(Boolean), row = t.closest(".irow");
+      if (a === "limpa-dono") { var ls = row.querySelector("select"); if (!ls.value) { ls.focus(); return; } ids.forEach(function (x) { touch(x, { owner: ls.value }); }); }
+      else { if (!t.dataset.sure) { t.dataset.sure = "1"; t.textContent = "Confirmar arquivar"; return; } ids.forEach(function (x) { touch(x, { arquivado: true, arquivado_em: TODAY }); }); }
+      render(); return;
     }
     if (a === "del") { var art = t.closest(".task"); if (t.dataset.sure) { removeCard(art.dataset.id); renderPanel(); render(); } else { t.dataset.sure = "1"; t.textContent = "Confirmar exclusão"; } return; }
     if (a === "save-team") {
@@ -395,6 +451,10 @@ window.iniciarCast = function (CTX) {
     if (t.id === "f-conf") { st.cf = t.value; renderMain(); return; }
     if (t.id === "f-owner") { st.owner = t.value; render(); return; }
     if (t.id === "f-type") { st.type = t.value; render(); return; }
+    if (t.id === "new-type") { var nw = document.getElementById("new-owner"); if (nw && team.defaults[t.value]) nw.value = team.defaults[t.value]; return; }
+    if (t.id === "new-owner") { var nm = document.getElementById("new-msg"); if (nm) nm.textContent = ""; return; }
+    if (t.dataset && t.dataset.manterResp) return;
+    if (t.closest && t.closest(".limpeza")) return;
     if (t.dataset && t.dataset.igPost) { igAcao("cw_ig_post_teste", { p_midia: t.dataset.igPost, p_teste: t.value ? Number(t.value) : null }, t.value ? "Post marcado no teste." : "Post tirado do teste."); return; }
     editField(t, true);
   });
@@ -566,12 +626,12 @@ window.iniciarCast = function (CTX) {
     var X = function (d) { return L + (W - L - R) * Math.max(0, Math.min(1, diff(d, x0) / dias)); }, Y = function (v) { return T + (H - T - B) * (1 - Math.max(v, 0) / max); };
     var s = '<svg viewBox="0 0 700 240" role="img" aria-label="Seguidores conquistados, meta e projeção até ' + br(m.fim) + '" class="segchart">';
     [0, 0.5, 1].forEach(function (f) { var v = max * f; s += '<line class="cg" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/><text class="ct" x="' + (L - 6) + '" y="' + (Y(v) + 3) + '" text-anchor="end">' + fN(Math.round(v)) + "</text>"; });
-    s += '<line x1="' + X(x0) + '" y1="' + Y(0) + '" x2="' + X(m.fim) + '" y2="' + Y(m.meta) + '" stroke="#9aa0aa" stroke-width="2" stroke-dasharray="4 5"/>';
+    s += '<line x1="' + X(x0) + '" y1="' + Y(0) + '" x2="' + X(m.fim) + '" y2="' + Y(m.meta) + '" stroke="#B3B3B3" stroke-width="2" stroke-dasharray="4 5"/>';
     s += '<text class="ct" x="' + (X(m.fim) - 4) + '" y="' + (Y(m.meta) - 6) + '" text-anchor="end">meta +' + fN(m.meta) + "</text>";
     var pts = pj.ser.map(function (p) { return X(p.d) + "," + Y(p.total - m.base); }).join(" ");
-    s += '<polyline points="' + pts + '" fill="none" stroke="#7c3aed" stroke-width="3" stroke-linejoin="round"/>';
-    s += '<line x1="' + X(pj.last.d) + '" y1="' + Y(r.ganhos) + '" x2="' + X(m.fim) + '" y2="' + Y(pj.final) + '" stroke="' + (pj.final >= m.meta ? "#16a34a" : "#dc2626") + '" stroke-width="3" stroke-dasharray="8 6"/>';
-    s += '<circle cx="' + X(pj.last.d) + '" cy="' + Y(r.ganhos) + '" r="5" fill="#7c3aed"/>';
+    s += '<polyline points="' + pts + '" fill="none" stroke="#A543FA" stroke-width="3" stroke-linejoin="round"/>';
+    s += '<line x1="' + X(pj.last.d) + '" y1="' + Y(r.ganhos) + '" x2="' + X(m.fim) + '" y2="' + Y(pj.final) + '" stroke="' + (pj.final >= m.meta ? "#17a26b" : "#FF5959") + '" stroke-width="3" stroke-dasharray="8 6"/>';
+    s += '<circle cx="' + X(pj.last.d) + '" cy="' + Y(r.ganhos) + '" r="5" fill="#A543FA"/>';
     s += '<text class="cv" x="' + (X(m.fim) - 4) + '" y="' + (Y(pj.final) + (pj.final >= m.meta ? -8 : 16)) + '" text-anchor="end">projeção +' + fN(Math.round(pj.final)) + "</text>";
     [m.inicio, add(m.inicio, Math.round(dias / 2)), m.fim].forEach(function (d) { s += '<text class="ct" x="' + X(d) + '" y="' + (H - 8) + '" text-anchor="middle">' + dm(d) + "</text>"; });
     return s + "</svg>";
@@ -860,7 +920,24 @@ window.iniciarCast = function (CTX) {
     var due = dueReminders(), sc = semConvidado(), critIds = {};
     critList().forEach(function (p) { critIds[p.id] = true; });
     return critList().length + due.filter(function (x) { return !critIds[x.pub.id]; }).length + confLate().count + riscosAbertos().length
-      + calRiscos().filter(function (c) { return !(c.type === "publicacao" && sc.indexOf(c) >= 0); }).length + sc.length;
+      + calRiscos().filter(function (c) { return !(c.type === "publicacao" && sc.indexOf(c) >= 0); }).length + sc.length + pubConfAberta().length;
+  }
+  function pubConfAberta() { return cards().filter(confPendente).sort(function (a, b) { return a.date < b.date ? 1 : -1; }); }
+  /* (1.92.0) Limpeza: abertos há mais de 30 dias e sem dono; as vagas de corte antigas viram uma linha só */
+  function limpeza() {
+    var corte = TODAY && add(TODAY, -30), l = cards().filter(function (c) { return aberto(c) && !own(c) && c.date && c.date < corte; });
+    return { itens: l.filter(function (c) { return c.type !== "corte"; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }), cortes: l.filter(function (c) { return c.type === "corte"; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }) };
+  }
+  function viewLimpeza() {
+    var lp = limpeza(), n = lp.itens.length + (lp.cortes.length ? 1 : 0);
+    if (!n) return "";
+    var nomes = teamNames(), selDono = '<select aria-label="Responsável"><option value="">Responsável…</option>' + nomes.map(function (x) { return "<option>" + esc(x) + "</option>"; }).join("") + "</select>";
+    var acoes = function (ids) { return canWrite ? '<div class="iact">' + selDono + '<button class="btn mini" data-act="limpa-dono" data-ids="' + esc(ids.join(",")) + '">Definir dono</button><button class="btn mini sec" data-act="limpa-arq" data-ids="' + esc(ids.join(",")) + '">Arquivar</button></div>' : ""; };
+    var linhas = lp.itens.map(function (c) {
+      return '<div class="irow"><span class="tag idle">' + dm(c.date) + '</span><div class="itxt"><b>' + esc(c.title) + "</b><span>" + esc((TYPES[c.type] || TYPES.risco).short) + " · " + STATUS[c.status].toLowerCase() + " · aberto há " + diff(TODAY, c.date) + " dias · sem dono</span></div>" + acoes([c.id]) + "</div>";
+    });
+    if (lp.cortes.length) linhas.push('<div class="irow"><span class="tag idle">' + lp.cortes.length + '</span><div class="itxt"><b>Vagas de corte de ' + dm(lp.cortes[0].date) + " a " + dm(lp.cortes[lp.cortes.length - 1].date) + "</b><span>Sem estado nem dono. Os cortes postados já contam pela Publicação; arquive as vagas antigas.</span></div>" + acoes(lp.cortes.map(function (c) { return c.id; })) + "</div>");
+    return '<section class="card limpeza"><div class="cardhead"><h3>Limpeza</h3><span class="pill none">' + n + '</span></div><p class="hint" style="margin-top:0">Itens abertos há mais de 30 dias e sem dono. Defina quem cuida ou arquive (o item continua guardado, só sai das listas).</p>' + linhas.join("") + "</section>";
   }
   function viewPainel() {
     var mon = mondayOf(TODAY), due = dueReminders(), cl = confLate(), rk = riscosAbertos(), sc = semConvidado(), cr = calRiscos().filter(function (c) { return sc.indexOf(c) < 0; }), rt = rotina(mon), r = igMeta();
@@ -884,11 +961,16 @@ window.iniciarCast = function (CTX) {
       return '<button class="irow linkrow" data-day="' + esc(p.date) + '"><span class="tag bad">' + dm(p.date) + '</span><div class="itxt"><b>' + esc(p.guest ? p.guest + " (a confirmar)" : "Episódio a definir") +
         "</b><span>Publica em " + diff(p.date, TODAY) + " dias. Defina o convidado (ou o episódio reserva) e a data da gravação." + (p.sub ? " Plano B: " + esc(p.sub) : "") + "</span></div></button>";
     }), "", "");
+    var gPc = attnGroup("Episódio publicado com conferência aberta", "bad", pubConfAberta().map(function (p) {
+      var ab = confAbertas(p);
+      return '<div class="irow"><span class="tag bad">' + dm(p.date) + '</span><div class="itxt"><b>' + esc(epName(p)) + "</b><span>Aberto: " + esc(ab.map(function (i) { return i.label.toLowerCase(); }).join(", ")) + '</span></div><div class="iact">' +
+        (canWrite ? '<button class="btn mini" data-act="conf-fechar" data-pub="' + esc(p.id) + '">Fechar todas</button>' : "") + '<button class="btn mini sec" data-day="' + esc(p.date) + '">Abrir</button></div></div>';
+    }), "conf", "Abrir a conferência");
     var gCr = attnGroup("Sinalizados no calendário", "warn", cr.map(function (c) {
       return '<button class="irow linkrow" data-day="' + esc(c.date || "undated") + '"><span class="tag warn">' + (c.date ? dm(c.date) : "sem data") + '</span><div class="itxt"><b>' + esc(c.title) + "</b><span>" + esc(c.risk.description || "risco") + (c.sub ? " · Plano B: " + esc(c.sub) : "") + "</span></div></button>";
     }), "", "");
     var left = '<section class="card attn"><div class="cardhead"><h3>Atenção agora</h3><span class="pill ' + (total ? "bad" : "ok") + '">' + (total ? total + (total === 1 ? " pendência" : " pendências") : "Tudo em dia") + "</span></div>" +
-      (total ? gCt + gAg + gSc + gCf + gRk + gCr : '<div class="empty-note">Nenhum atraso, risco aberto ou conferência vencida. Bom trabalho.</div>') + "</section>";
+      (total ? gCt + gAg + gSc + gCf + gPc + gRk + gCr : '<div class="empty-note">Nenhum atraso, risco aberto ou conferência vencida. Bom trabalho.</div>') + "</section>";
 
     var next = confPubs().filter(function (p) { return p.date >= TODAY; }).slice(0, 4);
     var rot = '<section class="card"><div class="cardhead"><h3>Rotina da semana</h3><span class="pill ' + (rt.late ? "bad" : rt.done === rt.items.length ? "ok" : "none") + '">' + rt.done + "/" + rt.items.length + '</span></div><ul class="rot">' + rt.items.map(function (i) {
@@ -899,7 +981,7 @@ window.iniciarCast = function (CTX) {
       return '<li><span class="dt">' + dm(p.date) + '</span><button class="link ttl" data-day="' + esc(p.date) + '">' + esc(epName(p)) + "</button>" +
         (p.scheduled ? '<span class="tag ok">Agendado</span>' : crit72(p) && crit72(p).over ? '<span class="tag bad">CRÍTICO</span>' : rem && rem.late ? '<span class="tag bad">Sem agendar · ' + rem.late + "d</span>" : '<span class="tag warn">Agendar até ' + dm(rem ? rem.r.date : add(p.date, OFF.agendamento)) + "</span>") + "</li>";
     }).join("") : '<li class="quiet">Nenhum episódio nas próximas semanas.</li>') + "</ul></section>";
-    return '<div class="dash"><div class="stack">' + left + '</div><div class="stack">' + metaMini(r) + rot + eps + "</div></div>";
+    return '<div class="dash"><div class="stack">' + left + viewLimpeza() + '</div><div class="stack">' + metaMini(r) + rot + eps + "</div></div>";
   }
 
   /* ----- estrutura do aplicativo: menu lateral e cabeçalho de página ----- */
@@ -960,7 +1042,9 @@ window.iniciarCast = function (CTX) {
         it.map(function (i) {
           var box = i.k === "agendado" ? '<label class="chk"><input type="checkbox" data-act="sched" data-pub="' + esc(p.id) + '"' + (i.done ? " checked" : "") + dis_() + "><span>" + esc(i.label) + "</span></label>" : chk("conf", p.id, i.k, i.label, i.done);
           return '<li class="' + (i.late ? "late" : "") + '">' + box + "<small>" + (i.done ? "ok" : (i.late ? "venceu " : "até ") + dm(i.due)) + "</small></li>";
-        }).join("") + "</ul>" + area("conf", p.id, "nota", "Observações da conferência", cf.nota, 2, "ex.: thumb aguardando aprovação do convidado") + "</article>";
+        }).join("") + "</ul>" + (!cf.resp && done < it.length ? '<p style="margin:8px 0 0"><span class="tag warn">sem dono</span> <button class="link" data-act="definir-conf" data-id="' + esc(p.id) + '">definir</button></p>' : "") +
+        '<div class="fields">' + ownerSel("conf", p.id, "resp", "Responsável pela conferência", cf.resp) + "</div>" +
+        area("conf", p.id, "nota", "Observações da conferência", cf.nota, 2, "ex.: thumb aguardando aprovação do convidado") + "</article>";
     });
     return html;
   }
@@ -1342,6 +1426,7 @@ window.iniciarCast = function (CTX) {
     if (a === "new-sem" && canWrite) { var id3 = newId("w"); gPut("metricas", id3, { fim: TODAY, periodo_ig: "", periodo_yt: "", fonte: "", ig: {}, yt: {}, melhores: "", piores: "", analise: "" }); renderMain(); return true; }
     if (a === "del-g") { if (!canWrite) return true; if (d.sure) { gDel(d.col, d.id); renderTabs(); renderMain(); } else { d.sure = "1"; t.textContent = "Confirmar exclusão"; } return true; }
     if (a === "rm") { st.rm = d.m; renderMain(); return true; }
+    if (a === "definir-conf") { var cs = document.getElementById(fid("conf", d.id, "resp")); if (cs) cs.focus(); return true; }
     if (a === "reg-seg" && canWrite) {
       var box = t.closest(".entry"), dt = box.querySelector('input[type="date"]').value || TODAY, tv = String(box.querySelector('input[type="text"],input[type="number"]').value || "").replace(/\D/g, "");
       if (tv === "") { box.querySelector('input[inputmode="numeric"]').focus(); return true; }
