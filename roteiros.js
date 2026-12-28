@@ -1,12 +1,12 @@
 /* Portal CW Studios: Roteiros. Lista os cards de copy do SCC que a jira-sync copia para a tabela roteiros, mais os cadastrados na mão (MAN-n).
-   Disponível: aprovado e ainda não gravado. Em atraso: aprovado há mais de ATRASO_DIAS sem gravar. Gravado: marcado aqui.
+   Disponível: aprovado e ainda não gravado. Em atraso: aprovado há mais de ATRASO_DIAS sem gravar. Gravado: marcado aqui. Excluído: tirado da lista (dá para restaurar).
    Chamado pela Central com CTX = { db, h, encher, papel }. */
 window.iniciarRoteiros = function (CTX) {
   "use strict";
   var h = CTX.h, encher = CTX.encher, db = CTX.db;
   var ATRASO_DIAS = 14;
   var ROOT = document.getElementById("rot-root");
-  var ABAS = [["disponivel", "Disponíveis"], ["atraso", "Em atraso"], ["gravado", "Gravados"], ["revisao", "Em revisão no Jira"], ["adicionar", "+ Adicionar"]];
+  var ABAS = [["disponivel", "Disponíveis"], ["atraso", "Em atraso"], ["gravado", "Gravados"], ["revisao", "Em revisão no Jira"], ["excluido", "Excluídos"], ["adicionar", "+ Adicionar"]];
   var F = window.__rotFiltro || (window.__rotFiltro = { aba: "disponivel", produto: "", canal: "", formato: "", busca: "" });
   if (!ABAS.some(function (a) { return a[0] === F.aba; })) F.aba = "disponivel";
   var dados = window.__rotDados || null;
@@ -15,6 +15,7 @@ window.iniciarRoteiros = function (CTX) {
   function hoje() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function dias(iso) { return iso ? Math.floor((Date.now() - new Date(iso)) / 86400000) : 0; }
   function abaDe(r) {
+    if (r.excluido_em) return "excluido";
     if (r.gravado_em) return "gravado";
     if (r.estado !== "aprovado") return "revisao";
     return dias(r.aprovado_em) > ATRASO_DIAS ? "atraso" : "disponivel";
@@ -34,6 +35,7 @@ window.iniciarRoteiros = function (CTX) {
         (!b || (r.titulo + " " + r.chave + " " + (r.responsavel_nome || "")).toLowerCase().indexOf(b) >= 0);
     }).sort(function (a, b2) {   // atraso e disponível: o mais antigo primeiro; gravado: o mais recente primeiro
       if (F.aba === "gravado") return String(b2.gravado_em).localeCompare(String(a.gravado_em));
+      if (F.aba === "excluido") return String(b2.excluido_em).localeCompare(String(a.excluido_em));
       return String(a.aprovado_em || a.atualizado_jira).localeCompare(String(b2.aprovado_em || b2.atualizado_jira));
     });
   }
@@ -51,9 +53,10 @@ window.iniciarRoteiros = function (CTX) {
     encher(d,
       h("div", { style: "display:flex;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid #E6E6E6" },
         h("strong", { style: "flex:1" }, r.titulo),
-        r.gravado_em ? null : h("button", { class: "botao peq", type: "button", onclick: function () { fechar(); marcar(r); } }, "Marcar gravado"),
+        r.gravado_em || r.excluido_em ? null : h("button", { class: "botao peq", type: "button", onclick: function () { fechar(); marcar(r); } }, "Marcar gravado"),
         h("a", { class: "botao peq leve", href: r.link, target: "_blank", rel: "noopener" }, "Abrir no Docs"),
-        manual(r) ? h("button", { class: "botao peq leve", type: "button", onclick: function () { apagar(r, fechar); } }, "Apagar") : null,
+        r.excluido_em ? h("button", { class: "botao peq leve", type: "button", onclick: function () { fechar(); restaurar(r); } }, "Restaurar")
+          : h("button", { class: "botao peq perigo", type: "button", onclick: function () { excluir(r, fechar); } }, "Excluir"),
         h("button", { class: "botao peq leve", type: "button", onclick: fechar }, "Fechar")),
       h("iframe", { src: "https://docs.google.com/document/d/" + encodeURIComponent(r.doc_id) + "/preview", title: "Roteiro " + r.titulo,
         style: "width:100%;height:calc(90vh - 90px);border:0;background:#fff" }),
@@ -90,11 +93,19 @@ window.iniciarRoteiros = function (CTX) {
     salvar(r, null).then(function (erro) { if (erro) alert("Não consegui desmarcar: " + erro); });
   }
 
-  function apagar(r, fechar) {
-    if (!confirm("Apagar o roteiro \"" + r.titulo + "\" da lista? O documento no Google não é apagado.")) return;
-    db.rpc("cw_roteiro_manual_apagar", { p_chave: r.chave }).then(function (res) {
-      if (res.error) { alert("Não consegui apagar: " + res.error.message); return; }
-      fechar(); puxar();
+  // excluir tira da lista (Jira ou manual); fica em "Excluídos" para restaurar. O card no Jira e o documento no Google não mudam.
+  function excluir(r, fechar) {
+    if (!confirm("Excluir \"" + r.titulo + "\" da lista de roteiros?\n\nEle sai das abas e fica em Excluídos, de onde dá para restaurar. O card no Jira e o documento no Google não mudam.")) return;
+    db.rpc("cw_roteiro_excluir", { p_chave: r.chave, p_excluir: true }).then(function (res) {
+      if (res.error) { alert("Não consegui excluir: " + res.error.message); return; }
+      if (fechar) fechar();
+      puxar();
+    });
+  }
+  function restaurar(r) {
+    db.rpc("cw_roteiro_excluir", { p_chave: r.chave, p_excluir: false }).then(function (res) {
+      if (res.error) { alert("Não consegui restaurar: " + res.error.message); return; }
+      puxar();
     });
   }
 
@@ -144,12 +155,13 @@ window.iniciarRoteiros = function (CTX) {
     var abas = h("div", { class: "segmentos", role: "tablist", style: "margin-bottom:12px" }, ABAS.map(function (a) {
       return h("button", { role: "tab", "aria-selected": String(F.aba === a[0]), onclick: function () { F.aba = a[0]; desenhar(); } }, a[1],
         a[0] === "adicionar" ? null : h("em", {}, conta[a[0]] || 0));
-    }));
+    }).filter(function (b, i) { return ABAS[i][0] !== "excluido" || conta.excluido || F.aba === "excluido"; }));   // Excluídos só aparece quando tem algum
     if (F.aba === "adicionar") { encher(ROOT, abas, formulario()); return; }
     encher(ROOT,
       abas,
       h("div", { class: "acoes", style: "display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center" },
         busca, seletor("produto", "Produto", corpo), seletor("canal", "Canal", corpo), seletor("formato", "Formato", corpo)),
+      F.aba === "excluido" ? h("p", { class: "nota", style: "margin:0 0 12px" }, "Roteiros tirados da lista. Restaurar devolve o roteiro para a aba em que estava.") : null,
       F.aba === "atraso" ? h("p", { class: "nota", style: "margin:0 0 12px" }, "Aprovados há mais de " + ATRASO_DIAS + " dias e ainda não gravados. Gravou? Marque aqui.") : null,
       corpo,
       h("p", { class: "nota", style: "margin-top:12px" }, s.roteiros_ultima ? (s.roteiros_ok ? "Sincronizado com o Jira " + new Date(s.roteiros_ultima).toLocaleString("pt-BR") +
@@ -157,6 +169,7 @@ window.iniciarRoteiros = function (CTX) {
     tabela(corpo);
   }
   function colunaData(r) {
+    if (F.aba === "excluido") return h("td", {}, data(r.excluido_em), r.excluido_por ? h("div", { class: "nota" }, "por " + quem(r.excluido_por)) : null);
     if (F.aba === "gravado") return h("td", {}, data(r.gravado_em), r.gravado_por ? h("div", { class: "nota" }, "por " + quem(r.gravado_por)) : null);
     if (F.aba === "revisao") return h("td", {}, r.status || "—", r.revisao ? h("div", { class: "nota" }, r.revisao) : null);
     var n = dias(r.aprovado_em);
@@ -164,7 +177,7 @@ window.iniciarRoteiros = function (CTX) {
   }
   function tabela(corpo) {
     var lista = filtrados();
-    var titulo = { gravado: "Gravado em", revisao: "Status no Jira" }[F.aba] || "Aprovado em";
+    var titulo = { gravado: "Gravado em", revisao: "Status no Jira", excluido: "Excluído em" }[F.aba] || "Aprovado em";
     encher(corpo, lista.length ? h("div", { class: "tabela" }, h("table", {},
       h("thead", {}, h("tr", {}, h("th", {}, "Roteiro"), h("th", {}, "Produto · canal"), h("th", {}, "Formato"), h("th", {}, "Responsável"), h("th", {}, titulo), h("th", {}, ""))),
       h("tbody", {}, lista.map(function (r) {
@@ -176,15 +189,17 @@ window.iniciarRoteiros = function (CTX) {
           colunaData(r),
           h("td", { style: "white-space:nowrap;text-align:right" },
             h("button", { class: "botao peq leve", type: "button", onclick: function () { ver(r); } }, "Ver roteiro"), " ",
-            F.aba === "gravado" ? h("button", { class: "botao peq leve", type: "button", onclick: function () { desfazer(r); } }, "Desmarcar")
+            F.aba === "excluido" ? h("button", { class: "botao peq", type: "button", onclick: function () { restaurar(r); } }, "Restaurar")
+              : F.aba === "gravado" ? h("button", { class: "botao peq leve", type: "button", onclick: function () { desfazer(r); } }, "Desmarcar")
               : F.aba === "revisao" ? h("a", { class: "botao peq leve", href: "https://cardapio-web.atlassian.net/browse/" + r.chave, target: "_blank", rel: "noopener" }, "Card")
-              : h("button", { class: "botao peq", type: "button", onclick: function () { marcar(r); } }, "Marcar gravado")));
+              : h("button", { class: "botao peq", type: "button", onclick: function () { marcar(r); } }, "Marcar gravado"),
+            F.aba === "excluido" ? null : [" ", h("button", { class: "botao peq perigo", type: "button", title: "Tirar da lista (dá para restaurar)", onclick: function () { excluir(r); } }, "Excluir")]));
       })))) : h("p", { class: "nota" }, (dados.lista || []).length ? "Nenhum roteiro aqui com esses filtros." :
         "Nenhum roteiro ainda. Eles aparecem aqui depois da próxima sincronização com o Jira (a cada 5 minutos)."));
   }
   function puxar() {
     return Promise.all([
-      db.from("roteiros").select("chave,projeto,titulo,canal,produto,formato,estado,status,revisao,link,doc_id,responsavel_nome,sprint,aprovado_em,atualizado_jira,gravado_em,gravado_por,adicionado_por")
+      db.from("roteiros").select("chave,projeto,titulo,canal,produto,formato,estado,status,revisao,link,doc_id,responsavel_nome,sprint,aprovado_em,atualizado_jira,gravado_em,gravado_por,adicionado_por,excluido_em,excluido_por")
         .eq("no_jira", true).order("aprovado_em", { ascending: false, nullsFirst: false }).limit(2000),
       db.from("jira_sync").select("roteiros_ultima,roteiros_ok,roteiros_erro,roteiros_total").eq("id", 1).maybeSingle()
     ]).then(function (r) {
