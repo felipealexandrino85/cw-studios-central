@@ -700,10 +700,11 @@
     <div class="segmentos" role="tablist" id="pub-prog" aria-label="Programa"></div>
     <details class="pub-config" id="pub-config"><summary id="pub-config-resumo"></summary><div>
     <div class="pub-conexoes" id="pub-conexoes"></div>
-    <div class="aviso" id="pub-canal2" hidden>Os cortes do Zeca saem nas contas do Canal 2 (cartão abaixo), nunca nas do CW Cast. No Drive: “CW Cast - Cortes › 2. PARA APROVAR - Canal 2”; na sprint: “Editados IA › Canal 2 - Zeca”.</div>
-    <div class="aviso" id="pub-nanquim" hidden>Os cortes do Nanquim saem nas contas do canal @mentalidaderestaurante (cartão abaixo: Instagram e YouTube), sem citar a Cardápio Web nem o CW Cast. No Drive: “CW Cast - Cortes › 2. PARA APROVAR - Nanquim”.</div>
-    <div class="aviso" id="pub-glautin" hidden>Os cortes do Glautin são do perfil pessoal do Glauton, que ainda não está ligado: o robô não posta. Aprovar aqui manda o vídeo para a sprint (“Editados IA › Perfil Glauton”); a postagem é manual. No Drive: “CW Cast - Cortes › 2. PARA APROVAR - Glautin”.</div>
-    <div class="aviso" id="pub-dark" hidden>Os cortes do Breu saem nas contas do canal dark (cartão abaixo), sem citar a Cardápio Web nem o CW Cast. No Drive: “CW Cast - Cortes › 2. PARA APROVAR - Canal Dark”; na sprint: “Editados IA › Canal Dark - Breu”.</div>
+    <div class="aviso" id="pub-canal2" hidden><b>Canal 2 (Zeca):</b> os cortes saem nas contas do Canal 2 (cartão abaixo), nunca nas do CW Cast. No Drive: “CW Cast - Cortes › 2. PARA APROVAR - Canal 2”; na sprint: “Editados IA › Canal 2 - Zeca”.</div>
+    <div class="aviso" id="pub-nanquim" hidden><b>Reflexivo (Nanquim):</b> os cortes saem nas contas do canal @mentalidaderestaurante (cartão abaixo: Instagram e YouTube), sem citar a Cardápio Web nem o CW Cast. No Drive: “CW Cast - Cortes › 2. PARA APROVAR - Nanquim”.</div>
+    <div class="aviso" id="pub-glautin" hidden><b>Perfil Glauton (Glautin):</b> os cortes são do perfil pessoal do Glauton, que ainda não está ligado: o robô não posta. Aprovar aqui manda o vídeo para a sprint (“Editados IA › Perfil Glauton”); a postagem é manual. No Drive: “CW Cast - Cortes › 2. PARA APROVAR - Glautin”.</div>
+    <div class="aviso" id="pub-reels" hidden><b>Reels (FabI.Ano):</b> os reels pedidos pelo WhatsApp saem nas contas do CW Cast, na mesma grade. Cada um tem o ID R-xxxx e a linha do tempo completa (pedido, prévias, ajustes e post) em Cortes › Reels; quem pediu recebe o link do post no WhatsApp.</div>
+    <div class="aviso" id="pub-dark" hidden><b>Canal dark (Breu):</b> os cortes saem nas contas do canal dark (cartão abaixo), sem citar a Cardápio Web nem o CW Cast. No Drive: “CW Cast - Cortes › 2. PARA APROVAR - Canal Dark”; na sprint: “Editados IA › Canal Dark - Breu”.</div>
     <div class="pub-conta" id="pub-conta" hidden></div>
     <div class="pub-conta" id="pub-grade" hidden></div>
     </div></details>
@@ -3796,9 +3797,12 @@
   }
 
   // ---------------------------------------------------------------- publicação (cortes → redes)
-  const PUB = { lista: [], situacao: {}, seg: "aguardando", prog: "cwcast", timer: null, carregado: 0, sel: new Set() };
+  const PUB = { lista: [], situacao: {}, seg: "aguardando", prog: "cwcast", reels: false, timer: null, carregado: 0, sel: new Set() };
   // abas por programa: o Canal 2 (Zeca) não é do CW Cast e o robô não posta nas contas do CW Cast (fica guardado até ter as contas dele)
-  const PROG_PUB = [["cwcast", "CW Cast"], ["canal2", "Zeca · Canal 2"], ["dark", "Breu · Canal Dark"], ["nanquim", "Nanquim"], ["glautin", "Glautin · Perfil Glauton"]];
+  const PROG_PUB = [["cwcast", "CW Cast (Titeu)"], ["canal2", "Canal 2 (Zeca)"], ["dark", "Canal dark (Breu)"], ["nanquim", "Reflexivo (Nanquim)"], ["glautin", "Perfil Glauton (Glautin)"]];   // os mesmos nomes das abas de Cortes (1.94.1)
+  // (1.94.1) reels do FabI.Ano: saem pelas contas do CW Cast (mesma grade e regras), mas têm um filtro próprio na Publicação
+  const eReelPub = (x) => REELS.porPub.has(x.id) || (x.editor_slug === "esteira" && x.destino === "Instagram Cardapio Web");
+  const naAbaPub = (x, aba) => aba === "reels" ? progPub(x) === "cwcast" && eReelPub(x) : progPub(x) === aba && !(aba === "cwcast" && eReelPub(x));
   const progPub = (x) => ["canal2", "dark", "nanquim", "glautin"].includes(x.programa) ? x.programa : "cwcast";
   const REDES = [["instagram", "Instagram"], ["tiktok", "TikTok"], ["youtube", "YouTube Shorts"]];
   const ICONES_REDE = {
@@ -4160,12 +4164,14 @@
       st.instagram_dias != null && st.instagram_dias < 15 && h("span", { class: "chip tom-aviso" },
         st.instagram_dias <= 0 ? "Acesso do Instagram venceu: renove" : `Acesso do Instagram vence em ${st.instagram_dias} dias`),
       !st.drive && h("span", { class: "nota" }, "Enquanto as redes não estiverem conectadas, os aprovados ficam na fila e saem assim que conectar."));
-    encher($("#pub-prog"), PROG_PUB.map(([id, nome]) => h("button", { role: "tab", "aria-selected": String(PUB.prog === id), onclick: () => { PUB.prog = id; PUB.sel.clear(); desenharPublicacao(); } },
-      nome, h("em", { title: "esperando aprovação" }, PUB.lista.filter((x) => progPub(x) === id && x.estado === "aguardando").length))));
+    const abasPub = [PROG_PUB[0], ["reels", "Reels (FabI.Ano)"], ...PROG_PUB.slice(1)], abaPub = PUB.reels ? "reels" : PUB.prog;
+    encher($("#pub-prog"), abasPub.map(([id, nome]) => h("button", { role: "tab", "aria-selected": String(abaPub === id), onclick: () => { PUB.reels = id === "reels"; PUB.prog = PUB.reels ? "cwcast" : id; PUB.sel.clear(); desenharPublicacao(); } },
+      nome, h("em", { title: "esperando aprovação" }, PUB.lista.filter((x) => naAbaPub(x, id) && x.estado === "aguardando").length))));
     $("#pub-canal2").hidden = PUB.prog !== "canal2";
     $("#pub-dark").hidden = PUB.prog !== "dark";
     $("#pub-nanquim").hidden = PUB.prog !== "nanquim";
     $("#pub-glautin").hidden = PUB.prog !== "glautin";
+    $("#pub-reels").hidden = !PUB.reels;
     $("#pub-conexoes").hidden = PUB.prog !== "cwcast";   // contas do CW Cast; nos outros canais o cartão do canal mostra as deles
     const cxPub = $("#pub-conta");   // ligar e trocar contas: aba Conexões (26/11/2026)
     cxPub.hidden = !abasDe(eu.papel).includes("conexoes");
@@ -4173,7 +4179,7 @@
       h("button", { class: "botao leve peq", type: "button", onclick: () => trocarAba("conexoes") }, "Abrir Conexões")));
     desenharGradePub();
     resumoConfigPub(st);
-    const doProg = PUB.lista.filter((x) => progPub(x) === PUB.prog);
+    const doProg = PUB.lista.filter((x) => naAbaPub(x, PUB.reels ? "reels" : PUB.prog));
     encher($("#pub-seg"), SEG_PUB.map(([id, nome, est]) => h("button", { role: "tab", "aria-selected": String(PUB.seg === id), onclick: () => { PUB.seg = id; desenharPublicacao(); } },
       nome, h("em", {}, doProg.filter((x) => est.includes(x.estado)).length))));
     const est = SEG_PUB.find(([id]) => id === PUB.seg)[2];
