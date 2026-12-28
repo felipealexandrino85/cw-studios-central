@@ -590,6 +590,14 @@
         <button class="botao">Receber link</button>
       </form>
     </details>
+    <details class="entrar-email" id="entrar-agente-box">
+      <summary>Agente do OpenBot (só leitura)</summary>
+      <form id="form-agente">
+        <input id="ag-slug" name="username" autocomplete="username" required placeholder="identificador (ex.: operador-esteira)" aria-label="Identificador do agente">
+        <input id="ag-token" name="password" type="password" autocomplete="current-password" required placeholder="token do agente" aria-label="Token do agente">
+        <button class="botao">Entrar como agente</button>
+      </form>
+    </details>
     <div id="msg-entrar" class="aviso" hidden></div>
   </section>
 
@@ -880,6 +888,16 @@
         </form>
       </div>
     </div>
+    <div class="painel" style="display:grid;gap:10px">
+      <h3 class="grupo" style="margin:0">Agentes do OpenBot (só leitura)</h3>
+      <p class="nota" style="margin:0">Cada agente entra com um token próprio e só lê: Início, Cortes, Publicação, CW Cast, Roteiros e Resultados. Não muda nada e não vê esta página, Permissões, Conexões nem Servidor. O token aparece uma vez só; gerar de novo invalida o antigo. Revogar corta o acesso na hora.</p>
+      <div class="tabela"><table><thead><tr><th>Agente</th><th>Identificador</th><th>Última leitura</th><th>Situação</th><th></th></tr></thead><tbody id="lista-agentes-leitura"></tbody></table></div>
+      <form id="form-agente-leitura" class="acoes">
+        <input id="agl-nome" required placeholder="Nome (ex.: Operador da Esteira)" style="flex:1 1 200px;width:auto" aria-label="Nome do agente">
+        <input id="agl-slug" required placeholder="identificador (ex.: operador-esteira)" pattern="[a-z0-9-]{2,40}" style="flex:1 1 200px;width:auto" aria-label="Identificador do agente">
+        <button class="botao peq">Gerar token</button>
+      </form>
+    </div>
   </section>
 
   <!-- editor -->
@@ -981,6 +999,7 @@
     ["gestao", "Pessoas", "Ajustes"], ["permissoes", "Permissões", "Ajustes"], ["conexoes", "Conexões", "Ajustes"], ["servidor", "Servidor", "Ajustes"],
     ["sala", "Sala", "Produzir"]];
   const CORTES = ["esteira", "canal2", "dark", "nanquim", "glautin", "reels"];
+  const AJUSTES = ["agentes", "conhecimento", "ferramentas", "padrao", "gestao", "permissoes", "conexoes", "servidor"];
   const VE = {   // o que cada papel vê (igual a antes de 1.90.0); a Sala saiu do menu e abre pelo "Modo TV" de Ao vivo
     gestor: ["inicio", "roteiros", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "relatorio", "agentes", "conhecimento", "ferramentas", "padrao", "gestao", "permissoes", "conexoes", "servidor"],
     producao: ["roteiros", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "agentes"],
@@ -995,6 +1014,7 @@
   const ABAS_EXTRA = { operacao: CORTES, estilos: CORTES, publicacao: ["publicacao"], contas: ["publicacao", "conexoes"], servidor: ["servidor"], conta_claude: ["servidor", "conexoes"] };
   function menuDe(papel) {
     const tem = new Set(VE[papel] || []);
+    if (eu.leitura) for (const id of AJUSTES) tem.delete(id);   // agente de leitura: sem Ajustes
     if (papel === eu.papel && papel !== "gestor") for (const x of eu.extras || []) for (const id of ABAS_EXTRA[x] || []) tem.add(id);   // prévia de outro papel: sem as extras
     if (papel === "solicitante") return [["Time", [["sala", "Sala"]]]];
     const secoes = [];
@@ -1009,7 +1029,7 @@
   const abasDe = (papel) => menuDe(papel).flatMap(([, itens]) => itens.map(([id]) => id)).concat(EXTRAS[papel] || []);
   // abas parecidas viram um item só no menu; dentro da aba aparecem as divisões no topo
   const GRUPOS_MENU = [["g-cortes", "Cortes", CORTES],
-                       ["g-ajustes", "Ajustes", ["agentes", "conhecimento", "ferramentas", "padrao", "gestao", "permissoes", "conexoes", "servidor"]]];
+                       ["g-ajustes", "Ajustes", AJUSTES]];
   const ICONE_GRUPO = { "g-cortes": "esteira", "g-ajustes": "ajustes" };
   const ABA_DO_MENU = { kit: "agentes", sala: "aovivo" };   // abas sem item próprio: acendem o item de onde saem
   const GRUPO_LEMBRA = {};   // última divisão aberta de cada grupo
@@ -1151,14 +1171,16 @@
     const { data: { session } } = await db.auth.getSession();
     if (!session) return mostrarEntrar();
     const email = (session.user.email || "").toLowerCase();
-    if (!email.endsWith("@cardapioweb.com")) { await db.auth.signOut(); return mostrarEntrar("Use o e-mail @cardapioweb.com."); }
+    if (!email.endsWith("@cardapioweb.com") && !email.endsWith(DOMINIO_AGENTE)) { await db.auth.signOut(); return mostrarEntrar("Use o e-mail @cardapioweb.com."); }
     const { data, error } = await db.rpc("cw_eu");
     if (error) return mostrarEntrar("Não consegui carregar seu acesso: " + error.message);
     eu = data;
+    // (1.93.0) agente do OpenBot: vê como a gestão, só que sem Ajustes; o banco barra qualquer escrita
+    if (eu.papel === "agente") { eu.leitura = true; eu.papel = "gestor"; eu.extras = []; }
     visao = { papel: eu.papel, editor: eu.editor && eu.editor.slug };
-    const nome = eu.editor ? eu.editor.nome : eu.email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    const nome = eu.leitura && eu.agente ? eu.agente : eu.editor ? eu.editor.nome : eu.email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
     $("#quem-nome").textContent = nome;
-    $("#quem-papel").textContent = { gestor: "Gestão", producao: "Produção", editor: "Editor", solicitante: "Pedidos" }[eu.papel] || "";
+    $("#quem-papel").textContent = eu.leitura ? "Agente (só leitura)" : { gestor: "Gestão", producao: "Produção", editor: "Editor", solicitante: "Pedidos" }[eu.papel] || "";
     $("#sb-avatar").textContent = nome.split(" ").filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
     const primeiro = nome.split(" ")[0];
     for (const el of document.querySelectorAll(".js-ola")) el.textContent = `Bem-vindo de volta, ${primeiro}`;
@@ -1206,6 +1228,56 @@
     m.textContent = error ? (/rate|limit/i.test(error.message) ? "Muitos pedidos de link agora. Tente de novo em alguns minutos." : "Não consegui enviar: " + error.message)
       : "Pronto. Abra o link que chegou no seu e-mail (o assunto vem em inglês, \"Magic Link\").";
   });
+  const DOMINIO_AGENTE = "@agentes.cwstudios.local";
+  $("#form-agente").addEventListener("submit", async (ev) => {   // (1.93.0) agente do OpenBot: token próprio, só leitura
+    ev.preventDefault();
+    const m = $("#msg-entrar"), botao = ev.target.querySelector("button"); m.hidden = false; m.className = "aviso"; m.textContent = "Conferindo o token…"; botao.disabled = true;
+    try {
+      const r = await fetch(cfg.url.replace(/\/$/, "") + "/functions/v1/agente-entrar", { method: "POST",
+        headers: { "Content-Type": "application/json", apikey: cfg.chave, Authorization: "Bearer " + cfg.chave },
+        body: JSON.stringify({ slug: $("#ag-slug").value.trim().toLowerCase(), token: $("#ag-token").value.trim() }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.token_hash) throw new Error(j.erro || "não consegui entrar (" + r.status + ")");
+      const { error } = await db.auth.verifyOtp({ token_hash: j.token_hash, type: "magiclink" });
+      if (error) throw error;
+      $("#ag-token").value = "";
+      location.reload();
+    } catch (e) { m.className = "aviso erro"; m.textContent = "Não entrou: " + (e.message || e); botao.disabled = false; }
+  });
+  $("#form-agente-leitura").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const nome = $("#agl-nome").value.trim(), slug = $("#agl-slug").value.trim().toLowerCase();
+    const { data: token, error } = await db.rpc("cw_agente_token", { p_slug: slug, p_nome: nome });
+    erroGestao(error); if (error) return;
+    $("#agl-nome").value = $("#agl-slug").value = "";
+    mostrarTokenAgente(nome, slug, token);
+    carregar();
+  });
+  function mostrarTokenAgente(nome, slug, token) {
+    const d = h("dialog", { style: "border:0;border-radius:16px;padding:22px;width:min(560px,94vw)" });
+    const campo = h("input", { readonly: true, value: token, style: "width:100%;font-family:monospace", "aria-label": "Token do agente" });
+    const copiar1 = h("button", { class: "botao peq", type: "button", onclick: () => copiar(token, copiar1) }, "Copiar token");
+    encher(d, h("h3", { style: "margin:0 0 6px" }, "Token de " + nome),
+      h("p", { class: "nota", style: "margin:0 0 10px" }, "Aparece só agora. Salve no Cofre do OpenBot como login deste site: usuário ", h("b", {}, slug), " e senha = o token. Não cole em chat nem em arquivo. O agente entra em \"Agente do OpenBot (só leitura)\" na tela de entrada."),
+      campo, h("div", { style: "display:flex;gap:8px;justify-content:flex-end;margin-top:12px" }, copiar1,
+        h("button", { class: "botao leve peq", type: "button", onclick: () => d.close() }, "Já salvei, fechar")));
+    d.addEventListener("close", () => d.remove());
+    document.body.append(d); d.showModal(); campo.select();
+  }
+  function desenharAgentesLeitura() {
+    const el = $("#lista-agentes-leitura"); if (!el) return;
+    const lista = D.agentesLeitura || [];
+    encher(el, lista.length ? lista.map((a) => {
+      const hs = horasUteis(a.ultimo_acesso || a.token_criado);
+      const situacao = a.revogado ? h("span", { class: "chip tom-critico" }, "revogado " + dataBR(a.revogado.slice(0, 10)))
+        : !a.tem_token ? h("span", { class: "chip tom-neutro" }, "sem token")
+        : hs > 24 ? h("span", { class: "chip tom-aviso" }, "parado") : h("span", { class: "chip tom-ok" }, "ativo");
+      return h("tr", {}, td(a.nome), td(h("code", {}, a.slug)), td(a.ultimo_acesso ? horaBR(a.ultimo_acesso) : "nunca"), td(situacao),
+        h("td", { class: "n" },
+          h("button", { class: "botao leve peq", onclick: () => { if (confirm(`Gerar um token novo para ${a.nome}? O atual deixa de servir para entrar.`)) db.rpc("cw_agente_token", { p_slug: a.slug, p_nome: a.nome }).then(({ data, error }) => { erroGestao(error); if (!error) { mostrarTokenAgente(a.nome, a.slug, data); carregar(); } }); } }, a.revogado || !a.tem_token ? "Gerar token" : "Trocar token"), " ",
+          a.revogado ? null : h("button", { class: "botao perigo peq", onclick: () => { if (confirm(`Revogar o acesso de ${a.nome}? Ele para de ler a Central na hora.`)) db.rpc("cw_agente_revogar", { p_slug: a.slug }).then(({ error }) => { erroGestao(error); if (!error) carregar(); }); } }, "Revogar")));
+    }) : vazioLinha(5, "Nenhum agente com acesso ainda."));
+  }
   $("#btn-modo-tv").addEventListener("click", () => trocarAba("sala"));   // a Sala virou o modo TV de Ao vivo (1.90.0)
   $("#sala-voltar").addEventListener("click", () => trocarAba("aovivo"));
   $("#sair").addEventListener("click", async () => { await db.auth.signOut(); history.replaceState(null, "", location.pathname); location.reload(); });
@@ -1213,7 +1285,7 @@
   // gestão pode ver a central como um editor ou como quem pede, para conferir
   function montarVerComo() {
     const sel = $("#ver-como");
-    if (eu.papel !== "gestor") return;
+    if (eu.papel !== "gestor" || eu.leitura) return;
     sel.hidden = false;
     const atual = sel.value || "gestor";
     encher(sel, h("option", { value: "gestor" }, "Ver como: Gestão"),
@@ -1300,9 +1372,12 @@
   const RECARGA = {};
   const precisa = (chave, ms, abas) => { if (abas.includes(aba) || !RECARGA[chave] || Date.now() - RECARGA[chave] > ms) { RECARGA[chave] = Date.now(); return true; } return false; };
   const IMG_PREVIA = {};
+  const PING = {};
   async function carregarAgora() {
     const p = eu.papel;
-    const pedidos = [db.from("demandas").select("*").order("criado", { ascending: false }).limit(1000), db.from("editores").select("slug,nome,email,ativo,criado,jira_id,visual,interno,kit").order("nome")];
+    if (eu.leitura && Date.now() - (PING.ultimo || 0) > 300000) { PING.ultimo = Date.now(); db.rpc("cw_agente_ping").then(() => {}); }   // sinal de vida do agente
+    const pedidos = [db.from("demandas").select("*").order("criado", { ascending: false }).limit(1000),
+      eu.leitura ? db.rpc("cw_agente_editores") : db.from("editores").select("slug,nome,email,ativo,criado,jira_id,visual,interno,kit").order("nome")];
     const jiraPedido = p === "solicitante" ? null : Promise.all([db.from("jira_cards").select("*").eq("na_sprint", true).order("status_ordem").limit(1000),
                                                                 db.from("jira_sync").select("*").eq("id", 1).maybeSingle(),
                                                                 db.from("previas").select("editor_slug,trabalho_id,arquivo,ts").gte("ts", new Date(Date.now() - 3 * 864e5).toISOString())]);
@@ -1313,7 +1388,8 @@
         db.from("demanda_eventos").select("demanda_id,ts,categoria,detalhe").eq("tipo", "refazer").gte("ts", desde), db.rpc("cw_posicoes"),
         db.from("regras").select("*").order("id"), db.from("producao").select("email").order("email"),
         ["kit", "padrao"].includes(aba) && precisa("kit", 300000, ["kit", "padrao"]) ? db.from("kit_itens").select("*").order("enviado_em", { ascending: false }).limit(500) : Promise.resolve({ data: D.kit }),
-        db.from("alertas").select("chave,nivel,titulo,texto,aberto").is("resolvido", null).order("aberto", { ascending: false }));
+        db.from("alertas").select("chave,nivel,titulo,texto,aberto").is("resolvido", null).order("aberto", { ascending: false }),
+        eu.leitura ? Promise.resolve({ data: [] }) : db.rpc("cw_agentes_lista"));
     } else if (p === "producao") {
       pedidos.push(db.rpc("cw_ao_vivo"));
     } else if (p === "editor") {
@@ -1327,7 +1403,7 @@
     if (p === "gestor") {
       D.aovivo = r[2].data || []; D.edicoes = r[3].data || []; D.gestores = (r[4].data || []).map((g) => g.email);
       D.ajustes = r[5].data || []; D.posicoes = Object.fromEntries((r[6].data || []).map((x) => [x.id, x.posicao])); D.regras = r[7].data || []; D.producao = (r[8].data || []).map((x) => x.email); D.kit = r[9].data || [];
-      D.alertasSis = r[10].data || [];
+      D.alertasSis = r[10].data || []; D.agentesLeitura = r[11].data || [];
     } else if (p === "producao") {
       D.aovivo = r[2].data || [];
     } else if (p === "editor") {
@@ -1522,9 +1598,21 @@
   }
 
   // ---------------------------------------------------------------- início da gestão: alertas
+  function horasUteis(iso) {   // horas desde iso sem contar sábado e domingo
+    if (!iso) return 0;
+    let t = new Date(iso).getTime(), n = 0;
+    const fim = Date.now();
+    while (t < fim) { const passo = Math.min(3600000, fim - t), dia = new Date(t).getDay(); if (dia !== 0 && dia !== 6) n += passo; t += passo; }
+    return n / 3600000;
+  }
   function alertas() {
     if (eu.papel !== "gestor") return [];
     const out = [], hoje = hojeISO(), amanha = diaBR(Date.now() + 864e5);
+    for (const a of D.agentesLeitura || []) {   // (1.93.0) agente do OpenBot sem ler a Central há mais de 24 h úteis
+      if (a.revogado || !a.tem_token) continue;
+      const base = a.ultimo_acesso || a.token_criado, hs = horasUteis(base);
+      if (hs > 24) out.push({ tom: "aviso", rotulo: "Agente", texto: `${a.nome} não ${a.ultimo_acesso ? "lê a Central desde " + horaBR(a.ultimo_acesso) : "leu a Central nenhuma vez desde que ganhou o token"} (${Math.round(hs)} h úteis). Confira a rotina dele no OpenBot.` });
+    }
     for (const a of D.alertasSis || [])   // os que o banco confere a cada 10 min (limite de API, servidor, disco, robô, erro repetido)
       out.push({ tom: a.nivel === "critico" ? "critico" : "aviso", rotulo: "Sistema", texto: `${a.titulo}: ${a.texto || ""} (${ha(a.aberto)})` });
     for (const d of D.demandas.filter((d) => !["entregue", "cancelada"].includes(d.status))) {
@@ -6902,6 +6990,7 @@
     return campo;
   }
   function desenharGestao() {
+    desenharAgentesLeitura();
     if (WA.numeros === null && !WA.pedido) { WA.pedido = true; carregarWhatsapp().then(() => { if (WA.numeros !== null) desenharGestao(); }); }
     const contasJira = [...new Map(D.jira.filter((c) => c.responsavel_id).map((c) => [c.responsavel_id, c.responsavel_nome])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
     encher($("#lista-editores"), D.editores.length ? D.editores.map((e) => {
