@@ -10,6 +10,7 @@
 <!-- a versão no endereço obriga o navegador a baixar o módulo novo a cada publicação (suba junto com cada mudança) -->
 <link rel="stylesheet" href="cast.css?v=2026-12-02a">
 <script src="cast.js?v=2026-12-02a"></script>
+<script src="roteiros.js?v=2026-12-28a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
@@ -833,6 +834,11 @@
     <div class="grade-cartoes" id="kit-recebidos"></div>
   </section>
 
+  <section id="aba-roteiros" hidden>
+    <header class="cabeca"><p class="kicker">Portal CW Studios</p><h1>Roteiros</h1><p class="sub">Roteiros do Jira (SCC e CONT), com o link do documento. Aprovado: card concluído sem revisão reprovada.</p></header>
+    <div id="rot-root"></div>
+  </section>
+
   <section id="aba-cast" hidden>
     <div class="cast-topo">
       <header class="cabeca"><p class="kicker">CW Cast</p><h1 id="cast-ptitle">Painel</h1><p class="sub" id="cast-psub"></p></header>
@@ -975,10 +981,10 @@
     ["motion", "Legenda e motion"], ["render", "Render"], ["acabamento", "Acabamento (Premiere)"], ["revisao", "Revisão"], ["entrega", "Entrega"]];
   // menu lateral: seções com [id, nome]; "extras" abrem por botão (Pedir edição, no topo)
   const MENU = {
-    gestor: [["Operação", [["inicio", "Início"], ["sala", "Sala"], ["aovivo", "Ao vivo"], ["demandas", "Demandas"]]], ["Programas", [["cast", "CW Cast"], ["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["reels", "FabI.Ano · reels"], ["publicacao", "Publicação"]]],
+    gestor: [["Operação", [["inicio", "Início"], ["sala", "Sala"], ["aovivo", "Ao vivo"], ["demandas", "Demandas"]]], ["Programas", [["cast", "CW Cast"], ["roteiros", "Roteiros"], ["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["reels", "FabI.Ano · reels"], ["publicacao", "Publicação"]]],
              ["Gestão", [["relatorio", "Relatório"], ["agentes", "Oficina"], ["conhecimento", "Conhecimento"], ["ferramentas", "Ferramentas"], ["servidor", "Servidor"], ["conexoes", "Conexões"], ["gestao", "Pessoas"], ["permissoes", "Permissões"]]]],
-    producao: [["Programas", [["cast", "CW Cast"], ["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["reels", "FabI.Ano · reels"], ["publicacao", "Publicação"]]], ["Operação", [["sala", "Sala"], ["aovivo", "Ao vivo"], ["demandas", "Demandas"], ["agentes", "Oficina"]]]],
-    editor: [["Meu trabalho", [["meudia", "Meu dia"], ["agentes", "Oficina"], ["ferramentas", "Ferramentas"], ["entregas", "Minhas entregas"]]], ["Time", [["sala", "Sala"], ["aovivo", "Ao vivo"], ["demandas", "Fila"], ["cast", "CW Cast"], ["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["reels", "FabI.Ano · reels"], ["publicacao", "Publicação"]]]],
+    producao: [["Programas", [["cast", "CW Cast"], ["roteiros", "Roteiros"], ["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["reels", "FabI.Ano · reels"], ["publicacao", "Publicação"]]], ["Operação", [["sala", "Sala"], ["aovivo", "Ao vivo"], ["demandas", "Demandas"], ["agentes", "Oficina"]]]],
+    editor: [["Meu trabalho", [["meudia", "Meu dia"], ["agentes", "Oficina"], ["ferramentas", "Ferramentas"], ["entregas", "Minhas entregas"]]], ["Time", [["sala", "Sala"], ["aovivo", "Ao vivo"], ["demandas", "Fila"], ["cast", "CW Cast"], ["roteiros", "Roteiros"], ["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["reels", "FabI.Ano · reels"], ["publicacao", "Publicação"]]]],
     solicitante: [["Time", [["sala", "Sala"]]]],   // Pedir edição e Meus pedidos saíram do menu em 26/11/2026 (sem uso)
   };
   const EXTRAS = { gestor: ["padrao"], producao: [], editor: [], solicitante: [] };   // abas sem item no menu (Meu computador, Kit e Pedir edição saíram em 26/11/2026)
@@ -1043,6 +1049,7 @@
     pedidos: "M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z",
     pedir: "M12 8v8M8 12h8M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
     cast: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8",
+    roteiros: "M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h6",
     kit: "M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",
     servidor: "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01",
     conexoes: "M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4",
@@ -1355,7 +1362,7 @@
 
   function desenhar() {
     if (["kit", "padrao"].includes(aba) && !RECARGA.kit) { const a0 = aba; carregar().then(() => { if (aba === a0 && RECARGA.kit) desenhar(); }); }   // (1.84.2) o kit (pesado) só desce quando a aba dele abre
-    ({ sala: desenharSala, ferramentas: desenharFerramentas, biblioteca: desenharBiblioteca, publicacao: desenharPublicacao, escritorio: desenharEscritorio, kit: () => { subnavAgentes("kit"); desenharKit(); }, servidor: desenharServidor, conexoes: desenharConexoes, conhecimento: desenharConhecimento, agentes: desenharAgentes, esteira: desenharEsteira, canal2: desenharEsteira, dark: desenharEsteira, nanquim: desenharEsteira, glautin: desenharEsteira, reels: desenharEsteira, inicio: desenharInicio, aovivo: () => { desenharAoVivo(); carregarTiteu().then(() => { if (aba === "aovivo") desenharAoVivo(); }); }, demandas: desenharDemandas, relatorio: desenharRelatorio, padrao: () => { subnavAgentes("padrao"); desenharPadrao(); }, gestao: desenharGestao, permissoes: desenharPermissoes, cast: abrirCast,
+    ({ sala: desenharSala, ferramentas: desenharFerramentas, biblioteca: desenharBiblioteca, publicacao: desenharPublicacao, escritorio: desenharEscritorio, kit: () => { subnavAgentes("kit"); desenharKit(); }, servidor: desenharServidor, conexoes: desenharConexoes, conhecimento: desenharConhecimento, agentes: desenharAgentes, esteira: desenharEsteira, canal2: desenharEsteira, dark: desenharEsteira, nanquim: desenharEsteira, glautin: desenharEsteira, reels: desenharEsteira, inicio: desenharInicio, aovivo: () => { desenharAoVivo(); carregarTiteu().then(() => { if (aba === "aovivo") desenharAoVivo(); }); }, demandas: desenharDemandas, relatorio: desenharRelatorio, padrao: () => { subnavAgentes("padrao"); desenharPadrao(); }, gestao: desenharGestao, permissoes: desenharPermissoes, cast: abrirCast, roteiros: abrirRoteiros,
        meudia: desenharMeuDia, entregas: desenharEntregas, pedidos: desenharPedidos }[aba] || (() => {}))();
   }
 
@@ -1962,6 +1969,11 @@
     const stage = j.status_categoria === "done" ? "pronto" : /revis/i.test(j.status) ? "revisao" : (j.status_categoria === "indeterminate" || (viva && viva.viva)) ? "mesa" : "";
     return Object.assign({}, c, { stage, status: stage === "pronto" ? "concluido" : stage ? "andamento" : "pendente", jira: c.jira || j.chave,
       auto: `Etapa automática: ${j.chave} está "${j.status}" no Jira${viva && viva.viva ? ` e ${viva.ed.nome} está editando agora` : ""}. Se você mudar a etapa aqui, ela passa a ser manual.` });
+  }
+  // (central 1.89.0) Portal: roteiros do Jira, em roteiros.js
+  function abrirRoteiros() {
+    if (!window.iniciarRoteiros) { encher($("#rot-root"), h("div", { class: "aviso erro" }, "Não consegui carregar o módulo de Roteiros. Recarregue a página.")); return; }
+    window.iniciarRoteiros({ db, h, encher, papel: eu.papel });
   }
   let castDb = null;
   function abrirCast() {
