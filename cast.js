@@ -1443,32 +1443,6 @@ window.iniciarCast = function (CTX) {
     return false;
   }
 
-  /* (central 1.96.0) Início "Para você hoje": as pendências do Hoje item a item (mesmas regras e mesma contagem do painel) e os números do topo */
-  window.castResumo = function () {
-    if (!dbOk) return null;
-    TODAY = hojeSP();
-    var itens = [], crits = critList(), critIds = {}, sc = semConvidado();
-    crits.forEach(function (p) { critIds[p.id] = true;
-      itens.push({ id: "crit-" + p.id, tom: "critico", rotulo: "Crítico", titulo: "Episódio sem agendamento: " + epName(p), texto: "publica em " + dm(p.date) + " · o limite era " + dm(add(p.date, -3)) + " às " + PUB_HOUR + "h", desde: add(p.date, -3), dono: own(p), dia: p.date }); });
-    dueReminders().filter(function (x) { return !critIds[x.pub.id]; }).forEach(function (x) {
-      itens.push({ id: "ag-" + x.pub.id, tom: x.s === "late" ? "atrasado" : "hoje", rotulo: x.s === "late" ? "Atrasado" : "Agendar", titulo: "Agendar o episódio de " + epName(x.pub),
-        texto: "publica em " + dm(x.pub.date) + (x.s === "late" ? " · prazo era " + dm(x.r.date) : " · o prazo é hoje"), desde: x.r.date, dono: own(x.r) || own(x.pub), dia: x.pub.date }); });
-    sc.forEach(function (p) { itens.push({ id: "sc-" + p.id, tom: "hoje", rotulo: "Definir", titulo: "Convidado do episódio de " + dm(p.date), texto: (p.date === TODAY ? "publica hoje" : "publica em " + diff(p.date, TODAY) + (diff(p.date, TODAY) === 1 ? " dia" : " dias")) + (p.guest ? " · " + p.guest + " a confirmar" : ""), desde: null, dono: own(p), dia: p.date }); });
-    confLate().list.forEach(function (x) { itens.push({ id: "cf-" + x.p.id + "-" + x.i.k, tom: "atrasado", rotulo: "Conferência", titulo: x.i.label + " · " + epName(x.p), texto: "publica em " + dm(x.p.date) + " · venceu em " + dm(x.i.due), desde: x.i.due, dono: own(x.p), dia: x.p.date }); });
-    pubConfAberta().forEach(function (p) { itens.push({ id: "pc-" + p.id, tom: "atrasado", rotulo: "Conferência", titulo: "Episódio publicado com conferência aberta: " + epName(p), texto: "Aberto: " + confAbertas(p).map(function (i) { return i.label.toLowerCase(); }).join(", "), desde: p.date, dono: (gGet("conf", p.id) || {}).resp || own(p), dia: p.date }); });
-    riscosAbertos().forEach(function (r) { itens.push({ id: "rk-" + r.id, tom: r.prazo && r.prazo < TODAY ? "atrasado" : "hoje", rotulo: "Risco " + (IMPL[r.impacto] || "Médio").toLowerCase(), titulo: r.titulo || "(sem título)", texto: r.acao ? "Ação: " + r.acao.slice(0, 120) : "", desde: r.prazo && r.prazo < TODAY ? r.prazo : null, dono: r.resp || "", tab: "riscos" }); });
-    calRiscos().filter(function (c) { return sc.indexOf(c) < 0; }).forEach(function (c) { itens.push({ id: "cr-" + c.id, tom: "hoje", rotulo: "Sinalizado", titulo: c.title, texto: (c.risk && c.risk.description) || "risco", desde: null, dono: own(c), dia: c.date || "undated" }); });
-    var fim = ultimoDia(), ini7 = add(fim, -6), ant7 = add(fim, -13), r = igMeta(), pj = projecao(r), yo = 0, ys = 0, yn = 0;
-    for (var j = 0; j < 7; j++) { var yy = S.yt_diario.get(add(fim, -j - 2)); if (yy) { yo += Number(yy.org) || 0; ys += Number(yy.subs) || 0; yn++; } }
-    var mo = mondayOf(TODAY), grav = cards().filter(function (c) { return (c.type === "gravacao_podcast" || c.type === "gravacao_giro") && c.date && c.date >= mo && c.date <= add(mo, 6); })
-      .sort(function (a, b) { return a.date < b.date ? -1 : 1; }).map(function (c) { return { dia: c.date, titulo: c.title, status: c.status }; });
-    return { total: totalHoje(), itens: itens, hoje: TODAY,
-      numeros: { fim: fim, ganho: somaDias("ganho", ini7, fim), ganhoAnt: somaDias("ganho", ant7, add(ini7, -1)), views: somaDias("views", ini7, fim), viewsAnt: somaDias("views", ant7, add(ini7, -1)),
-        meta: { ganhos: r.ganhos, meta: r.m.meta, faltam: r.faltam, fimMeta: r.m.fim, proj: pj ? pj.final : null, pct: pj ? pj.pct : null },
-        yt: { org: yo, subs: ys, dias: yn, ate: add(fim, -2) }, gravacoes: grav } };
-  };
-  window.castAbrir = function (x) { st.tab = x.tab || "painel"; st.panel = undefined; render(); if (x.dia) openPanel(x.dia); };
-
   /* navegação pelo menu lateral da Central */
   window.castIrPara = function (t) { st.tab = t; st.panel = undefined; renderPanel(); render(); };
 
