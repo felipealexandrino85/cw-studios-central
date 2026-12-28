@@ -1787,7 +1787,7 @@
     return h("div", { class: "alerta" },
       h("span", { class: "chip " + TOM_CHIP[x.tom] }, x.rotulo),
       h("span", { class: "texto" }, h("b", {}, x.titulo),
-        h("div", { class: "nota" }, [NOME_ORIGEM[x.origem], x.texto, x.desde ? "desde " + ha(x.desde).replace(/^há /, "há ") : null].filter(Boolean).join(" · "))),
+        h("div", { class: "nota" }, [NOME_ORIGEM[x.origem], x.texto, x.desde ? ha(x.desde) : null].filter(Boolean).join(" · "))),
       x.abrir ? h("button", { onclick: x.abrir }, x.botao || "Abrir") : null);
   }
   function blocoPendencias(alvo, itens) {
@@ -1811,12 +1811,13 @@
     const n = (v, t, extra) => h("div", { class: "numero" }, h("b", {}, v), h("small", {}, t), extra ? h("small", {}, extra) : null);
     if (papel === "gestor") {
       const V = VIG.dados, semana = Date.now() - 7 * 864e5, feitos = ((V && V.prod) || []).filter((c) => c.esteira_lotes && !c.esteira_lotes.teste_versao_id && c.estado !== "produzindo" && c.producao_seg > 0 && new Date(c.terminado || c.atualizado) > semana);
-      const porCanal = {};
-      for (const c of feitos) { const k = NOME_LINHA[c.esteira_lotes.linha || "cortes"] || c.esteira_lotes.linha; porCanal[k] = (porCanal[k] || 0) + 1; }
+      const porCanal = {};   // nomes da Fase 1 sem o agente: "CW Cast", "Reflexivo", "Canal 2"
+      for (const c of feitos) { const k = nomeCanal(c.esteira_lotes.linha).replace(/\s*\(.*\)$/, ""); porCanal[k] = (porCanal[k] || 0) + 1; }
       const med = medianaPos(feitos.map((c) => c.producao_seg));
       return [
         n(nu ? sNum(nu.ganho.s) : "—", "seguidores ganhos em 7 dias", nu ? `até ${dataBR(nu.fim)} · semana anterior ${sNum(nu.ganhoAnt.s)}` : "carregando o CW Cast…"),
-        n(nu && nu.meta.faltam != null ? fNum(nu.meta.faltam) : "—", nu ? `faltam para a meta de +${fNum(nu.meta.meta)}` : "meta de seguidores", nu && nu.meta.proj != null ? `projeção em ${dataBR(nu.meta.fimMeta)}: ${sNum(nu.meta.proj)} (${fNum(nu.meta.pct)}%)` : null),
+        nu && nu.meta.faltam === 0 ? n(`Meta de +${fNum(nu.meta.meta)} batida ✓`, "seguidores no trimestre", nu.meta.proj != null ? `projeção em ${dataBR(nu.meta.fimMeta)}: ${sNum(nu.meta.proj)} (${fNum(nu.meta.pct)}%)` : null)
+          : n(nu && nu.meta.faltam != null ? fNum(nu.meta.faltam) : "—", nu ? `faltam para a meta de +${fNum(nu.meta.meta)}` : "meta de seguidores", nu && nu.meta.proj != null ? `projeção em ${dataBR(nu.meta.fimMeta)}: ${sNum(nu.meta.proj)} (${fNum(nu.meta.pct)}%)` : null),
         n(nu ? fNum(nu.views.s) : "—", "views no Instagram em 7 dias", nu ? `semana anterior ${fNum(nu.viewsAnt.s)}` : null),
         n(nu && nu.yt.dias ? fNum(nu.yt.org) : "—", "views orgânicas no YouTube em 7 dias", nu ? `data de corte: ${dataBR(nu.yt.ate)} (o YouTube fecha com 2 dias de atraso)` : null),
         n(V ? String(feitos.length) : "—", "cortes produzidos em 7 dias", V ? [Object.entries(porCanal).map(([k, v]) => `${k} ${v}`).join(" · "), med ? `mediana ${duracao(med)} por corte` : null].filter(Boolean).join(" · ") || "nenhum ainda" : null)];
