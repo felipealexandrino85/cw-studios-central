@@ -1,6 +1,6 @@
 /* Portal CW Studios: Roteiros. Lista os cards de copy do SCC que a jira-sync copia para a tabela roteiros, mais os cadastrados na mão (MAN-n).
    Disponível: aprovado e ainda não gravado. Em atraso: aprovado há mais de ATRASO_DIAS sem gravar. Gravado: marcado aqui. Excluído: tirado da lista (dá para restaurar).
-   Chamado pela Central com CTX = { db, h, encher, papel }. */
+   Chamado pela Central com CTX = { db, h, encher, papel, agendar, agendaDe, verGravacao } (os três últimos: Agenda, central 1.97.0). */
 window.iniciarRoteiros = function (CTX) {
   "use strict";
   var h = CTX.h, encher = CTX.encher, db = CTX.db;
@@ -21,6 +21,11 @@ window.iniciarRoteiros = function (CTX) {
     return dias(r.aprovado_em) > ATRASO_DIAS ? "atraso" : "disponivel";
   }
   function manual(r) { return r.projeto === "MANUAL"; }
+  function gravacao(r) { return CTX.agendaDe ? CTX.agendaDe(r.chave) : null; }   // gravação marcada na Agenda para este roteiro
+  function quandoGrav(g) {
+    var d = new Date(g.inicio), dia = d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
+    return g.dia_todo ? dia : dia + " " + d.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+  }
   function quem(email) { return email ? String(email).split("@")[0] : ""; }
   function opcoes(campo) {
     var vistos = {};
@@ -53,6 +58,7 @@ window.iniciarRoteiros = function (CTX) {
     encher(d,
       h("div", { style: "display:flex;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid #E6E6E6" },
         h("strong", { style: "flex:1" }, r.titulo),
+        r.gravado_em || r.excluido_em || !CTX.agendar || gravacao(r) ? null : h("button", { class: "botao peq amarelo", type: "button", onclick: function () { fechar(); CTX.agendar(r, desenhar); } }, "Agendar gravação"),
         r.gravado_em || r.excluido_em ? null : h("button", { class: "botao peq", type: "button", onclick: function () { fechar(); marcar(r); } }, "Marcar gravado"),
         h("a", { class: "botao peq leve", href: r.link, target: "_blank", rel: "noopener" }, "Abrir no Docs"),
         r.excluido_em ? h("button", { class: "botao peq leve", type: "button", onclick: function () { fechar(); restaurar(r); } }, "Restaurar")
@@ -188,6 +194,9 @@ window.iniciarRoteiros = function (CTX) {
           h("td", {}, r.responsavel_nome || "—"),
           colunaData(r),
           h("td", { style: "white-space:nowrap;text-align:right" },
+            (F.aba === "disponivel" || F.aba === "atraso") && gravacao(r) ? [h("button", { class: "botao peq leve", type: "button", title: "Abrir na Agenda", onclick: function () { CTX.verGravacao(gravacao(r)); } },
+              "Gravação " + quandoGrav(gravacao(r))), " "]
+              : (F.aba === "disponivel" || F.aba === "atraso") && CTX.agendar ? [h("button", { class: "botao peq amarelo", type: "button", onclick: function () { CTX.agendar(r, desenhar); } }, "Agendar gravação"), " "] : null,
             h("button", { class: "botao peq leve", type: "button", onclick: function () { ver(r); } }, "Ver roteiro"), " ",
             F.aba === "excluido" ? h("button", { class: "botao peq", type: "button", onclick: function () { restaurar(r); } }, "Restaurar")
               : F.aba === "gravado" ? h("button", { class: "botao peq leve", type: "button", onclick: function () { desfazer(r); } }, "Desmarcar")

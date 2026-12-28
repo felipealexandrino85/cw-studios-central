@@ -1467,6 +1467,19 @@ window.iniciarCast = function (CTX) {
         meta: { ganhos: r.ganhos, meta: r.m.meta, faltam: r.faltam, fimMeta: r.m.fim, proj: pj ? pj.final : null, pct: pj ? pj.pct : null },
         yt: { org: yo, subs: ys, dias: yn, ate: add(fim, -2) }, gravacoes: grav } };
   };
+  /* (central 1.97.0) Agenda: as gravações do CW Cast (podcast e Giro) de uma janela de datas; a Central copia para a Agenda e o Google */
+  window.castGravacoes = function (de, ate) {
+    if (!dbOk) return null;
+    TODAY = hojeSP();
+    return cards().filter(function (c) { return (c.type === "gravacao_podcast" || c.type === "gravacao_giro") && c.date && c.date >= de && c.date <= ate; })
+      .map(function (c) {
+        var pub = c.type === "gravacao_podcast" && c.ep ? byId(c.ep) : null;
+        return { id: c.id, tipo: c.type === "gravacao_giro" ? "giro" : "podcast", titulo: c.title.replace(/^Gravação:\s*/, ""), dia: c.date, hora: c.hora || null,
+          duracao: c.duracao || null, responsavel: own(c), convidado: c.guest || "", convidado_ok: c.gs === "confirmado", plano_b: c.sub || "",
+          publicacao: pub && pub.date ? pub.date : null, yt_agendado: pub ? !!pub.scheduled : null, concluido: c.status === "concluido" };
+      });
+  };
+  window.castEquipe = function () { return team.names.slice(); };
   window.castAbrir = function (x) { st.tab = x.tab || "painel"; st.panel = undefined; render(); if (x.dia) openPanel(x.dia); };
 
   /* navegação pelo menu lateral da Central */

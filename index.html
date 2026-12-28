@@ -9,8 +9,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap">
 <!-- a versão no endereço obriga o navegador a baixar o módulo novo a cada publicação (suba junto com cada mudança) -->
 <link rel="stylesheet" href="cast.css?v=2026-12-28b">
-<script src="cast.js?v=2026-12-28f"></script>
-<script src="roteiros.js?v=2026-12-28e"></script>
+<script src="cast.js?v=2026-12-28g"></script>
+<script src="roteiros.js?v=2026-12-28g"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
@@ -285,6 +285,24 @@
   .vig-peca { display: grid; gap: 3px; padding: 10px 14px; border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--surface); border-left: 6px solid var(--line); min-width: 0; }
   .vig-peca.tom-ok { border-left-color: #2e9e5b; } .vig-peca.tom-aviso { border-left-color: #ffb600; } .vig-peca.tom-critico { border-left-color: #d93b3b; background: var(--critico-bg); }
   .vig-peca.larga { grid-column: 1 / -1; }
+  /* Agenda (1.97.0) */
+  .ag-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+  .ag-sem-cab { font-size: 12px; font-weight: 800; color: var(--text-faint); text-transform: uppercase; padding: 0 4px; }
+  .ag-dia { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 8px; display: grid; gap: 6px; align-content: start; min-height: 140px; min-width: 0; }
+  .ag-grade.mes .ag-dia { min-height: 92px; padding: 6px; gap: 4px; }
+  .ag-dia.hoje { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(165, 67, 250, .18); }
+  .ag-dia.fora { opacity: .55; }
+  .ag-dia-cab { font-size: 12.5px; font-weight: 800; color: var(--text-dim); }
+  .ag-ev { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 3px; padding: 7px 8px; border-radius: 10px; background: var(--surface-2); border-left: 4px solid #9a8fa6; font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
+  .ag-ev:hover, .ag-ev:focus-visible { outline: 2px solid var(--brand); }
+  .ag-grade.mes .ag-ev { padding: 4px 6px; font-size: 12px; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px; }
+  .ag-grade.mes .ag-ev b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+  .ag-ev .ag-hora { font-size: 11.5px; font-weight: 800; color: var(--text-faint); }
+  .ag-ev .chips { display: flex; flex-wrap: wrap; gap: 4px; } .ag-ev .chip { font-size: 11px; padding: 1px 7px; }
+  .ag-ev.tipo-podcast { border-left-color: #59327A; } .ag-ev.tipo-giro { border-left-color: #A543FA; } .ag-ev.tipo-reel { border-left-color: #ffb600; } .ag-ev.tipo-youtube { border-left-color: #d93b3b; }
+  .ag-ev.feita { opacity: .7; } .ag-ev.cancelada { text-decoration: line-through; opacity: .5; }
+  .ag-ponto { width: 8px; height: 8px; border-radius: 99px; background: #ffb600; } .ag-ponto.tom-critico { background: #d93b3b; } .ag-ponto.tom-ok { background: #2e9e5b; }
+  @media (max-width: 900px) { .ag-grade:not(.mes) { grid-template-columns: 1fr; } .ag-grade:not(.mes) .ag-dia { min-height: 0; } .ag-grade.mes .ag-ev b { display: none; } }
   .alerta button { background: transparent; border: 0; color: var(--brand-soft); font-weight: 700; cursor: pointer; padding: 0; }
 
   .quadro { display: grid; grid-template-columns: repeat(5, minmax(230px, 1fr)); gap: 14px; overflow-x: auto; padding-bottom: 10px; }
@@ -850,6 +868,11 @@
     <div id="rot-root"></div>
   </section>
 
+  <section id="aba-agenda" hidden>
+    <header class="cabeca"><p class="kicker">Planejar</p><h1>Agenda</h1><p class="sub">Gravações do CW Cast e dos roteiros, uma por evento na agenda do Google "CW Studios · Gravações". Mudou a data lá, muda aqui (e vice-versa).</p></header>
+    <div id="ag-corpo"></div>
+  </section>
+
   <section id="aba-cast" hidden>
     <div class="cast-topo">
       <header class="cabeca"><p class="kicker">Programas</p><h1 id="cast-ptitle">Painel</h1><p class="sub" id="cast-psub"></p></header>
@@ -1003,7 +1026,7 @@
   // menu lateral (central 1.90.0, rebranding fase 1): o mesmo para todos os papéis, no caminho do conteúdo
   // Planejar › Produzir › Publicar › Programas › Medir, com Ajustes no fim. Cada papel vê só as abas que já podia ver.
   const ITENS_MENU = [["inicio", "Início", ""], ["meudia", "Início", ""],
-    ["roteiros", "Roteiros", "Planejar"],
+    ["roteiros", "Roteiros", "Planejar"], ["agenda", "Agenda", "Planejar"],
     ["vigilancia", "Vigilância", "Produzir"], ["demandas", "Demandas", "Produzir"], ["esteira", "CW Cast (Titeu)", "Produzir"], ["canal2", "Canal 2 (Zeca)", "Produzir"], ["dark", "Canal dark (Breu)", "Produzir"],
     ["nanquim", "Reflexivo (Nanquim)", "Produzir"], ["glautin", "Perfil Glauton (Glautin)", "Produzir"], ["reels", "Reels (FabI.Ano)", "Produzir"], ["aovivo", "Ao vivo", "Produzir"],
     ["publicacao", "Publicação", "Publicar"],
@@ -1015,9 +1038,9 @@
   const CORTES = ["esteira", "canal2", "dark", "nanquim", "glautin", "reels"];
   const AJUSTES = ["agentes", "conhecimento", "ferramentas", "padrao", "gestao", "permissoes", "conexoes", "servidor"];
   const VE = {   // o que cada papel vê (igual a antes de 1.90.0); a Sala saiu do menu e abre pelo "Modo TV" de Ao vivo
-    gestor: ["inicio", "roteiros", "vigilancia", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "relatorio", "agentes", "conhecimento", "ferramentas", "padrao", "gestao", "permissoes", "conexoes", "servidor"],
-    producao: ["inicio", "roteiros", "vigilancia", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "agentes"],
-    editor: ["meudia", "roteiros", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "entregas", "agentes", "ferramentas"],
+    gestor: ["inicio", "roteiros", "agenda", "vigilancia", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "relatorio", "agentes", "conhecimento", "ferramentas", "padrao", "gestao", "permissoes", "conexoes", "servidor"],
+    producao: ["inicio", "roteiros", "agenda", "vigilancia", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "agentes"],
+    editor: ["meudia", "roteiros", "agenda", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "entregas", "agentes", "ferramentas"],
     solicitante: ["sala"],   // Pedir edição e Meus pedidos saíram do menu em 26/11/2026 (sem uso)
   };
   const EXTRAS = { gestor: ["sala"], producao: ["sala"], editor: ["sala"], solicitante: [] };   // abas sem item no menu
@@ -1092,6 +1115,7 @@
     pedir: "M12 8v8M8 12h8M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
     cast: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8",
     roteiros: "M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h6",
+    agenda: "M4 5h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3 10h18M8 3v4M16 3v4M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2",
     kit: "M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",
     servidor: "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01",
     conexoes: "M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4",
@@ -1120,6 +1144,7 @@
   let visao = { papel: null, editor: null };           // como a página está sendo vista (gestão pode simular)
   const INI = { filtro: "tudo", caixa: null, caixaTs: 0, rot: null, rotTs: 0, n: 0, timerCast: null, carregando: null, tentou: 0 };   // Início (1.96.0)
   const VIG = { dados: null, ts: 0, criticos: 0, abertos: new Set(), carregando: null };   // Vigilância (1.95.0)
+  const AG = { linhas: null, rot: {}, ts: 0, erro: null, carregando: null, vista: "semana", ref: null, foco: null, castEnviado: "", castTimer: null };   // Agenda (1.97.0)
   let D = { alertasSis: [], demandas: [], editores: [], aovivo: [], edicoes: [], entregas: [], gestores: [], producao: [], ajustes: [], regras: [], posicoes: {}, eventos: {}, jira: [], jiraSync: null, previas: {}, kit: [] };
   const TRABALHOS = { edicao: "Edição", cortes: "Cortes", capa: "Capa", foto: "Foto", copy: "Copy", roteiro: "Roteiro", outro: "Outros" };
   const CANAIS = { CWIG: "IG Cardápio Web", CHEFSIG: "IG Chefs", CWCAST: "CW Cast", YT: "YouTube", GROWTH: "Growth", CWCREATORS: "CW Creators", CWSTUDIO: "CW Studio" };
@@ -1219,7 +1244,9 @@
       history.replaceState(null, "", location.pathname + (abasDe(eu.papel).includes("conexoes") ? "#conexoes" : "#publicacao"));
     }
     const codEnviar = localGet("cw-enviar");
-    montarNav(/^enviar\//.test(location.hash.slice(1)) ? "" : location.hash.slice(1));
+    const hashIni = location.hash.slice(1), mAg = hashIni.match(/^agenda\/([0-9a-f-]{36})$/);   // (1.97.0) link da descrição do evento no Google
+    if (mAg) AG.foco = mAg[1];
+    montarNav(/^enviar\//.test(hashIni) ? "" : mAg ? "agenda" : hashIni);
     if (codEnviar) abrirEnvioWhatsApp(codEnviar);
     setInterval(() => { if (!document.hidden) carregar(); }, 20000);   // aba esquecida em segundo plano não gasta tráfego
     document.addEventListener("visibilitychange", () => { if (!document.hidden) carregar(); });
@@ -1460,7 +1487,7 @@
 
   function desenhar() {
     if (["kit", "padrao"].includes(aba) && !RECARGA.kit) { const a0 = aba; carregar().then(() => { if (aba === a0 && RECARGA.kit) desenhar(); }); }   // (1.84.2) o kit (pesado) só desce quando a aba dele abre
-    ({ sala: desenharSala, ferramentas: desenharFerramentas, biblioteca: desenharBiblioteca, publicacao: desenharPublicacao, escritorio: desenharEscritorio, kit: () => { subnavAgentes("kit"); desenharKit(); }, servidor: desenharServidor, vigilancia: desenharVigilancia, conexoes: desenharConexoes, conhecimento: desenharConhecimento, agentes: desenharAgentes, esteira: desenharEsteira, canal2: desenharEsteira, dark: desenharEsteira, nanquim: desenharEsteira, glautin: desenharEsteira, reels: desenharEsteira, inicio: desenharInicio, aovivo: () => { desenharAoVivo(); carregarTiteu().then(() => { if (aba === "aovivo") desenharAoVivo(); }); }, demandas: desenharDemandas, relatorio: desenharRelatorio, padrao: () => { subnavAgentes("padrao"); desenharPadrao(); }, gestao: desenharGestao, permissoes: desenharPermissoes, cast: abrirCast, roteiros: abrirRoteiros,
+    ({ sala: desenharSala, ferramentas: desenharFerramentas, biblioteca: desenharBiblioteca, publicacao: desenharPublicacao, escritorio: desenharEscritorio, kit: () => { subnavAgentes("kit"); desenharKit(); }, servidor: desenharServidor, vigilancia: desenharVigilancia, conexoes: desenharConexoes, conhecimento: desenharConhecimento, agentes: desenharAgentes, esteira: desenharEsteira, canal2: desenharEsteira, dark: desenharEsteira, nanquim: desenharEsteira, glautin: desenharEsteira, reels: desenharEsteira, inicio: desenharInicio, aovivo: () => { desenharAoVivo(); carregarTiteu().then(() => { if (aba === "aovivo") desenharAoVivo(); }); }, demandas: desenharDemandas, relatorio: desenharRelatorio, padrao: () => { subnavAgentes("padrao"); desenharPadrao(); }, gestao: desenharGestao, permissoes: desenharPermissoes, cast: abrirCast, roteiros: abrirRoteiros, agenda: desenharAgenda,
        meudia: desenharMeuDia, entregas: desenharEntregas, pedidos: desenharPedidos }[aba] || (() => {}))();
   }
 
@@ -1674,7 +1701,7 @@
   // Roteiros em atraso e a Vigilância em que ela age), do crítico ao de hoje; parado há mais de 14 dias fica em "Parados", fechado.
   const ORD_TOM = { critico: 0, atrasado: 1, hoje: 2 };
   const TOM_CHIP = { critico: "tom-critico", atrasado: "tom-aviso", hoje: "tom-neutro" };
-  const ORIGENS = [["caixa", "Caixa"], ["publicacao", "Publicação"], ["cast", "CW Cast"], ["roteiros", "Roteiros"], ["demandas", "Demandas"], ["vigilancia", "Vigilância"]];
+  const ORIGENS = [["caixa", "Caixa"], ["publicacao", "Publicação"], ["cast", "CW Cast"], ["roteiros", "Roteiros"], ["agenda", "Agenda"], ["demandas", "Demandas"], ["vigilancia", "Vigilância"]];
   const NOME_ORIGEM = Object.fromEntries(ORIGENS);
   const nadaPendente = (txt) => h("div", { class: "vazio-uma" }, h("img", { src: "mascote.png", alt: "" }), txt || "Nada pendente ✓");
   const fNum = (v) => v == null || isNaN(v) ? "—" : Math.round(v).toLocaleString("pt-BR");
@@ -1703,6 +1730,7 @@
       }
       if (!castDb && window.iniciarCast) abrirCast();   // o CW Cast carrega em segundo plano; quando chega, o Início se redesenha
       const pedidos = [];
+      if (!AG.linhas || Date.now() - AG.ts > 60000) pedidos.push(carregarAgenda());   // (1.97.0) avisos e números das gravações
       if (!VIG.dados || Date.now() - VIG.ts > 60000) pedidos.push(carregarVig().catch((e) => console.error(e)));
       if (!INI.rot || Date.now() - INI.rotTs > 120000) pedidos.push(db.from("roteiros").select("chave,titulo,canal,estado,aprovado_em,gravado_em,excluido_em")
         .eq("no_jira", true).eq("estado", "aprovado").is("gravado_em", null).is("excluido_em", null).limit(2000)
@@ -1764,10 +1792,20 @@
         desde: new Date(new Date(r.aprovado_em).getTime() + ROT_ATRASO * 864e5).toISOString(), botao: "Ver roteiro",
         abrir: () => { window.__rotFiltro = Object.assign(window.__rotFiltro || {}, { aba: "atraso", busca: r.chave }); trocarAba("roteiros"); } });
     }
+    // Agenda (1.97.0): gravação dos próximos 7 dias sem responsável ou sem convidado; vai para o responsável, ou para a produção e a gestão
+    {
+      const conhecidos = new Set([...(D.producao || []), ...(D.gestores || []), ...D.editores.map((e) => e.email || "")].filter(Boolean).map((m) => primeiroNome(nomePessoa(m))));
+      for (const a of avisosAgenda()) {
+        const dono = primeiroNome(a.g.responsavel);
+        if (dono && dono !== meuPrimeiro && !(papel === "gestor" && !conhecidos.has(dono))) continue;
+        out.push({ origem: "agenda", tom: a.n <= 1 ? "critico" : "hoje", rotulo: "Gravação", titulo: `${tituloGrav(a.g)} · ${diaCurto(diaSP(a.g.inicio))}${a.g.dia_todo ? "" : " " + horaSP(a.g.inicio)}`,
+          texto: `${quando(a.n)} · ${a.motivos.join(" · ")}`, desde: null, fixo: true, botao: "Abrir", abrir: () => { AG.foco = a.g.id; trocarAba("agenda"); } });
+      }
+    }
     // Vigilância: o que eu tenho de agir (prévias e erros já vêm da Caixa)
     const tomVig = { critico: "critico", aviso: "atrasado", neutro: "hoje" };
     for (const x of itensVig()) {
-      if (["previa", "ajuste", "erro"].includes(x.tipo)) continue;
+      if (["previa", "ajuste", "erro", "agenda"].includes(x.tipo)) continue;   // a Agenda já entrou acima
       if (!(x.quem === meuNome || (papel === "gestor" && /^a gestão/.test(x.quem || "")))) continue;
       out.push({ origem: x.tipo === "atencao" ? "demandas" : "vigilancia", tom: tomVig[x.tom] || "hoje", rotulo: x.rotulo, titulo: x.titulo,
         texto: x.texto && x.texto !== x.titulo ? String(x.texto).slice(0, 160) : "", desde: x.desde, botao: "Abrir",
@@ -1823,18 +1861,20 @@
         n(V ? String(feitos.length) : "—", "cortes produzidos em 7 dias", V ? [Object.entries(porCanal).map(([k, v]) => `${k} ${v}`).join(" · "), med ? `mediana ${duracao(med)} por corte` : null].filter(Boolean).join(" · ") || "nenhum ainda" : null)];
     }
     if (papel === "producao") {
-      const disp = (INI.rot || []).filter((r) => diasDesde(r.aprovado_em) <= ROT_ATRASO).length, grav = nu ? nu.gravacoes : null;
+      const disp = (INI.rot || []).filter((r) => diasDesde(r.aprovado_em) <= ROT_ATRASO).length, seg = segundaDe(hojeSP());   // (1.97.0) gravações da semana vêm da Agenda
+      const grav = AG.linhas ? AG.linhas.filter((g) => !g.cancelado && diaSP(g.inicio) >= seg && diaSP(g.inicio) <= somaDia(seg, 6)).map((g) => ({ dia: diaSP(g.inicio), titulo: g.titulo })) : null;
       return [n(cr ? String(cr.total) : "—", "pendências no CW Cast › Hoje"), n(INI.rot ? String(disp) : "—", "roteiros disponíveis para gravar"),
         n(grav ? String(grav.length) : "—", "gravações nesta semana", grav && grav.length ? grav.slice(0, 3).map((g) => `${dataBR(g.dia)} ${g.titulo}`).join(" · ") : null)];
     }
     return [];
   }
-  function blocoGravacoes() {
-    const cr = castDb && window.castResumo ? window.castResumo() : null, g = cr ? cr.numeros.gravacoes.filter((x) => x.dia >= cr.hoje) : [];
+  function blocoGravacoes() {   // (1.97.0) da Agenda: as próximas 7 dias
+    const hoje = hojeSP(), g = (AG.linhas || []).filter((x) => gravAtiva(x) && diaSP(x.inicio) >= hoje && diaSP(x.inicio) <= somaDia(hoje, 6));
     if (!g.length) return null;
-    return [h("h3", { class: "grupo" }, "Próximas gravações (semana)"), h("div", { class: "alertas" }, g.map((x) => h("div", { class: "alerta" },
-      h("span", { class: "chip tom-neutro" }, dataBR(x.dia)), h("span", { class: "texto" }, h("b", {}, x.titulo)),
-      h("button", { onclick: () => { trocarAba("cast"); setTimeout(() => window.castAbrir && window.castAbrir({ dia: x.dia }), 60); } }, "Abrir"))))];
+    return [h("h3", { class: "grupo" }, "Próximas gravações (7 dias)"), h("div", { class: "alertas" }, g.map((x) => h("div", { class: "alerta" },
+      h("span", { class: "chip tom-neutro" }, diaCurto(diaSP(x.inicio)) + (x.dia_todo ? "" : " " + horaSP(x.inicio))),
+      h("span", { class: "texto" }, h("b", {}, tituloGrav(x)), h("div", { class: "nota" }, [x.responsavel || "sem dono", x.convidado ? x.convidado + (x.convidado_ok ? " ✓" : " (a confirmar)") : null].filter(Boolean).join(" · "))),
+      h("button", { onclick: () => { AG.foco = x.id; trocarAba("agenda"); } }, "Abrir"))))];
   }
   function desenharInicio() {
     const papel = visao.papel === "producao" ? "producao" : "gestor";
@@ -2205,13 +2245,15 @@
       }
     };
     const puxar = async () => {
-      const { data, error } = await db.from("cast_docs").select("colecao,id,dados").limit(20000);
+      const { data, error } = await db.from("cast_docs").select("colecao,id,dados,atualizado").limit(20000);
       if (error) { ouvintes.forEach((o) => o.err && o.err(error)); return; }
       linhas.clear(); for (const r of data) linhas.set(r.colecao + "/" + r.id, r.dados);
+      api.lido = data.reduce((m, r) => (r.atualizado > m ? r.atualizado : m), "1970-01-01T00:00:00Z");   // (1.97.0) relógio do banco: a Agenda não desfaz mudança mais nova
       carregou = true; emitir();
     };
     const erroCast = (error) => ({ code: error.code === "42501" ? "invalid_argument" : "erro", message: error.message });
-    return {
+    const api = {
+      lido: null,
       puxar,
       collection: (c) => ({ onSnapshot: (cb, err) => { ouvintes.push({ tipo: "col", chave: c, cb, err }); if (carregou) emitir(); } }),
       doc: (caminho) => {
@@ -2223,6 +2265,7 @@
         };
       },
     };
+    return api;
   }
   const semAcento = (t) => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   // card do Jira do episódio: o informado no card ou o [CWCAST] de edição com o nome do convidado no título
@@ -2245,7 +2288,267 @@
   // (central 1.89.0) Portal: roteiros do Jira, em roteiros.js
   function abrirRoteiros() {
     if (!window.iniciarRoteiros) { encher($("#rot-root"), h("div", { class: "aviso erro" }, "Não consegui carregar o módulo de Roteiros. Recarregue a página.")); return; }
-    window.iniciarRoteiros({ db, h, encher, papel: eu.papel });
+    if (!AG.linhas || Date.now() - AG.ts > 60000) carregarAgenda();   // (1.97.0) mostra a gravação marcada de cada roteiro
+    window.iniciarRoteiros({ db, h, encher, papel: eu.papel, agendar: agPodeEditar() ? (r, depois) => agendarGravacao({ roteiro: r }, depois) : null,
+      agendaDe: (chave) => (AG.linhas || []).find((g) => !g.cancelado && (g.roteiros || []).includes(chave)) || null,
+      verGravacao: (g) => { AG.foco = g.id; trocarAba("agenda"); } });
+  }
+  // ---------------------------------------------------------------- Agenda de gravações (central 1.97.0, Fase 4)
+  // Uma gravação = um evento na agenda do Google "CW Studios · Gravações" (a função agenda-sync leva e traz a cada 5 min).
+  // As do CW Cast vêm dos cards de gravação (podcast e Giro): esta página copia para a tabela agenda_gravacoes e mudar aqui grava no card.
+  const TIPO_GRAV = { podcast: "Podcast", giro: "Giro do Food", reel: "Reel", youtube: "YouTube", outro: "Gravação" };
+  const FUSO_SP = "America/Sao_Paulo";
+  const diaSP = (iso) => new Intl.DateTimeFormat("en-CA", { timeZone: FUSO_SP }).format(new Date(iso));
+  const horaSP = (iso) => new Date(iso).toLocaleTimeString("pt-BR", { timeZone: FUSO_SP, hour: "2-digit", minute: "2-digit" });
+  const somaDia = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+  const hojeSP = () => diaSP(new Date().toISOString());
+  const segundaDe = (d) => { const w = new Date(d + "T12:00:00Z").getUTCDay(); return somaDia(d, w === 0 ? -6 : 1 - w); };
+  const diasAte = (d) => Math.round((Date.parse(d + "T12:00:00Z") - Date.parse(hojeSP() + "T12:00:00Z")) / 864e5);
+  const quando = (n) => n === 0 ? "hoje" : n === 1 ? "amanhã" : n > 0 ? `em ${n} dias` : n === -1 ? "ontem" : `há ${-n} dias`;
+  const SEMANA_CURTA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+  const diaCurto = (d) => SEMANA_CURTA[new Date(d + "T12:00:00Z").getUTCDay()] + " " + dataBR(d);
+  const agPodeEditar = () => !eu.leitura && ["gestor", "producao"].includes(eu.papel) && ["gestor", "producao"].includes(visao.papel);
+  const rotGravado = (g) => (g.roteiros || []).length > 0 && g.roteiros.every((c) => AG.rot[c] && AG.rot[c].gravado_em);
+  const gravFeita = (g) => !!g.gravado_em || rotGravado(g);
+  const gravAtiva = (g) => !g.cancelado && !gravFeita(g);
+  const gravAtrasada = (g) => gravAtiva(g) && new Date(g.fim) < Date.now();
+  const precisaConvidado = (g) => (["podcast", "giro"].includes(g.tipo) || !!g.convidado) && !g.convidado_ok;
+  const mudouGoogle = (g) => g.google_mudou && Date.now() - new Date(g.google_mudou) < 864e5 ? "mudou no Google às " + horaSP(g.google_mudou) : null;
+  const tituloGrav = (g) => `[${TIPO_GRAV[g.tipo] || "Gravação"}] ${g.titulo || "(sem título)"}`;
+  const horarioGrav = (g) => g.dia_todo ? "dia inteiro" : `${horaSP(g.inicio)}–${horaSP(g.fim)}`;
+  function prazoGrav(g) {   // mesma regra da descrição do evento (funcoes/agenda-sync)
+    const p = [];
+    if (gravAtiva(g)) p.push({ rotulo: "Gravação", dia: diaSP(g.inicio) });
+    if (g.publicacao && g.yt_agendado === false) p.push({ rotulo: "Agendar no YouTube", dia: somaDia(g.publicacao, -7) });
+    if (g.publicacao) p.push({ rotulo: "Publicação", dia: g.publicacao });
+    p.sort((a, b) => a.dia.localeCompare(b.dia));
+    return p.find((x) => x.dia >= hojeSP()) || p[p.length - 1] || null;
+  }
+  // gravação dos próximos 7 dias sem responsável ou sem convidado confirmado (vai para o Início e a Vigilância)
+  function avisosAgenda() {
+    const hoje = hojeSP(), ate = somaDia(hoje, 7);
+    return (AG.linhas || []).filter((g) => gravAtiva(g) && diaSP(g.inicio) >= hoje && diaSP(g.inicio) <= ate && (!g.responsavel || precisaConvidado(g)))
+      .map((g) => ({ g, n: diasAte(diaSP(g.inicio)), motivos: [!g.responsavel ? "sem responsável" : null, precisaConvidado(g) ? (g.convidado ? `${g.convidado} a confirmar` : "sem convidado confirmado") : null].filter(Boolean) }));
+  }
+  function carregarAgenda(forcar) {
+    if (AG.carregando) return AG.carregando;
+    if (!forcar && AG.linhas && Date.now() - AG.ts < 30000) return Promise.resolve();
+    AG.carregando = (async () => {
+      const desde = new Date(Date.now() - 120 * 864e5).toISOString();
+      const [r, rot] = await Promise.all([db.from("agenda_gravacoes").select("*").gte("fim", desde).order("inicio").limit(1500),
+        db.from("roteiros").select("chave,titulo,link,gravado_em,estado,aprovado_em,excluido_em").eq("no_jira", true).limit(3000)]);
+      if (r.error) AG.erro = r.error.message; else { AG.erro = null; AG.linhas = r.data || []; }
+      if (!rot.error) AG.rot = Object.fromEntries((rot.data || []).map((x) => [x.chave, x]));
+      AG.ts = Date.now();
+    })().catch((e) => { AG.erro = String(e.message || e); }).finally(() => { AG.carregando = null; });
+    return AG.carregando;
+  }
+  // as gravações do CW Cast (de 7 dias atrás a 90 dias para a frente) vão para a Agenda quando os dados do CW Cast chegam ou mudam
+  function enviarCastParaAgenda() {
+    if (eu.leitura || !["gestor", "producao"].includes(eu.papel) || !castDb || !castDb.lido || !window.castGravacoes) return;
+    const de = somaDia(hojeSP(), -7), ate = somaDia(hojeSP(), 90), itens = window.castGravacoes(de, ate);
+    if (!itens || !itens.length) return;
+    const chave = JSON.stringify([de, castDb.lido, itens]);
+    if (chave === AG.castEnviado) return;
+    AG.castEnviado = chave;
+    db.rpc("cw_agenda_cast", { p_itens: itens, p_de: de, p_ate: ate, p_lido: castDb.lido }).then(({ data, error }) => {
+      if (error) { console.error("agenda/cast:", error.message); AG.castEnviado = ""; return; }
+      if (data > 0) { AG.ts = 0; if (["agenda", "inicio", "vigilancia"].includes(aba)) desenhar(); }
+    });
+  }
+  const depoisDeMudar = async () => { await carregarAgenda(true); if (castDb) castDb.puxar(); if (["agenda", "inicio", "vigilancia", "roteiros"].includes(aba)) desenhar(); };
+  function nomesEquipe() {
+    const nomes = new Set([...(window.castEquipe ? window.castEquipe() : []), ...D.editores.filter((e) => e.ativo !== false).map((e) => e.nome),
+      ...[...(D.producao || []), ...(D.gestores || [])].map(nomePessoa)].filter(Boolean));
+    return [...nomes].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  }
+
+  // criar ou mudar: { g } para editar, { roteiro } para agendar a partir de um roteiro, {} para uma nova
+  function agendarGravacao(o, depois) {
+    const g = o.g || null, r = o.roteiro || null, doCast = g && g.origem === "cast";
+    const campo = (rotulo, el, larga) => h("label", { style: larga ? "grid-column:1/-1" : null }, rotulo, el);
+    const tipo = h("select", { disabled: doCast }, Object.entries(TIPO_GRAV).map(([k, n]) => h("option", { value: k }, n)));
+    tipo.value = g ? g.tipo : r ? (/youtube|v[ií]deo/i.test((r.formato || "") + " " + (r.canal || "")) ? "youtube" : "reel") : "outro";
+    const titulo = h("input", { maxlength: 200, value: g ? g.titulo : r ? r.titulo : "", disabled: doCast, placeholder: "Ex.: Reels do painel novo" });
+    const dia = h("input", { type: "date", value: g ? diaSP(g.inicio) : "" });
+    const hora = h("input", { type: "time", value: g && !g.dia_todo ? horaSP(g.inicio) : "", step: 900 });
+    const dur = h("select", {}, [[30, "30 min"], [60, "1 h"], [90, "1 h 30"], [120, "2 h"], [180, "3 h"], [240, "4 h"], [360, "6 h"]].map(([v, n]) => h("option", { value: v }, n)));
+    dur.value = g && !g.dia_todo ? String(Math.round((new Date(g.fim) - new Date(g.inicio)) / 60000)) : "120";
+    if (!dur.value) dur.value = "120";
+    const lista = h("datalist", { id: "ag-nomes" }, nomesEquipe().map((n) => h("option", { value: n })));
+    const resp = h("input", { list: "ag-nomes", value: g ? g.responsavel || "" : "", placeholder: "Quem cuida da gravação (obrigatório)" });
+    const eds = D.editores.filter((e) => e.email && e.ativo !== false), marcados = new Set((g ? g.video_makers : []) || []);
+    const vms = eds.map((e) => h("label", { style: "display:flex;gap:6px;align-items:center;font-weight:600" },
+      h("input", { type: "checkbox", value: e.email.toLowerCase(), checked: marcados.has(e.email.toLowerCase()) }), e.nome));
+    const outros = h("input", { value: [...marcados].filter((m) => !eds.some((e) => e.email.toLowerCase() === m)).join(", "), placeholder: "outro e-mail @cardapioweb.com" });
+    const conv = h("input", { maxlength: 200, value: g ? g.convidado || "" : "" }), convOk = h("input", { type: "checkbox", checked: !!(g && g.convidado_ok) });
+    const planoB = h("textarea", { rows: 2, maxlength: 600 }, g ? g.plano_b || "" : "");
+    const rots = h("input", { value: g ? (g.roteiros || []).join(", ") : r ? r.chave : "", placeholder: "SCC-2540, SCC-2541" });
+    const notas = h("textarea", { rows: 2, maxlength: 1000 }, g ? g.notas || "" : "");
+    const msg = h("div", { class: "aviso erro", hidden: true });
+    const salvar = h("button", { class: "botao amarelo", onclick: async () => {
+      const falta = !dia.value ? "Escolha a data." : !resp.value.trim() ? "Escolha o responsável: a gravação precisa de um dono." : !doCast && !titulo.value.trim() ? "Escreva o título." : "";
+      if (falta) { msg.hidden = false; msg.textContent = falta; return; }
+      const emails = [...vms.map((l) => l.querySelector("input")).filter((i) => i.checked).map((i) => i.value),
+        ...outros.value.split(/[,;\s]+/).map((x) => x.trim().toLowerCase()).filter(Boolean)];
+      salvar.disabled = true; msg.hidden = true;
+      const { error } = await db.rpc("cw_agenda_salvar", { p: { id: g ? g.id : null, tipo: tipo.value, titulo: titulo.value, dia: dia.value, hora: hora.value || null,
+        duracao: Number(dur.value), responsavel: resp.value, video_makers: emails, convidado: conv.value, convidado_ok: convOk.checked, plano_b: planoB.value,
+        roteiros: rots.value.split(/[,;\s]+/).filter(Boolean), notas: notas.value } });
+      salvar.disabled = false;
+      if (error) { msg.hidden = false; msg.textContent = error.message; return; }
+      $("#detalhe").close();
+      await depoisDeMudar();
+      if (depois) depois();
+    } }, g ? "Salvar" : "Agendar");
+    encher($("#detalhe-corpo"), h("h2", {}, g ? "Mudar gravação" : "Agendar gravação"),
+      r ? h("p", { class: "nota", style: "margin:0" }, `Roteiro ${r.chave}: ${r.titulo}. Quando a gravação for marcada como gravada, o roteiro vira "Gravado".`) : null,
+      doCast ? h("p", { class: "nota", style: "margin:0" }, "Gravação do CW Cast: data, hora, responsável, convidado e plano B mudam também no card do CW Cast.") : null,
+      h("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px" },
+        campo("Tipo", tipo), campo("Título", titulo), campo("Data", dia), campo("Hora (vazio = dia inteiro)", hora), campo("Duração", dur),
+        campo("Responsável", resp), lista,
+        h("fieldset", { style: "grid-column:1/-1;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:8px" },
+          h("legend", { style: "font-weight:700;font-size:13.5px;padding:0 4px" }, "Video makers (recebem o convite no Google)"),
+          h("div", { style: "display:flex;flex-wrap:wrap;gap:6px 16px" }, vms.length ? vms : h("span", { class: "nota" }, "Nenhum editor com e-mail na aba Pessoas.")), outros),
+        campo("Convidado", conv), h("label", { style: "display:flex;gap:6px;align-items:center;align-self:end" }, convOk, "Convidado confirmado"),
+        campo("Plano B", planoB, true), campo("Roteiros ligados (SCC-…)", rots, true), campo("Notas", notas, true)),
+      msg, h("div", { class: "acoes" }, salvar, h("button", { class: "botao leve", onclick: () => $("#detalhe").close() }, "Cancelar")));
+    $("#detalhe").showModal();
+    setTimeout(() => (dia.value ? resp : dia).focus(), 50);
+  }
+  function marcarGravada(g) {
+    const hoje = hojeSP(), campo = h("input", { type: "date", value: diaSP(g.inicio) <= hoje ? diaSP(g.inicio) : hoje, max: somaDia(hoje, 1) });
+    const msg = h("div", { class: "aviso erro", hidden: true });
+    encher($("#detalhe-corpo"), h("h2", {}, "Gravado"), h("p", { class: "nota", style: "margin:0" }, tituloGrav(g) +
+      ((g.roteiros || []).length ? ` · os roteiros ${g.roteiros.join(", ")} viram "Gravado".` : g.origem === "cast" ? " · o card do CW Cast fica concluído." : "")),
+      h("label", {}, "Quando foi gravado?", campo), msg,
+      h("div", { class: "acoes" }, h("button", { class: "botao amarelo", onclick: async () => {
+        const { error } = await db.rpc("cw_agenda_gravado", { p_id: g.id, p_data: campo.value || null });
+        if (error) { msg.hidden = false; msg.textContent = error.message; return; }
+        $("#detalhe").close(); depoisDeMudar();
+      } }, "Marcar como gravado"), h("button", { class: "botao leve", onclick: () => $("#detalhe").close() }, "Cancelar")));
+    $("#detalhe").showModal();
+  }
+  async function cancelarGrav(g, cancelar) {
+    if (cancelar && !confirm(`Cancelar "${tituloGrav(g)}"?\n\nO evento sai da agenda do Google${g.origem === "cast" ? " e o card sai do CW Cast" : ""}. Dá para desfazer.`)) return;
+    const { error } = await db.rpc("cw_agenda_cancelar", { p_id: g.id, p_cancelar: cancelar });
+    if (error) return alert(error.message);
+    if ($("#detalhe").open) $("#detalhe").close();
+    depoisDeMudar();
+  }
+  function verGravacao(g) {
+    const pode = agPodeEditar(), pz = prazoGrav(g), mg = mudouGoogle(g), dd = (rot, ...v) => [h("dt", {}, rot), h("dd", {}, ...v)];
+    const origem = { cast: "CW Cast (card de gravação)", roteiro: "Roteiro", hub: "Central", google: "Criada direto no Google" }[g.origem] || g.origem;
+    const rotLinha = (c) => { const x = AG.rot[c]; return h("div", {}, h("a", { href: /^MAN-/.test(c) && x ? x.link : "https://cardapio-web.atlassian.net/browse/" + c, target: "_blank", rel: "noopener" }, c),
+      x ? ` ${x.titulo}${x.gravado_em ? " · gravado " + dataBR(x.gravado_em) : ""}` : ""); };
+    const google = g.cancelado ? (g.google_id ? "cancelando no Google…" : "fora da agenda do Google") : g.sync_erro ? "não foi para o Google: " + g.sync_erro
+      : g.sync_pendente ? "indo para o Google (até 5 min)" : g.google_id ? "na agenda do Google ✓" : "—";
+    encher($("#detalhe-corpo"), h("h2", {}, tituloGrav(g)),
+      h("div", { class: "chips" }, g.cancelado ? h("span", { class: "chip tom-neutro" }, "Cancelada") : gravFeita(g) ? h("span", { class: "chip tom-ok" }, "Gravado ✓")
+        : gravAtrasada(g) ? h("span", { class: "chip tom-aviso" }, "Atrasada: passou sem marcar gravado") : null,
+        !g.responsavel ? h("span", { class: "chip tom-critico" }, "Gravação sem dono") : null, mg ? h("span", { class: "chip tom-aviso" }, mg) : null),
+      h("dl", { class: "campos" },
+        dd("Quando", `${diaCurto(diaSP(g.inicio))} · ${horarioGrav(g)}`),
+        dd("Responsável", g.responsavel || "ninguém ainda"),
+        dd("Video makers", (g.video_makers || []).map(nomePessoa).join(", ") || "—"),
+        dd("Convidado", g.convidado ? `${g.convidado} · ${g.convidado_ok ? "confirmado ✓" : "a confirmar"}` : precisaConvidado(g) ? "não definido" : "—"),
+        dd("Próximo prazo", pz ? `${pz.rotulo} em ${dataBR(pz.dia)} (${quando(diasAte(pz.dia))})` : "—"),
+        g.publicacao ? dd("Publicação", dataBR(g.publicacao) + ` (${quando(diasAte(g.publicacao))})`) : null,
+        g.publicacao ? dd("YouTube", g.yt_agendado ? "episódio agendado ✓" : `não agendado · limite de 72 h: ${dataBR(somaDia(g.publicacao, -3))} às 11h`) : null,
+        dd("Plano B", g.plano_b || "—"),
+        dd("Roteiros", (g.roteiros || []).length ? g.roteiros.map(rotLinha) : "—"),
+        g.notas ? dd("Notas", g.notas) : null,
+        dd("Origem", origem), dd("Google", google),
+        dd("Última mudança", `${horaBR(g.atualizado)} por ${/@/.test(g.atualizado_por || "") ? nomePessoa(g.atualizado_por) : g.atualizado_por || "—"}`)),
+      h("div", { class: "acoes" },
+        pode && !g.cancelado ? h("button", { class: "botao amarelo", onclick: () => agendarGravacao({ g }) }, g.responsavel ? "Mudar" : "Completar") : null,
+        pode && gravAtiva(g) && diaSP(g.inicio) <= somaDia(hojeSP(), 1) ? h("button", { class: "botao", onclick: () => marcarGravada(g) }, "Gravado") : null,
+        pode && g.gravado_em ? h("button", { class: "botao leve", onclick: async () => { const { error } = await db.rpc("cw_agenda_gravado", { p_id: g.id, p_data: null }); if (error) return alert(error.message); $("#detalhe").close(); depoisDeMudar(); } }, "Desfazer gravado") : null,
+        g.origem === "cast" ? h("button", { class: "botao leve", onclick: () => { $("#detalhe").close(); trocarAba("cast"); setTimeout(() => window.castAbrir && window.castAbrir({ dia: diaSP(g.inicio) }), 60); } }, "Abrir no CW Cast") : null,
+        pode ? h("button", { class: "botao perigo", onclick: () => cancelarGrav(g, !g.cancelado) }, g.cancelado ? "Desfazer cancelamento" : "Cancelar gravação") : null,
+        h("button", { class: "botao leve", onclick: () => $("#detalhe").close() }, "Fechar")));
+    $("#detalhe").showModal();
+  }
+  function cartaoGrav(g, compacto) {
+    const tags = [!g.responsavel ? ["Sem dono", "tom-critico"] : null, gravAtiva(g) && precisaConvidado(g) ? ["Convidado a confirmar", "tom-aviso"] : null,
+      gravFeita(g) ? ["Gravado ✓", "tom-ok"] : null, gravAtrasada(g) ? ["Atrasada", "tom-aviso"] : null, mudouGoogle(g) ? [mudouGoogle(g), "tom-aviso"] : null,
+      g.sync_erro ? ["Fora do Google", "tom-critico"] : null].filter(Boolean);
+    return h("button", { class: "ag-ev tipo-" + g.tipo + (g.cancelado ? " cancelada" : "") + (gravFeita(g) ? " feita" : ""), title: tituloGrav(g), onclick: () => verGravacao(g) },
+      h("span", { class: "ag-hora" }, g.dia_todo ? "dia todo" : horaSP(g.inicio)), h("b", {}, compacto ? g.titulo || "(sem título)" : tituloGrav(g)),
+      !compacto && g.responsavel ? h("span", { class: "nota" }, g.responsavel + (g.convidado ? " · " + g.convidado : "")) : null,
+      compacto ? (tags.length ? h("span", { class: "ag-ponto " + tags[0][1], title: tags.map((t) => t[0]).join(" · ") }) : null)
+        : tags.length ? h("span", { class: "chips" }, tags.map(([t, c]) => h("span", { class: "chip " + c }, t))) : null);
+  }
+  function statusGoogle() {
+    const a = ((VIG.dados || {}).saude || {}).agenda;
+    if (!a || !a.visto) return "Google Agenda: ainda não ligada. As gravações ficam aqui e vão para o Google quando a conta de serviço for configurada.";
+    const ok = a.ultimo_ok ? `sincronizado ${ha(a.ultimo_ok)}` : "ainda sem sincronizar";
+    return `Google Agenda: ${ok}${a.ok === false && a.erro ? " · a última volta falhou: " + a.erro : ""}${a.pendentes ? ` · ${a.pendentes} indo para lá` : ""}${a.convites === false ? " · sem convites (os video makers vão na descrição)" : ""}`;
+  }
+  async function desenharAgenda() {
+    const alvo = $("#ag-corpo");
+    if (!castDb && window.iniciarCast && !eu.leitura && ["gestor", "producao"].includes(eu.papel)) abrirCast();   // o CW Cast carrega em segundo plano e manda as gravações
+    if (!AG.linhas || Date.now() - AG.ts > 30000) {
+      if (!AG.linhas) encher(alvo, h("div", { class: "vazio" }, "Carregando a agenda…"));
+      await carregarAgenda();
+      if (aba !== "agenda") return;
+    }
+    if (!VIG.dados && !VIG.carregando) carregarVig().then(() => { if (aba === "agenda" && VIG.dados) desenharAgenda(); }).catch((e) => console.error(e));
+    if (!AG.linhas) { encher(alvo, h("div", { class: "aviso erro" }, "Não consegui ler a agenda: " + (AG.erro || "erro desconhecido"))); return; }
+    const hoje = hojeSP(), pode = agPodeEditar();
+    if (AG.foco) {   // veio do link do Google ou de outra aba
+      const f = AG.linhas.find((g) => g.id === AG.foco); AG.foco = null;
+      if (f) { AG.ref = diaSP(f.inicio); setTimeout(() => verGravacao(f), 0); }
+    }
+    AG.ref = AG.ref || hoje;
+    const mes = AG.vista === "mes";
+    const ini = mes ? segundaDe(AG.ref.slice(0, 8) + "01") : segundaDe(AG.ref);
+    const fimMes = mes ? somaDia(somaDia(AG.ref.slice(0, 8) + "28", 4).slice(0, 8) + "01", -1) : null;
+    const fim = mes ? somaDia(segundaDe(fimMes), 6) : somaDia(ini, 6);
+    const doDia = {};
+    for (const g of AG.linhas) { if (g.cancelado) continue; const d = diaSP(g.inicio); if (d >= ini && d <= fim) (doDia[d] = doDia[d] || []).push(g); }
+    const passo = (n) => () => { AG.ref = mes ? somaDia(AG.ref.slice(0, 8) + "15", n * 30).slice(0, 8) + "01" : somaDia(AG.ref, n * 7); desenharAgenda(); };
+    const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+    const rotulo = mes ? `${MESES[Number(AG.ref.slice(5, 7)) - 1]} de ${AG.ref.slice(0, 4)}` : `${dataBR(ini)} a ${dataBR(fim)}`;
+    const atrasadas = AG.linhas.filter(gravAtrasada).sort((a, b) => a.inicio.localeCompare(b.inicio));
+    const semDono = AG.linhas.filter((g) => gravAtiva(g) && !g.responsavel && !gravAtrasada(g));
+    const canceladas = AG.linhas.filter((g) => g.cancelado && Date.now() - new Date(g.cancelado) < 14 * 864e5);
+    const linhaTopo = (g, tom, rot, texto) => h("div", { class: "alerta" }, h("span", { class: "chip " + tom }, rot),
+      h("span", { class: "texto" }, h("b", {}, tituloGrav(g)), h("div", { class: "nota" }, texto)),
+      pode && rot === "Atrasada" ? h("button", { onclick: () => marcarGravada(g) }, "Gravado") : null,
+      pode ? h("button", { onclick: () => agendarGravacao({ g }) }, rot === "Atrasada" ? "Remarcar" : "Completar") : h("button", { onclick: () => verGravacao(g) }, "Abrir"));
+    const coluna = (d) => h("div", { class: "ag-dia" + (d === hoje ? " hoje" : "") + (mes && d.slice(5, 7) !== AG.ref.slice(5, 7) ? " fora" : "") },
+      h("div", { class: "ag-dia-cab" }, mes ? String(Number(d.slice(8))) : diaCurto(d)),
+      (doDia[d] || []).sort((a, b) => a.inicio.localeCompare(b.inicio)).map((g) => cartaoGrav(g, mes)));
+    const dias = []; for (let d = ini; d <= fim; d = somaDia(d, 1)) dias.push(d);
+    encher(alvo,
+      h("div", { class: "acoes", style: "margin-bottom:10px" },
+        h("div", { class: "segmentos", role: "tablist" }, [["semana", "Semana"], ["mes", "Mês"]].map(([k, n]) =>
+          h("button", { role: "tab", "aria-selected": String(AG.vista === k), onclick: () => { AG.vista = k; desenharAgenda(); } }, n))),
+        h("button", { class: "botao leve peq", "aria-label": "Anterior", onclick: passo(-1) }, "‹"),
+        h("button", { class: "botao leve peq", onclick: () => { AG.ref = hoje; desenharAgenda(); } }, "Hoje"),
+        h("button", { class: "botao leve peq", "aria-label": "Próximo", onclick: passo(1) }, "›"),
+        h("strong", { style: "margin:0 6px" }, rotulo),
+        h("span", { style: "flex:1" }),
+        pode ? h("button", { class: "botao amarelo peq", onclick: () => agendarGravacao({}) }, "+ Agendar gravação") : null,
+        pode ? h("button", { class: "botao leve peq", title: "Leva e traz as mudanças agora, sem esperar os 5 min", onclick: async (ev) => {
+          ev.target.disabled = true; const { data, error } = await db.functions.invoke("agenda-sync", { body: {} }); ev.target.disabled = false;
+          if (error || (data && data.erro)) alert("Não sincronizou: " + ((data && data.erro) || error.message));
+          VIG.ts = 0; await Promise.all([carregarVig().catch(() => {}), carregarAgenda(true)]); if (aba === "agenda") desenharAgenda(); } }, "Sincronizar agora") : null),
+      h("p", { class: "nota", style: "margin:0 0 12px" }, statusGoogle()),
+      atrasadas.length || semDono.length ? h("div", { class: "card", style: "margin-bottom:14px" },
+        h("h3", { class: "grupo", style: "margin:0 0 4px" }, `Precisa de alguém (${atrasadas.length + semDono.length})`),
+        h("div", { class: "alertas" },
+          atrasadas.map((g) => linhaTopo(g, "tom-aviso", "Atrasada", `era ${diaCurto(diaSP(g.inicio))} · ${horarioGrav(g)} · gravou? Marque. Não gravou? Remarque.`)),
+          semDono.map((g) => linhaTopo(g, "tom-critico", "Sem dono", `${diaCurto(diaSP(g.inicio))} · ${horarioGrav(g)} · ${g.origem === "google" ? "criada direto no Google" : "falta o responsável"}`)))) : null,
+      h("div", { class: "ag-grade" + (mes ? " mes" : "") },
+        mes ? ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"].map((n) => h("div", { class: "ag-sem-cab" }, n)) : null,
+        dias.map(coluna)),
+      !Object.keys(doDia).length ? h("p", { class: "nota" }, mes ? "Nenhuma gravação neste mês." : "Nenhuma gravação nesta semana.") : null,
+      canceladas.length ? h("details", { style: "margin-top:14px" }, h("summary", { class: "nota", style: "cursor:pointer" }, `Canceladas nos últimos 14 dias (${canceladas.length})`),
+        h("div", { class: "alertas" }, canceladas.map((g) => h("div", { class: "alerta" }, h("span", { class: "chip tom-neutro" }, "Cancelada"),
+          h("span", { class: "texto" }, h("b", {}, tituloGrav(g)), h("div", { class: "nota" }, `${diaCurto(diaSP(g.inicio))} · cancelada ${ha(g.cancelado)} por ${/@/.test(g.atualizado_por || "") ? nomePessoa(g.atualizado_por) : g.atualizado_por || "—"}`)),
+          pode ? h("button", { onclick: () => cancelarGrav(g, false) }, "Desfazer") : null)))) : null);
   }
   let castDb = null;
   function abrirCast() {
@@ -2258,6 +2561,7 @@
     window.iniciarCast({ db: castDb, rpc: (fn, p) => db.rpc(fn, p), user: { can: () => Promise.resolve(podeEditar) }, ajustarCard: ajustarCardCast, cortesNoDia: (d) => CORTES_CAST.dia ? (CORTES_CAST.dia[d] || { postados: 0, programados: 0 }) : null,
       aoMudarSecao: (secao, contadores) => {
         if (aba === "inicio") { clearTimeout(INI.timerCast); INI.timerCast = setTimeout(() => { if (aba === "inicio") desenharInicio(); }, 400); }   // (1.96.0) dados do CW Cast chegaram
+        clearTimeout(AG.castTimer); AG.castTimer = setTimeout(enviarCastParaAgenda, 1500);   // (1.97.0) gravações do CW Cast vão para a Agenda
         castSecao = secao;
         const mudou = JSON.stringify(contadores || {}) !== JSON.stringify(castCont);
         castCont = contadores || {};
@@ -5925,7 +6229,7 @@
     VIG.carregando = (async () => {
       const desde = new Date(Date.now() - 30 * 864e5).toISOString();
       const [saude, caixa, prod, reels, mud] = await Promise.all([
-        db.rpc("cw_vigilancia"), dadosCaixa(),
+        db.rpc("cw_vigilancia").then(async (r) => { await carregarAgenda(); return r; }), dadosCaixa(),
         db.from("esteira_cortes").select("id,lote_id,titulo,ordem,estado,etapa,producao_seg,consumo,iniciado,terminado,atualizado,esteira_lotes(id,linha,revisor,pedido_por,teste_versao_id,estado)")
           .in("estado", ["produzindo", "previa", "aprovado", "entregue"]).gte("atualizado", desde).order("id", { ascending: false }).limit(800),
         db.rpc("cw_reels", { p_dias: 14 }),
@@ -5974,6 +6278,15 @@
       const ult = ags.map((a) => a.ultimo_acesso).filter(Boolean).sort().pop();
       out.push({ nome: "Agentes de leitura", ts: ult, tom: !ags.length ? "neutro" : parados.length ? "aviso" : "ok",
         texto: !ags.length ? "nenhum agente com token" : parados.length ? parados.map((a) => a.nome).join(", ") + " sem ler a Central há mais de 24 h úteis" : `${ags.length} lendo a Central` });
+    }
+    {   // (1.97.0) Google Agenda: a agenda-sync roda a cada 5 min; vermelho com 1 h sem sincronizar
+      const a = S.agenda || {}, m = idade(a.ultimo_ok);
+      let tom = !a.visto ? "neutro" : m < 15 ? "ok" : m < 60 ? "aviso" : "critico";
+      let texto = !a.visto ? "ainda não ligada (falta a conta de serviço)" : m < 15 ? "sincronizando (a cada 5 min)" : m < 60 ? "atrasada" : "sem sincronizar há mais de 1 h: a agenda do Google pode estar desatualizada";
+      if (a.visto && a.ok === false) texto += " · a última volta falhou: " + (a.erro || "erro desconhecido");
+      if (a.erros) { if (tom === "ok") tom = "aviso"; texto += ` · ${a.erros} ${a.erros > 1 ? "gravações não foram" : "gravação não foi"} para o Google`; }
+      if (a.visto && a.convites === false) texto += " · sem convites";
+      out.push({ nome: "Google Agenda", tom, texto, ts: a.ultimo_ok || a.visto });
     }
     const mu = ultimaMudanca();
     out.push({ nome: "Última mudança dos agentes (cw-agentes)", tom: "neutro", larga: true, ts: mu && mu.ts,
@@ -6024,6 +6337,9 @@
         out.push({ tipo: "reel", tom: minutosDesde(u.criado) > 24 * 60 ? "aviso" : "neutro", rotulo: "Aguardando arquivo", canal: "reels", desde: u.criado, titulo: "Reel " + (r.nome || r.id || ""),
           texto: `Link de envio aberto, sem arquivo (vence ${horaBR(u.vence)})`, quem: r.quem || "quem pediu" });
     }
+    for (const a of avisosAgenda())   // (1.97.0) gravação dos próximos 7 dias sem dono ou sem convidado
+      out.push({ tipo: "agenda", tom: a.n <= 1 ? "critico" : "aviso", rotulo: "Gravação", canalNome: "Agenda", desde: null, gravacao: a.g,
+        titulo: `${tituloGrav(a.g)} · ${diaCurto(diaSP(a.g.inicio))}`, texto: `${quando(a.n)} · ${a.motivos.join(" · ")}`, quem: a.g.responsavel || "a produção" });
     const daFaixa = /^(servidor:offline|robo:postagem|jira|erro:|previas:paradas:)/;   // já estão na faixa ou na lista (prévia parada, erro repetido)
     for (const a of ((V.saude || {}).alertas || []).filter((a) => !daFaixa.test(a.chave)))
       out.push({ tipo: "sistema", tom: a.nivel === "critico" ? "critico" : "aviso", rotulo: "Sistema", canalNome: "Sistema", desde: a.aberto, titulo: a.titulo, texto: a.texto, quem: "a gestão" });
@@ -6063,6 +6379,7 @@
       if (x.c && x.c.estado === "previa") return verPrevia(x.c, { fila: [x.c], i: 0, fim: recarregar });
       if (x.c) return acompanharCorte(x.c, null);
       if (x.tipo === "reel") return trocarAba("reels");
+      if (x.gravacao) { AG.foco = x.gravacao.id; return trocarAba("agenda"); }
       if (x.tipo === "sistema") return trocarAba(tenho("servidor") && !eu.leitura ? "conexoes" : "vigilancia");
     };
     const linha = (x, filho) => h("div", { class: "alerta", style: filho ? "padding-left:44px;background:var(--surface-2)" : null },
@@ -6073,7 +6390,7 @@
       x.depois ? h("span", { class: "chip tom-aviso", title: "Começou depois da última mudança do cw-agentes que chegou à produção" }, x.depois) : null,
       podeAgir && x.tipo === "erro" && x.c.estado === "erro" ? h("button", { onclick: tentar(x.c) }, "Tentar de novo") : null,
       podeAgir && x.l && ["previa", "ajuste", "erro"].includes(x.tipo) ? reatribuir(x.l) : null,
-      x.demanda || x.c || x.tipo === "reel" ? h("button", { onclick: () => abrirItem(x) }, x.c && x.c.estado === "previa" ? "Revisar" : "Abrir") : null);
+      x.demanda || x.c || x.tipo === "reel" || x.gravacao ? h("button", { onclick: () => abrirItem(x) }, x.c && x.c.estado === "previa" ? "Revisar" : "Abrir") : null);
     const todos = itensVig(), velho = (x) => x.desde && Date.now() - new Date(x.desde) > 14 * 864e5;   // (1.96.0) parado há mais de 14 dias: grupo fechado no fim
     const itens = todos.filter((x) => !velho(x)), parados = todos.filter(velho), grupos = {}, lista = [];
     for (const x of itens) if (x.tipo === "erro" && x.chave) (grupos[x.chave] = grupos[x.chave] || []).push(x);
