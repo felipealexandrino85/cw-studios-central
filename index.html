@@ -3825,6 +3825,7 @@
     PUB.lista = lista.map((x) => ({ ...x, previa: (MINI_PUB[x.id] || {}).previa || null })); PUB.situacao = st.data || {}; PUB.carregado = Date.now();
     if (podeAprovar() || tenho("contas")) { const c = await db.rpc("cw_contas_lista"); PUB.contas = c.data || []; }
     { const gr = await db.rpc("cw_pub_grade"); PUB.grade = gr.data || []; }
+    await carregarReels();
     if (tenho("contas") && !PUB.cofre) {   // uma vez por sessão: a central já consegue gravar no cofre do robô?
       try { const { data } = await db.functions.invoke("contas", { body: { acao: "checar" } }); PUB.cofre = data || { ok: false, erro: "sem resposta" }; } catch { PUB.cofre = null; }
     }
@@ -4366,6 +4367,77 @@
     const { data } = await db.storage.from("oficina").createSignedUrl(caminho, 7 * 24 * 3600);
     return data && data.signedUrl ? { capa: caminho, capa_url: data.signedUrl } : { capa: caminho };
   }
+  // ---- (1.94.0) Reel ponta a ponta: cada reel do FabI.Ano tem um ID (R-<pedido>) e uma linha do tempo única, a mesma na aba Reels e na Publicação
+  const REELS = { lista: [], porPub: new Map(), porEp: new Map(), carregado: 0 };
+  async function carregarReels() {
+    if (Date.now() - REELS.carregado < 8000) return REELS.lista;
+    const { data, error } = await db.rpc("cw_reels", { p_dias: 60 });
+    REELS.lista = error ? [] : data || []; REELS.carregado = Date.now();
+    REELS.porPub = new Map(); REELS.porEp = new Map();
+    for (const r of REELS.lista) { for (const p of r.publicacoes || []) REELS.porPub.set(p, r); if (r.episodio_id) REELS.porEp.set(r.episodio_id, r); }
+    return REELS.lista;
+  }
+  const idReel = (r) => r.id ? "R-" + String(r.id).padStart(4, "0") : "Reel “" + r.nome + "”";
+  const EV_REEL = { aguardando_arquivo: "Link de envio criado", arquivo_recebido: "Arquivo recebido", pedido: "Pedido", previa: "Prévia", ajuste: "Ajuste pedido",
+    aprovado: "Aprovado", na_publicacao: "Foi para a Publicação", agendado: "Agendado", publicado: "Publicado", recusado: "Recusado na Publicação", erro: "Erro", avisado: "Aviso no WhatsApp" };
+  const aguardandoArquivo = (r) => !!r.upload && r.upload.estado === "aguardando";
+  function etapaReel(r) {
+    if (aguardandoArquivo(r)) return ["Aguardando arquivo", "tom-critico"];
+    const ev = (r.eventos || []).filter((e) => e.tipo !== "avisado"), u = ev[ev.length - 1];
+    if (!u) return ["Sem novidade", "tom-neutro"];
+    return { previa: [`Prévia v${u.versao || 1} para aprovar`, "tom-aviso"], ajuste: ["Refazendo com o ajuste", "tom-neutro"], aprovado: ["Aprovado", "tom-ok"],
+      na_publicacao: ["Na Publicação", "tom-aviso"], agendado: ["Agendado", "tom-ok"], publicado: ["Publicado", "tom-ok"], recusado: ["Recusado na Publicação", "tom-critico"],
+      erro: ["Erro", "tom-critico"], pedido: ["Esperando a esteira", "tom-neutro"], arquivo_recebido: ["Esperando a esteira", "tom-neutro"] }[u.tipo] || [EV_REEL[u.tipo] || u.tipo, "tom-neutro"];
+  }
+  const linkEnvio = (r) => r.upload && r.upload.codigo ? location.origin + location.pathname + "#enviar/" + r.upload.codigo : null;
+  function linhaTempoReel(r) {
+    const ev = r.eventos || [];
+    if (!ev.length) return h("p", { class: "nota", style: "margin:0" }, "Ainda sem histórico.");
+    return h("ol", { class: "linha-tempo" }, ev.map((e) => h("li", {}, h("time", {}, horaBR(e.ts)),
+      h("span", { style: "min-width:0" }, h("b", {}, (EV_REEL[e.tipo] || e.tipo) + (e.tipo === "previa" ? " v" + (e.versao || 1) : "")),
+        e.tipo === "pedido" && r.quem ? " por " + r.quem : "",
+        e.momento ? ` (no vídeo: ${e.momento})` : "",
+        e.tipo === "na_publicacao" && e.publicacao_id ? " · P-" + String(e.publicacao_id).padStart(4, "0") : "",
+        e.detalhe ? h("span", { class: "detalhe" }, (e.tipo === "pedido" ? " · briefing: " : " · ") + e.detalhe.slice(0, 240) + (e.detalhe.length > 240 ? "…" : "")) : null,
+        e.link && /^https?:\/\//.test(e.link) ? [" · ", h("a", { href: e.link, target: "_blank", rel: "noopener" }, "ver o post")] : null))));
+  }
+  function blocoUpload(r) {
+    if (!aguardandoArquivo(r)) return null;
+    const url = linkEnvio(r), vence = r.upload.vence && new Date(r.upload.vence);
+    return h("div", { class: "aviso", style: "display:grid;gap:6px" },
+      h("b", {}, "Aguardando arquivo: o vídeo era grande demais para o WhatsApp e ainda não foi enviado pelo link."),
+      url ? h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center" },
+        h("span", { class: "nota" }, vence ? "O link vale até " + horaBR(vence) + "." : ""),
+        h("button", { class: "botao leve peq", type: "button", onclick: async (ev) => { try { await navigator.clipboard.writeText(url); ev.target.textContent = "Link copiado ✓"; } catch { prompt("Copie o link de envio:", url); } } }, "Copiar link de envio"))
+        : h("span", { class: "nota" }, "O link venceu (vale 2 dias). Peça para a pessoa mandar o vídeo de novo no WhatsApp que o robô gera outro."));
+  }
+  function abrirReel(r) {
+    const [rot, tom] = etapaReel(r);
+    encher($("#detalhe-corpo"),
+      h("div", { class: "chips" }, h("span", { class: "chip " + tom }, rot), r.quem && h("span", { class: "chip" }, "pedido por " + r.quem)),
+      h("h2", {}, idReel(r)),
+      h("p", { class: "nota", style: "margin:0" }, r.nome + (r.criado ? " · começou " + ha(r.criado) : "")),
+      blocoUpload(r),
+      h("h3", { style: "font-size:16px;margin:8px 0 0" }, "Linha do tempo"),
+      linhaTempoReel(r),
+      h("div", { class: "acoes" },
+        (r.publicacoes || []).length && ["gestor", "producao"].includes(eu.papel) ? h("button", { class: "botao leve", onclick: () => { $("#detalhe").close(); trocarAba("publicacao"); } }, "Ir para a Publicação") : null,
+        h("button", { class: "botao leve", onclick: () => $("#detalhe").close() }, "Fechar")));
+    if (!$("#detalhe").open) $("#detalhe").showModal();
+  }
+  function secaoReels(lista) {
+    const recentes = lista.filter((r) => aguardandoArquivo(r) || etapaReel(r)[0] !== "Publicado" || Date.now() - new Date((r.eventos || []).slice(-1)[0].ts) < 7 * 86400e3);
+    const ver = EST.verReels ? lista : recentes, esperando = lista.filter(aguardandoArquivo).length;
+    return [h("h3", { class: "grupo" }, "Reel a reel", esperando ? h("span", { class: "chip tom-critico", style: "margin-left:8px;font-size:13px" }, `${esperando} aguardando arquivo`) : null),
+      ver.length ? h("div", { style: "display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px" }, ver.map((r) => { const [rot, tom] = etapaReel(r);
+        return h("button", { class: "card", type: "button", style: "display:grid;gap:6px;text-align:left;cursor:pointer;min-width:0" + (aguardandoArquivo(r) ? ";border:2px solid var(--critico-tx)" : ""), onclick: () => abrirReel(r) },
+          h("div", { style: "display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap" }, h("b", {}, idReel(r)), h("span", { class: "chip " + tom }, rot)),
+          h("span", { class: "nota", style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }, [r.quem, r.nome].filter(Boolean).join(" · ")),
+          h("span", { class: "nota" }, "Ver linha do tempo")); }))
+        : h("div", { class: "vazio" }, "Nenhum reel nos últimos 60 dias."),
+      lista.length > recentes.length ? h("button", { class: "botao leve peq", style: "justify-self:start", type: "button", onclick: () => { EST.verReels = !EST.verReels; desenharEsteira(); } },
+        EST.verReels ? "Mostrar só os em andamento" : `Ver todos (${lista.length})`) : null];
+  }
   function cartaoPub(x) {
     const [rot, tom] = ESTADO_PUB[x.estado] || [x.estado, "tom-neutro"];
     const pv = x.prevoo || {};
@@ -4383,7 +4455,7 @@
         x.legenda && h("div", { class: "leg" }, x.legenda),
         avisos.length ? h("div", { class: "pub-avisos" }, avisos.map(([t, tm]) => h("span", { class: "chip " + tm }, "⚠ " + t))) : null,
         chipsRedes(x),
-        h("small", { class: "nota" }, `P-${String(x.id).padStart(4, "0")} · ${quemMandou(x)} · enviado ${ha(x.criado)}`)));
+        h("small", { class: "nota" }, `${REELS.porPub.has(x.id) ? idReel(REELS.porPub.get(x.id)) + " · " : ""}P-${String(x.id).padStart(4, "0")} · ${quemMandou(x)} · enviado ${ha(x.criado)}`)));
   }
   function abrirPub(x) {
     const pode = podeAprovar(), aguardando = x.estado === "aguardando" || x.estado === "recusado";
@@ -4392,6 +4464,9 @@
     $("#detalhe").classList.toggle("compositor", compor);
     $("#detalhe").addEventListener("close", () => { $("#detalhe").classList.remove("compositor"); PUB.aberto = null; }, { once: true });
     let irAba = () => {};   // o compositor troca a aba do texto (ex.: erro do TikTok abre a aba TikTok)
+    const reel = REELS.porPub.get(x.id);
+    const verLinhaReel = () => { if (!reel) return; const d = h("dialog", { class: "card", style: "max-width:560px" }, h("h3", { style: "margin-top:0" }, "Reel " + idReel(reel)), linhaTempoReel(reel),
+      h("div", { class: "acoes" }, h("button", { class: "botao leve", onclick: () => { d.close(); d.remove(); } }, "Fechar"))); $("#detalhe").append(d); d.showModal(); };
     const agenteIA = x.destino === "Instagram Cardapio Web" ? "FabI.Ano" : { canal2: "Zeca", dark: "Breu", nanquim: "Nanquim", glautin: "Glautin" }[progPub(x)] || "Titeu";   // reels da Cardápio Web: FabI.Ano; cortes: Titeu, Zeca ou Breu
     const legenda = h("textarea", { id: "pub-legenda", style: "min-height:140px" }); legenda.value = x.legenda || "";
     const contLeg = h("span", { class: "nota" });
@@ -4563,7 +4638,8 @@
           h("div", { class: "linha" }, "Perfil:", h("b", {}, nomeProg), h("span", { class: "chip " + tom }, rot), x.episodio && h("span", { class: "chip" }, x.episodio),
             x.jira && h("a", { class: "chip", href: urlJira(x.jira), target: "_blank", rel: "noopener" }, x.jira)),
           h("h2", {}, x.titulo),
-          h("span", { class: "nota" }, `P-${String(x.id).padStart(4, "0")} · ${quemMandou(x)} · enviado ${ha(x.criado)}`)),
+          h("span", { class: "nota" }, `${REELS.porPub.has(x.id) ? idReel(REELS.porPub.get(x.id)) + " · " : ""}P-${String(x.id).padStart(4, "0")} · ${quemMandou(x)} · enviado ${ha(x.criado)}`,
+            REELS.porPub.has(x.id) ? [" · ", h("a", { href: "#", onclick: (ev) => { ev.preventDefault(); verLinhaReel(); } }, "linha do tempo do reel")] : null)),
         h("div", { class: "cmp-cota" }, h("span", {}, h("b", {}, noMes), ` agendados em ${hoje.toLocaleDateString("pt-BR", { month: "long" })}`),
           h("span", {}, h("b", {}, naFila), " aprovados na fila")),
         h("button", { type: "button", class: "cmp-fechar", "aria-label": "Fechar", onclick: () => $("#detalhe").close() }, "✕"));
@@ -4686,7 +4762,7 @@
     else encher($("#detalhe-corpo"),
       h("div", { class: "chips" }, h("span", { class: "chip " + tom }, rot), x.episodio && h("span", { class: "chip" }, x.episodio), x.jira && h("span", { class: "chip" }, x.jira)),
       h("h2", {}, x.titulo),
-      h("p", { class: "nota", style: "margin:0" }, `P-${String(x.id).padStart(4, "0")} · ${quemMandou(x)}${x.duracao_s ? " · " + Math.round(x.duracao_s) + " s" : ""}`),
+      h("p", { class: "nota", style: "margin:0" }, `${reel ? idReel(reel) + " · " : ""}P-${String(x.id).padStart(4, "0")} · ${quemMandou(x)}${x.duracao_s ? " · " + Math.round(x.duracao_s) + " s" : ""}`),
       x.drive_id ? h("iframe", { class: "pub-video", src: `https://drive.google.com/file/d/${x.drive_id}/preview`, allow: "autoplay", title: "Corte " + x.titulo })
         : x.previa ? h("img", { src: x.previa, alt: "Quadros do corte", style: "width:100%;border-radius:14px" }) : null,
       h("div", { class: "acoes", style: "justify-content:center" },
@@ -4701,6 +4777,8 @@
          x.agendado_para && ["Agendado", horaBR(x.agendado_para)],
          x.sprint_caminho ? ["Na sprint", x.sprint_caminho] : x.sprint ? ["Sprint", x.sprint] : null].filter(Boolean).map(([k, v]) => h("div", {}, h("dt", {}, k), h("dd", {}, v)))),
       avisosPub(x).length ? h("div", { class: "pub-avisos" }, avisosPub(x).map(([t, tm]) => h("span", { class: "chip " + tm }, "⚠ " + t))) : null,
+      reel ? h("details", { class: "card", style: "background:var(--surface-2)" }, h("summary", { style: "cursor:pointer" }, h("b", {}, `Reel ${idReel(reel)}`), reel.quem ? " · pedido por " + reel.quem : "", " · linha do tempo"),
+        h("div", { style: "margin-top:8px" }, linhaTempoReel(reel))) : null,
       x.motivo && h("div", { class: "aviso" }, "Motivo da recusa: " + x.motivo),
       x.erro && x.estado !== "postado" && h("div", { class: x.estado === "erro" ? "aviso erro" : "aviso" }, x.erro),
       x.estado === "postado" || Object.keys(x.resultados || {}).length ? chipsRedes(x) : null,
@@ -5195,6 +5273,7 @@
     if (EST.vista === "caixa") { const alvo = h("div"); encher(corpoEst(), navEst, alvo); return desenharCaixa(alvo); }
     const { data: rsEps } = E.length ? await db.from("esteira_rostos").select("episodio_id").in("episodio_id", E.map((e) => e.id)) : { data: [] };
     const comRostos = new Set((rsEps || []).map((r) => r.episodio_id));
+    const RL = linha === "reels" ? await carregarReels() : [];
     const epDe = (id) => E.find((e) => e.id === id) || { nome: "episódio " + id };
     const barra = (pct) => h("div", { style: "height:8px;border-radius:6px;background:var(--surface-2);overflow:hidden" }, h("div", { style: `height:100%;width:${pct || 0}%;background:var(--brand)` }));
     const cartaoEp = (e) => { const [rot, tom] = ESTADO_EP[e.estado] || [e.estado, "tom-neutro"];
@@ -5260,6 +5339,8 @@
         h("div", {}, h("b", {}, `${epDe(l.episodio_id).nome} · ${l.quantidade} cortes`), h("div", { class: "nota" }, `pedido por ${l.pedido_por.split("@")[0]} ${ha(l.criado)}${l.instrucoes ? " · “" + l.instrucoes.slice(0, 80) + "”" : ""}`),
           seletorRevisor(l), comRostos.has(l.episodio_id) && !epDe(l.episodio_id).papeis ? h("button", { class: "botao leve peq", style: "margin-left:6px", onclick: (ev) => { ev.stopPropagation(); quemEQuem(epDe(l.episodio_id)); } }, "Confirmar quem é quem") : null),
         h("div", { class: "chips" }, h("span", { class: "chip " + tom }, rot), est ? h("span", { class: "chip tom-neutro" }, "" + est.nome) : null,
+          linha === "reels" && REELS.porEp.has(l.episodio_id) ? h("button", { class: "chip tom-neutro", style: "cursor:pointer;border:0", type: "button", title: "Linha do tempo do reel",
+            onclick: (ev) => { ev.stopPropagation(); ev.preventDefault(); abrirReel(REELS.porEp.get(l.episodio_id)); } }, idReel(REELS.porEp.get(l.episodio_id))) : null,
           h("span", { class: "chip tom-neutro", title: "Desde 28/10/2026 a esteira gera b-roll no Higgsfield sem limite por lote" }, "Higgsfield liberado"),
           prevs ? h("span", { class: "chip tom-aviso" }, `${prevs} prévia${prevs > 1 ? "s" : ""} para aprovar`) : null,
           refaz ? h("span", { class: "chip tom-aviso" }, `${refaz} sendo refeito${refaz > 1 ? "s" : ""} do zero`) : null,
@@ -5304,6 +5385,7 @@
     };
     encher(corpoEst(), navEst,
       avisoContaClaude("esteira", conta.data, limiteClaude(cortes.data)),
+      linha === "reels" ? secaoReels(RL) : null,
       h("h3", { class: "grupo" }, linha === "reels" ? "Reels" : "Lotes"),
       LA.length ? h("div", { style: "display:grid;gap:12px" }, LA.map(blocoLote)) : h("div", { class: "vazio" }, linha === "reels" ? "Nenhum reel em andamento. Suba a pasta do reel (câmera e tela) em “1. ENVIE AQUI › Reels (câmera + tela)”, com um BRIEFING.txt dizendo como quer a edição (um pedido por linha), ou mande o vídeo para o WhatsApp do robô." : "Nenhum lote em andamento. Quando um episódio estiver pronto, clique em Gerar cortes."),
       LE.length ? h("button", { class: "botao leve peq", style: "justify-self:start", type: "button", onclick: () => { EST.verEnc = !EST.verEnc; desenharEsteira(); } },
