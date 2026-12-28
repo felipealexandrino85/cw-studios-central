@@ -617,12 +617,13 @@
   </section>
 
   <section id="aba-aovivo" hidden>
-    <header class="cabeca"><p class="kicker">Operação</p><h1>Ao vivo</h1><p class="sub">Quem está editando o quê, em que etapa. Atualiza sozinho a cada 8 segundos.</p></header>
+    <header class="cabeca"><p class="kicker">Produzir</p><h1>Ao vivo</h1><p class="sub">Quem está editando o quê, em que etapa. Atualiza sozinho a cada 8 segundos.</p></header>
+    <div class="acoes"><button class="botao leve" type="button" id="btn-modo-tv">Modo TV (Sala do CW Studios)</button></div>
     <div class="aovivo" id="aovivo"></div>
   </section>
 
   <section id="aba-demandas" hidden>
-    <header class="cabeca"><p class="kicker">Operação</p><h1>Demandas</h1><p class="sub" id="dem-sub"></p></header>
+    <header class="cabeca"><p class="kicker">Produzir</p><h1>Demandas</h1><p class="sub" id="dem-sub"></p></header>
     <div class="segmentos" role="tablist" id="segmentos">
       <button role="tab" data-seg="sprint" aria-selected="true">Sprint (Jira) <em id="seg-n-sprint"></em></button>
       <button role="tab" data-seg="externas" aria-selected="false" hidden>Externas <em id="seg-n-externas"></em></button>
@@ -636,7 +637,7 @@
   </section>
 
   <section id="aba-relatorio" hidden>
-    <header class="cabeca"><p class="kicker">Gestão</p><h1>Relatório</h1><p class="sub">Produção dos agentes que editam: Titeu, Zeca, Breu, Nanquim e Glautin. Quantos cortes cada um fez, quanto tempo leva cada corte e quanto consome. Só a gestão vê esta página.</p></header>
+    <header class="cabeca"><p class="kicker">Medir</p><h1>Relatório</h1><p class="sub">Produção dos agentes que editam: Titeu, Zeca, Breu, Nanquim e Glautin. Quantos cortes cada um fez, quanto tempo leva cada corte e quanto consome. Só a gestão vê esta página.</p></header>
     <div class="segmentos" role="tablist" id="rel-filtros" aria-label="Período"></div>
     <div class="acoes" id="rel-personalizado" hidden></div>
     <p class="nota" id="rel-periodo-txt" style="margin:0"></p>
@@ -651,7 +652,7 @@
   </section>
 
   <section id="aba-padrao" hidden>
-    <header class="cabeca"><p class="kicker">Gestão</p><h1>Padrão do time</h1><p class="sub">Regras que todo Claude de edição recebe ao abrir, e os fluxos que mais rendem.</p></header>
+    <header class="cabeca"><p class="kicker">Ajustes</p><h1>Padrão do time</h1><p class="sub">Regras que todo Claude de edição recebe ao abrir, e os fluxos que mais rendem.</p></header>
     <h3 class="grupo">Regras do time</h3>
     <p class="nota" style="margin:0">Cada regra ativa chega ao Claude de todos os editores e dos agentes do servidor na próxima sessão. "Todo trabalho (regra do sistema)" vale para qualquer agente, de vídeo ou não (ex.: transcrever sempre pela Groq); as outras valem para edição de vídeo. Escreva como instrução direta.</p>
     <div class="tabela"><table><thead><tr><th>Regra</th><th>Vale para</th><th>Origem</th><th>Situação</th><th></th></tr></thead><tbody id="lista-regras"></tbody></table></div>
@@ -697,7 +698,7 @@
   </section>
 
   <section id="aba-publicacao" hidden>
-    <header class="cabeca"><p class="kicker">Programas</p><h1>Publicação</h1>
+    <header class="cabeca"><p class="kicker">Publicar</p><h1>Publicação</h1>
       <p class="sub">Cortes prontos esperando aprovação. Aprovado, o robô posta no Instagram, TikTok e YouTube Shorts (confere a fila a cada 30 min, das 7h às 22h) e traz os links de volta.</p></header>
     <div class="acoes" id="pub-acoes"></div>
     <div class="segmentos" role="tablist" id="pub-prog" aria-label="Programa"></div>
@@ -716,7 +717,7 @@
   </section>
 
   <section id="aba-biblioteca" hidden>
-    <header class="cabeca"><p class="kicker">Biblioteca</p><h1>Agentes e skills</h1>
+    <header class="cabeca"><p class="kicker">Ajustes</p><h1>Agentes e skills</h1>
       <p class="sub">O que existe nos repositórios conectados. Escolha o que quer usar e o seu Claude instala sozinho na próxima vez que abrir (com o prefixo cw-bib-). O Kit do time continua chegando para todos.</p></header>
     <div id="bib-gestao" hidden>
       <h3 class="grupo">Repositórios conectados</h3>
@@ -738,64 +739,64 @@
   </section>
 
   <section id="aba-reels" hidden>
-    <header class="cabeca" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><canvas id="fabiano-retrato" width="22" height="35" style="width:66px;height:105px;image-rendering:pixelated;flex:none" aria-hidden="true"></canvas><div style="flex:1 1 280px;min-width:0"><p class="kicker">Reels da Cardápio Web</p><h1>FabI.Ano</h1>
+    <header class="cabeca" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><canvas id="fabiano-retrato" width="22" height="35" style="width:66px;height:105px;image-rendering:pixelated;flex:none" aria-hidden="true"></canvas><div style="flex:1 1 280px;min-width:0"><p class="kicker">Produzir</p><h1>FabI.Ano</h1>
       <p class="sub">Cada pasta nova em “1. ENVIE AQUI › Reels (câmera + tela)” vira um reel: o FabI.Ano prepara, edita no estilo do Fabiano e manda a prévia aqui. Você aprova (vai para a Publicação e, aprovado lá, para a pasta da sprint) ou pede ajuste com print.</p></div></header>
     <div id="reels-corpo" style="display:grid;gap:16px"></div>
   </section>
 
   <section id="aba-canal2" hidden>
-    <header class="cabeca" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><canvas id="zeca-retrato" width="22" height="35" style="width:66px;height:105px;image-rendering:pixelated;flex:none" aria-hidden="true"></canvas><div style="flex:1 1 280px;min-width:0"><p class="kicker">Segundo canal do CW Cast</p><h1>Zeca</h1>
+    <header class="cabeca" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><canvas id="zeca-retrato" width="22" height="35" style="width:66px;height:105px;image-rendering:pixelated;flex:none" aria-hidden="true"></canvas><div style="flex:1 1 280px;min-width:0"><p class="kicker">Produzir</p><h1>Zeca</h1>
       <p class="sub">Usa os mesmos episódios do podcast, mas escolhe OUTROS momentos (os que o canal oficial não cortou) e edita no estilo do canal 2: legenda discreta, frases animadas sobre a câmera e imagens da internet. Os cortes dele não aparecem no Titeu.</p></div></header>
     <div id="canal2-corpo" style="display:grid;gap:16px"></div>
   </section>
   <section id="aba-dark" hidden>
-    <header class="cabeca" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><canvas id="breu-retrato" width="22" height="35" style="width:66px;height:105px;image-rendering:pixelated;flex:none" aria-hidden="true"></canvas><div style="flex:1 1 280px;min-width:0"><p class="kicker">Canal dark · @corte_sdelivery</p><h1>Breu</h1>
+    <header class="cabeca" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><canvas id="breu-retrato" width="22" height="35" style="width:66px;height:105px;image-rendering:pixelated;flex:none" aria-hidden="true"></canvas><div style="flex:1 1 280px;min-width:0"><p class="kicker">Produzir</p><h1>Breu</h1>
       <p class="sub">Usa os mesmos episódios do podcast, mas escolhe OUTROS momentos (os que o Titeu e o Zeca não cortaram) e edita no estilo Noir Motion: o vídeo do episódio numa faixa, título fixo com barra vermelha, gancho com a frase mais forte, tipografia, contador, ícones, linha do tempo e trilha escura. Sem logo da marca na edição.</p></div></header>
     <div id="dark-corpo" style="display:grid;gap:16px"></div>
   </section>
   <section id="aba-nanquim" hidden>
-    <header class="cabeca" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><canvas id="nanquim-retrato" width="22" height="35" style="width:66px;height:105px;image-rendering:pixelated;flex:none" aria-hidden="true"></canvas><div style="flex:1 1 280px;min-width:0"><p class="kicker">Cortes reflexivos · canal novo (em breve)</p><h1>Nanquim</h1>
+    <header class="cabeca" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><canvas id="nanquim-retrato" width="22" height="35" style="width:66px;height:105px;image-rendering:pixelated;flex:none" aria-hidden="true"></canvas><div style="flex:1 1 280px;min-width:0"><p class="kicker">Produzir</p><h1>Nanquim</h1>
       <p class="sub">Usa os mesmos episódios do podcast, mas escolhe OUTROS momentos, os de peso emocional (quedas, viradas, conselhos para outros donos), e edita em preto e branco: a imagem numa faixa que acompanha o rosto, abertura em fenda, legenda palavra por palavra com a palavra-chave grande, trilha emocional licenciada e "me siga" no fim. Sem b-roll e sem logo.</p></div></header>
     <div id="nanquim-corpo" style="display:grid;gap:16px"></div>
   </section>
   <section id="aba-glautin" hidden>
-    <header class="cabeca" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><canvas id="glautin-retrato" width="22" height="35" style="width:66px;height:105px;image-rendering:pixelated;flex:none" aria-hidden="true"></canvas><div style="flex:1 1 280px;min-width:0"><p class="kicker">Cortes do Glauton · perfil pessoal</p><h1>Glautin</h1>
+    <header class="cabeca" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><canvas id="glautin-retrato" width="22" height="35" style="width:66px;height:105px;image-rendering:pixelated;flex:none" aria-hidden="true"></canvas><div style="flex:1 1 280px;min-width:0"><p class="kicker">Produzir</p><h1>Glautin</h1>
       <p class="sub">Pega episódios do CW Cast e de podcasts de fora e corta só os momentos em que o Glauton fala (opinião, número do setor, bastidor, decisão). Edita no modelo Editorial: título em serifa no alto, legenda limpa com as palavras surgindo, palavra-chave em itálico com fio dourado, nome e cargo discretos e cartão com o número quando ele cita um dado. Sem logo, sem CTA e quase sem b-roll. O perfil dele ainda não está ligado: o aprovado vai para a sprint (Perfil Glauton) e a postagem é manual.</p></div></header>
     <div id="glautin-corpo" style="display:grid;gap:16px"></div>
   </section>
 
   <section id="aba-esteira" hidden>
-    <header class="cabeca" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><canvas id="titeu-retrato" width="22" height="35" style="width:66px;height:105px;image-rendering:pixelated;flex:none" aria-hidden="true"></canvas><div style="flex:1 1 280px;min-width:0"><p class="kicker">Esteira de cortes</p><h1>Titeu</h1>
+    <header class="cabeca" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><canvas id="titeu-retrato" width="22" height="35" style="width:66px;height:105px;image-rendering:pixelated;flex:none" aria-hidden="true"></canvas><div style="flex:1 1 280px;min-width:0"><p class="kicker">Produzir</p><h1>Titeu</h1>
       <p class="sub">O episódio que cai em “1. ENVIE AQUI › Podcast” é preparado sozinho no servidor (transcrição e mapa). Depois é só pedir os cortes: o Claude escolhe os momentos, você confere a lista e eles são produzidos em paralelo, caindo um a um na Publicação.</p></div></header>
     <div id="est-corpo" style="display:grid;gap:16px"></div>
   </section>
 
   <section id="aba-agentes" hidden>
-    <header class="cabeca"><p class="kicker">Time</p><h1>Oficina</h1>
+    <header class="cabeca"><p class="kicker">Ajustes</p><h1>Oficina</h1>
       <p class="sub">Onde o time cria tudo, sem depender do computador de ninguém: skills (o agente escreve e testa, você aprova) e agentes que juntam várias skills. Um agente pode só conversar ou trabalhar sozinho no servidor, a partir de uma pasta do Drive, de uma agenda ou de um pedido, e entrega para você aprovar.</p></header>
     <div id="ag-corpo" style="display:grid;gap:16px"></div>
   </section>
 
   <section id="aba-conhecimento" hidden>
-    <header class="cabeca"><p class="kicker">Gestão</p><h1>Conhecimento</h1>
+    <header class="cabeca"><p class="kicker">Ajustes</p><h1>Conhecimento</h1>
       <p class="sub">O que as IAs do sistema aprendem sozinhas. Todo dia às 20h a Lia lê o trabalho dos agentes que editam (Titeu, Zeca, Breu, Nanquim e Glautin: ajustes pedidos nos cortes, avisos da conferência automática, recusas na Publicação) e as regras que a Doti tira dos números do Instagram, e transforma os padrões em lições. As conversas do time com o Claude deles não entram.</p></header>
     <div id="con-corpo" style="display:grid;gap:16px"></div>
   </section>
 
   <section id="aba-conexoes" hidden>
-    <header class="cabeca"><p class="kicker">Gestão</p><h1>Conexões</h1>
+    <header class="cabeca"><p class="kicker">Ajustes</p><h1>Conexões</h1>
       <p class="sub">Tudo o que o sistema usa de fora, num lugar só: a conta Claude do servidor, as redes de cada canal, as APIs e os serviços. Verde está ligado; amarelo ou vermelho pede ação.</p></header>
     <div id="cx-corpo" style="display:grid;gap:16px"></div>
   </section>
 
   <section id="aba-servidor" hidden>
-    <header class="cabeca"><p class="kicker">Gestão</p><h1>Servidor</h1>
+    <header class="cabeca"><p class="kicker">Ajustes</p><h1>Servidor</h1>
       <p class="sub">O computador na nuvem onde os editores rodam o Claude sem usar a máquina deles. Google Cloud (cw-cast-dashboard), 8 núcleos e 32 GB. Liga sozinho às 7h30 e desliga às 20h30, de segunda a sexta.</p></header>
     <div id="srv-corpo" style="display:grid;gap:16px"></div>
   </section>
 
   <section id="aba-ferramentas" hidden>
-    <header class="cabeca"><p class="kicker">Biblioteca de APIs</p><h1>Ferramentas</h1>
+    <header class="cabeca"><p class="kicker">Ajustes</p><h1>Ferramentas</h1>
       <p class="sub">APIs da empresa que o Claude de cada editor usa pelo conector cw-studios, sem ver chave nenhuma. Cada geração conta no limite do mês do editor.</p></header>
     <div class="acoes" id="ferr-acoes" hidden><button class="botao amarelo" id="ferr-nova">Adicionar ferramenta</button></div>
     <div class="grade-cartoes" id="ferr-lista"></div>
@@ -808,9 +809,9 @@
   </section>
 
   <section id="aba-sala" hidden>
-    <header class="cabeca"><p class="kicker">Operação</p><h1>Sala do CW Studios</h1>
+    <header class="cabeca"><p class="kicker">Produzir</p><h1>Sala do CW Studios</h1>
       <p class="sub" id="sala-sub">O time ao vivo. Na mesa e digitando é edição acontecendo agora; na copa, no sofá ou jogando é online sem vídeo aberto; cochilando é fora. Clique num bonequinho para ver o que ele está fazendo, ou na Dinha, da recepção, para o resumo do dia.</p></header>
-    <div class="acoes"><button class="botao leve" id="sala-cheia">Tela cheia (para TV)</button><button class="botao leve" id="sala-luz" aria-pressed="false">💡 Ligar a luz</button></div>
+    <div class="acoes"><button class="botao leve" type="button" id="sala-voltar">← Ao vivo</button><button class="botao leve" id="sala-cheia">Tela cheia (para TV)</button><button class="botao leve" id="sala-luz" aria-pressed="false">💡 Ligar a luz</button></div>
     <div class="sala-topo" id="sala-topo"></div>
     <div class="sala-palco" id="sala-palco"><canvas id="sala-canvas" aria-label="Sala do CW Studios com o time ao vivo" role="img"></canvas></div>
     <div class="sala-feed" id="sala-feed"></div>
@@ -818,7 +819,7 @@
   </section>
 
   <section id="aba-kit" hidden>
-    <header class="cabeca"><p class="kicker">Gestão</p><h1>Kit do time</h1>
+    <header class="cabeca"><p class="kicker">Ajustes</p><h1>Kit do time</h1>
       <p class="sub">Os agentes e skills que viram o jeito oficial de editar. O que está no kit chega sozinho ao Claude de todos os editores, com o prefixo cw-kit-.</p></header>
     <div class="caixa" style="background:#fff">
       <b>Como os editores compartilham</b>
@@ -835,13 +836,13 @@
   </section>
 
   <section id="aba-roteiros" hidden>
-    <header class="cabeca"><p class="kicker">Portal CW Studios</p><h1>Roteiros</h1><p class="sub">Roteiros do Jira (SCC e CONT), com o link do documento. Aprovado: card concluído sem revisão reprovada.</p></header>
+    <header class="cabeca"><p class="kicker">Planejar</p><h1>Roteiros</h1><p class="sub">Cards de copy do SCC no Jira e roteiros cadastrados na mão, com o link do documento. Aprovado: card concluído sem revisão reprovada.</p></header>
     <div id="rot-root"></div>
   </section>
 
   <section id="aba-cast" hidden>
     <div class="cast-topo">
-      <header class="cabeca"><p class="kicker">CW Cast</p><h1 id="cast-ptitle">Painel</h1><p class="sub" id="cast-psub"></p></header>
+      <header class="cabeca"><p class="kicker">Programas</p><h1 id="cast-ptitle">Painel</h1><p class="sub" id="cast-psub"></p></header>
       <div class="cast-sync" id="cast-sync"></div>
     </div>
     <div id="cast-root"><nav class="nav" id="cast-tabs" aria-label="Seções do CW Cast"></nav><div id="cast-notice"></div><div id="cast-banner"></div><div id="cast-main"></div><div id="cast-overlay"></div></div>
@@ -854,12 +855,12 @@
   </section>
 
   <section id="aba-permissoes" hidden>
-    <header class="cabeca"><p class="kicker">Gestão</p><h1>Permissões</h1><p class="sub">Quem entra na central, com que papel, e o que cada pessoa pode fazer além do papel dela.</p></header>
+    <header class="cabeca"><p class="kicker">Ajustes</p><h1>Permissões</h1><p class="sub">Quem entra na central, com que papel, e o que cada pessoa pode fazer além do papel dela.</p></header>
     <div id="perm-corpo" style="display:grid;gap:14px;min-width:0"></div>
   </section>
 
   <section id="aba-gestao" hidden>
-    <header class="cabeca"><p class="kicker">Gestão</p><h1>Pessoas</h1><p class="sub">Editores, tokens de conexão e quem é gestão.</p></header>
+    <header class="cabeca"><p class="kicker">Ajustes</p><h1>Pessoas</h1><p class="sub">Editores, tokens de conexão e quem é gestão.</p></header>
     <div class="tabela"><table><thead><tr><th>Editor</th><th>E-mail (entra na central com ele)</th><th>Conta no Jira</th><th>Situação</th><th>Plugin</th><th></th></tr></thead><tbody id="lista-editores"></tbody></table></div>
     <form class="painel" id="form-editor">
       <h3 style="font-size:19px;font-weight:900">Cadastrar editor</h3>
@@ -900,7 +901,7 @@
   </section>
 
   <section id="aba-entregas" hidden>
-    <header class="cabeca"><p class="kicker">Meu trabalho</p><h1>Minhas entregas</h1><p class="sub">Só você e a gestão veem estes números.</p></header>
+    <header class="cabeca"><p class="kicker">Medir</p><h1>Minhas entregas</h1><p class="sub">Só você e a gestão veem estes números.</p></header>
     <div class="numeros" id="me-numeros"></div>
     <div class="tabela"><table><thead><tr><th>Entregue</th><th>Vídeo</th><th>Origem</th><th>Tipo</th><th class="n">Tempo ativo</th><th class="n">Ajustes</th></tr></thead><tbody id="me-videos"></tbody></table></div>
   </section>
@@ -979,40 +980,58 @@
   const MOTIVOS = { corte: "Corte e ritmo", legenda: "Legenda", visual: "Motion e visual", audio: "Áudio", conteudo: "Conteúdo / fala", marca: "Marca e CTA", outro: "Outro" };
   const ETAPAS = [["preparo", "Preparo"], ["transcricao", "Transcrição"], ["corte", "Corte e seleção"], ["montagem", "Montagem"],
     ["motion", "Legenda e motion"], ["render", "Render"], ["acabamento", "Acabamento (Premiere)"], ["revisao", "Revisão"], ["entrega", "Entrega"]];
-  // menu lateral: seções com [id, nome]; "extras" abrem por botão (Pedir edição, no topo)
-  const MENU = {
-    gestor: [["Operação", [["inicio", "Início"], ["sala", "Sala"], ["aovivo", "Ao vivo"], ["demandas", "Demandas"]]], ["Programas", [["cast", "CW Cast"], ["roteiros", "Roteiros"], ["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["reels", "FabI.Ano · reels"], ["publicacao", "Publicação"]]],
-             ["Gestão", [["relatorio", "Relatório"], ["agentes", "Oficina"], ["conhecimento", "Conhecimento"], ["ferramentas", "Ferramentas"], ["servidor", "Servidor"], ["conexoes", "Conexões"], ["gestao", "Pessoas"], ["permissoes", "Permissões"]]]],
-    producao: [["Programas", [["cast", "CW Cast"], ["roteiros", "Roteiros"], ["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["reels", "FabI.Ano · reels"], ["publicacao", "Publicação"]]], ["Operação", [["sala", "Sala"], ["aovivo", "Ao vivo"], ["demandas", "Demandas"], ["agentes", "Oficina"]]]],
-    editor: [["Meu trabalho", [["meudia", "Meu dia"], ["agentes", "Oficina"], ["ferramentas", "Ferramentas"], ["entregas", "Minhas entregas"]]], ["Time", [["sala", "Sala"], ["aovivo", "Ao vivo"], ["demandas", "Fila"], ["cast", "CW Cast"], ["roteiros", "Roteiros"], ["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["reels", "FabI.Ano · reels"], ["publicacao", "Publicação"]]]],
-    solicitante: [["Time", [["sala", "Sala"]]]],   // Pedir edição e Meus pedidos saíram do menu em 26/11/2026 (sem uso)
+  // menu lateral (central 1.90.0, rebranding fase 1): o mesmo para todos os papéis, no caminho do conteúdo
+  // Planejar › Produzir › Publicar › Programas › Medir, com Ajustes no fim. Cada papel vê só as abas que já podia ver.
+  const ITENS_MENU = [["inicio", "Início", ""], ["meudia", "Início", ""],
+    ["roteiros", "Roteiros", "Planejar"],
+    ["demandas", "Demandas", "Produzir"], ["esteira", "CW Cast (Titeu)", "Produzir"], ["canal2", "Canal 2 (Zeca)", "Produzir"], ["dark", "Canal dark (Breu)", "Produzir"],
+    ["nanquim", "Reflexivo (Nanquim)", "Produzir"], ["glautin", "Perfil Glauton (Glautin)", "Produzir"], ["reels", "Reels (FabI.Ano)", "Produzir"], ["aovivo", "Ao vivo", "Produzir"],
+    ["publicacao", "Publicação", "Publicar"],
+    ["cast", "CW Cast", "Programas"],
+    ["relatorio", "Resultados", "Medir"], ["entregas", "Resultados", "Medir"],
+    ["agentes", "Oficina", "Ajustes"], ["conhecimento", "Conhecimento", "Ajustes"], ["ferramentas", "Ferramentas", "Ajustes"], ["padrao", "Padrão do time", "Ajustes"],
+    ["gestao", "Pessoas", "Ajustes"], ["permissoes", "Permissões", "Ajustes"], ["conexoes", "Conexões", "Ajustes"], ["servidor", "Servidor", "Ajustes"],
+    ["sala", "Sala", "Produzir"]];
+  const CORTES = ["esteira", "canal2", "dark", "nanquim", "glautin", "reels"];
+  const VE = {   // o que cada papel vê (igual a antes de 1.90.0); a Sala saiu do menu e abre pelo "Modo TV" de Ao vivo
+    gestor: ["inicio", "roteiros", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "relatorio", "agentes", "conhecimento", "ferramentas", "padrao", "gestao", "permissoes", "conexoes", "servidor"],
+    producao: ["roteiros", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "agentes"],
+    editor: ["meudia", "roteiros", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "entregas", "agentes", "ferramentas"],
+    solicitante: ["sala"],   // Pedir edição e Meus pedidos saíram do menu em 26/11/2026 (sem uso)
   };
-  const EXTRAS = { gestor: ["padrao"], producao: [], editor: [], solicitante: [] };   // abas sem item no menu (Meu computador, Kit e Pedir edição saíram em 26/11/2026)
+  const EXTRAS = { gestor: ["sala"], producao: ["sala"], editor: ["sala"], solicitante: [] };   // abas sem item no menu
+  const INICIAL = { gestor: "inicio", producao: "cast", editor: "meudia", solicitante: "sala" };   // a produção segue abrindo no CW Cast › Hoje
+  const SECAO = Object.fromEntries(ITENS_MENU.map(([id, , sec]) => [id, sec]));
   // permissões extras (aba Permissões): o que a gestão liberou para esta pessoa além do papel dela
   const tenho = (x) => eu.papel === "gestor" || (eu.extras || []).includes(x);
-  const ABAS_ESTEIRA = [["esteira", "Titeu · cortes"], ["canal2", "Zeca · canal 2"], ["dark", "Breu · canal dark"], ["nanquim", "Nanquim · reflexivo"], ["glautin", "Glautin · Glauton"], ["reels", "FabI.Ano · reels"]];
-  const ABAS_EXTRA = { operacao: ABAS_ESTEIRA, estilos: ABAS_ESTEIRA, publicacao: [["publicacao", "Publicação"]], contas: [["publicacao", "Publicação"], ["conexoes", "Conexões"]],
-                       servidor: [["servidor", "Servidor"]], conta_claude: [["servidor", "Servidor"], ["conexoes", "Conexões"]] };
+  const ABAS_EXTRA = { operacao: CORTES, estilos: CORTES, publicacao: ["publicacao"], contas: ["publicacao", "conexoes"], servidor: ["servidor"], conta_claude: ["servidor", "conexoes"] };
   function menuDe(papel) {
-    const base = MENU[papel] || [];
-    if (papel !== eu.papel || papel === "gestor" || !(eu.extras || []).length) return base;   // prévia de outro papel: sem as extras
-    const tem = new Set(base.flatMap(([, itens]) => itens.map(([id]) => id))), mais = [];
-    for (const x of eu.extras) for (const [id, nome] of ABAS_EXTRA[x] || []) if (!tem.has(id)) { tem.add(id); mais.push([id, nome]); }
-    return mais.length ? [...base, ["Liberado para você", mais]] : base;
+    const tem = new Set(VE[papel] || []);
+    if (papel === eu.papel && papel !== "gestor") for (const x of eu.extras || []) for (const id of ABAS_EXTRA[x] || []) tem.add(id);   // prévia de outro papel: sem as extras
+    if (papel === "solicitante") return [["Time", [["sala", "Sala"]]]];
+    const secoes = [];
+    for (const [id, nome, sec] of ITENS_MENU) {
+      if (!tem.has(id) || (EXTRAS[papel] || []).includes(id)) continue;
+      let s = secoes.find(([n]) => n === sec);
+      if (!s) secoes.push(s = [sec, []]);
+      s[1].push([id, nome]);
+    }
+    return secoes;
   }
   const abasDe = (papel) => menuDe(papel).flatMap(([, itens]) => itens.map(([id]) => id)).concat(EXTRAS[papel] || []);
-  // menu enxuto (04/11/2026): abas parecidas viram um item só; dentro da aba aparecem as divisões no topo
-  const GRUPOS_MENU = [["g-inicio", "Início", ["inicio", "aovivo"]], ["g-esteira", "Esteira", ["esteira", "canal2", "dark", "nanquim", "glautin", "reels"]],
-                       ["g-ias", "IAs", ["agentes", "conhecimento", "ferramentas"]], ["g-pessoas", "Pessoas", ["gestao", "permissoes"]]];
-  const ICONE_GRUPO = { "g-inicio": "inicio", "g-esteira": "esteira", "g-ias": "agentes", "g-pessoas": "gestao" };
+  // abas parecidas viram um item só no menu; dentro da aba aparecem as divisões no topo
+  const GRUPOS_MENU = [["g-cortes", "Cortes", CORTES],
+                       ["g-ajustes", "Ajustes", ["agentes", "conhecimento", "ferramentas", "padrao", "gestao", "permissoes", "conexoes", "servidor"]]];
+  const ICONE_GRUPO = { "g-cortes": "esteira", "g-ajustes": "ajustes" };
+  const ABA_DO_MENU = { kit: "agentes", sala: "aovivo" };   // abas sem item próprio: acendem o item de onde saem
   const GRUPO_LEMBRA = {};   // última divisão aberta de cada grupo
   const nomeNoMenu = (papel, id) => { for (const [, itens] of menuDe(papel)) for (const [k, nome] of itens) if (k === id) return nome; return id; };
-  function gruposAtivos(papel) {   // só vira grupo quando o papel vê 2 ou mais abas dele
+  function gruposAtivos(papel) {   // vira grupo com 2 ou mais abas; Ajustes é grupo mesmo com uma
     const tem = new Set(abasDe(papel));
-    return GRUPOS_MENU.map(([g, nome, membros]) => [g, nome, membros.filter((m) => tem.has(m))]).filter(([, , ms]) => ms.length > 1);
+    return GRUPOS_MENU.map(([g, nome, membros]) => [g, nome, membros.filter((m) => tem.has(m))]).filter(([g, , ms]) => ms.length > (g === "g-ajustes" ? 0 : 1));
   }
   function grupoDaAba(papel, id) {
-    const alvo = { padrao: "agentes", kit: "agentes" }[id] || id;
+    const alvo = ABA_DO_MENU[id] || id;
     return gruposAtivos(papel).find(([, , ms]) => ms.includes(alvo)) || null;
   }
   function menuEnxuto(papel) {
@@ -1028,9 +1047,9 @@
   function subnavGrupo(id) {   // divisões do grupo no topo da aba (ex.: Titeu · Zeca · Breu · FabI.Ano)
     const sec = $("#aba-" + id), g = sec && grupoDaAba(visao.papel, id);
     if (!sec) return;
-    let nav = sec.querySelector(":scope > .subnav-grupo");
+    let nav = sec.querySelector(":scope > .subnav-grupo:not(.subnav-cast)");
     if (!g) { if (nav) nav.remove(); return; }
-    GRUPO_LEMBRA[g[0]] = { padrao: "agentes", kit: "agentes" }[id] || id;
+    GRUPO_LEMBRA[g[0]] = ABA_DO_MENU[id] || id;
     if (!nav) { nav = h("div", { class: "subnav-grupo segmentos", role: "tablist" }); sec.prepend(nav); }
     const atual = GRUPO_LEMBRA[g[0]];
     encher(nav, g[2].map((m) => h("button", { role: "tab", "aria-selected": String(m === atual), onclick: () => trocarAba(m) },
@@ -1059,6 +1078,7 @@
     dark: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
     nanquim: "M12 2.7C9 7 6 10.2 6 14a6 6 0 0 0 12 0c0-3.8-3-7-6-11.3z",
     glautin: "M6 4h12M6 20h12M9 4c0 6 6 10 6 16M15 4c0 6-6 10-6 16",
+    ajustes: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
     agentes: "M12 3v3M7 8h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3zM9 13h.01M15 13h.01M9.5 17h5M2 13v2M22 13v2",
     conhecimento: "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z",
     escritorio: "M3 4h18v12H3zM8 20h8M12 16v4",
@@ -1198,6 +1218,8 @@
     m.textContent = error ? (/rate|limit/i.test(error.message) ? "Muitos pedidos de link agora. Tente de novo em alguns minutos." : "Não consegui enviar: " + error.message)
       : "Pronto. Abra o link que chegou no seu e-mail (o assunto vem em inglês, \"Magic Link\").";
   });
+  $("#btn-modo-tv").addEventListener("click", () => trocarAba("sala"));   // a Sala virou o modo TV de Ao vivo (1.90.0)
+  $("#sala-voltar").addEventListener("click", () => trocarAba("aovivo"));
   $("#sair").addEventListener("click", async () => { await db.auth.signOut(); history.replaceState(null, "", location.pathname); location.reload(); });
 
   // gestão pode ver a central como um editor ou como quem pede, para conferir
@@ -1220,15 +1242,16 @@
     };
   }
 
-  // seções do CW Cast, abertas por baixo do item no menu lateral
-  // (1.84.1) CW Cast em 5 partes; o resto virou divisão no topo de cada parte
-  const CAST_SECOES = [[null, [["painel", "Hoje"], ["mes", "Calendário"], ["resultados", "Resultados"], ["reuniao", "Reunião"], ["equipe", "Configurar"]]]];
-  let castSecao = "painel", castCont = {}, castMenuAberto = false;
-  function subCast() {
-    return h("div", { class: "sb-sub", id: "sb-sub-cast", hidden: !castMenuAberto }, CAST_SECOES.map(([grupo, itens]) => [grupo && h("p", {}, grupo),
-      itens.map(([id, nome]) => h("button", { class: "sb-subitem" + (aba === "cast" && castSecao === id ? " is-active" : ""), "data-cast": id,
-        onclick: () => { castSecao = id; if (aba !== "cast") trocarAba("cast"); else fecharMenu(); irParaSecaoCast(id); window.scrollTo(0, 0); } },
-        h("span", { class: "sb-label" }, nome), castCont[id] ? h("em", { class: "sb-count" }, castCont[id]) : null))]));
+  // seções do CW Cast em abas no topo da tela, como Cortes e Ajustes (1.90.0; antes abriam por baixo do item no menu lateral)
+  const CAST_SECOES = [["painel", "Hoje"], ["mes", "Calendário"], ["resultados", "Resultados"], ["reuniao", "Reunião"], ["equipe", "Configurar"]];
+  let castSecao = "painel", castCont = {};
+  function subnavCast() {
+    const sec = $("#aba-cast");
+    if (!sec) return;
+    let nav = sec.querySelector(":scope > .subnav-cast");
+    if (!nav) { nav = h("div", { class: "subnav-grupo subnav-cast segmentos", role: "tablist", "aria-label": "Seções do CW Cast" }); sec.prepend(nav); }
+    encher(nav, CAST_SECOES.map(([id, nome]) => h("button", { role: "tab", "aria-selected": String(castSecao === id),
+      onclick: () => { castSecao = id; subnavCast(); irParaSecaoCast(id); window.scrollTo(0, 0); } }, nome, castCont[id] ? h("em", {}, castCont[id]) : null)));
   }
   // módulo novo navega por castIrPara; um módulo antigo em cache só tem os botões internos (data-tab)
   function irParaSecaoCast(id) {
@@ -1236,21 +1259,14 @@
     const b = document.querySelector('#cast-tabs [data-tab="' + id + '"]');
     if (b) b.click();
   }
-  function atualizarSubCast() {
-    for (const b of document.querySelectorAll(".sb-subitem")) b.classList.toggle("is-active", aba === "cast" && b.dataset.cast === castSecao);
-    const sub = $("#sb-sub-cast"); if (sub) sub.hidden = !castMenuAberto;
-    const caret = document.querySelector('.sb-item[data-aba="cast"] .sb-caret'); if (caret) caret.classList.toggle("aberto", castMenuAberto);
-  }
   function montarNav(pedida, auto) {   // auto: atualização dos 20 s
-    encher($("#nav"), menuEnxuto(visao.papel).map(([secao, itens]) => [h("p", { class: "sb-section" }, secao),
-      itens.map(([id, nome]) => [h("button", { class: "sb-item", "data-aba": id, "aria-expanded": id === "cast" ? String(castMenuAberto) : null,
-        onclick: () => { if (id === "cast") { castMenuAberto = aba === "cast" ? !castMenuAberto : true; atualizarSubCast(); if (aba === "cast") return; }
-          const g = GRUPOS_MENU.find(([k]) => k === id); trocarAba(g ? (GRUPO_LEMBRA[id] || (gruposAtivos(visao.papel).find(([k]) => k === id) || [0, 0, [g[2][0]]])[2][0]) : id); } },
-        h("span", { class: "sb-ico" }, icone(ICONES[ICONE_GRUPO[id] || id])), h("span", { class: "sb-label" }, nome), contador(id), icone("M9 18l6-6-6-6", "sb-caret")),
-        id === "cast" ? subCast() : null])]));
+    encher($("#nav"), menuEnxuto(visao.papel).map(([secao, itens]) => [secao && secao !== "Ajustes" ? h("p", { class: "sb-section" }, secao) : null,   // Ajustes é um item só, no fim
+      itens.map(([id, nome]) => h("button", { class: "sb-item", "data-aba": id, style: secao === "Ajustes" ? "margin-top:auto" : null,   // Ajustes fica no pé do menu
+        onclick: () => { const g = GRUPOS_MENU.find(([k]) => k === id); trocarAba(g ? (GRUPO_LEMBRA[id] || (gruposAtivos(visao.papel).find(([k]) => k === id) || [0, 0, [g[2][0]]])[2][0]) : id); } },
+        h("span", { class: "sb-ico" }, icone(ICONES[ICONE_GRUPO[id] || id])), h("span", { class: "sb-label" }, nome), contador(id), icone("M9 18l6-6-6-6", "sb-caret")))]));
     $("#btn-pedir").hidden = !(abasDe(visao.papel).includes("pedir") && visao.papel !== "solicitante");
     const abas = abasDe(visao.papel);
-    trocarAba(abas.includes(pedida) ? pedida : abas[0], auto);
+    trocarAba(abas.includes(pedida) ? pedida : abas.includes(INICIAL[visao.papel]) ? INICIAL[visao.papel] : abas[0], auto);
   }
   function contador(id) {
     const g = GRUPOS_MENU.find(([k]) => k === id);
@@ -1262,7 +1278,7 @@
     if (id === "inicio") n = alertas().filter((a) => a.tom !== "neutro").length;
     if (id === "pedidos") n = meusPedidos().filter((d) => d.status === "em_revisao").length;
     if (id === "meudia") n = D.demandas.filter((d) => d.editor_slug === visao.editor && d.status === "refazer").length;
-    if (id === "cast") n = (castCont.alertas || 0) + (castCont.conf || 0);
+    if (id === "cast") n = castCont.painel || 0;   // o que pede ação no CW Cast › Hoje
     if (id === "publicacao" && ["gestor", "producao"].includes(eu.papel)) n = PUB.lista.filter((x) => x.estado === "aguardando").length;
     return n;
   }
@@ -1272,13 +1288,12 @@
     if (nova) history.replaceState(null, "", "#" + nova);
     const gm = grupoDaAba(visao.papel, nova);
     for (const b of document.querySelectorAll(".sb-item")) {
-      const grupo = gm ? gm[0] : ({ padrao: "agentes", kit: "agentes" }[nova] || nova);
+      const grupo = gm ? gm[0] : (ABA_DO_MENU[nova] || nova);
       b.classList.toggle("is-active", b.dataset.aba === grupo);
       b.setAttribute("aria-current", b.dataset.aba === grupo ? "page" : "false");
     }
     subnavGrupo(nova);
-    if (nova === "cast") castMenuAberto = true;
-    atualizarSubCast();
+    if (nova === "cast") subnavCast();
     fecharMenu();
     if (aba !== nova || !document.querySelector("main > section:not([hidden])")) window.scrollTo(0, 0);
     for (const s of document.querySelectorAll("main > section[id^='aba-']")) s.hidden = s.id !== "aba-" + nova;
@@ -1986,10 +2001,10 @@
     window.iniciarCast({ db: castDb, rpc: (fn, p) => db.rpc(fn, p), user: { can: () => Promise.resolve(podeEditar) }, ajustarCard: ajustarCardCast, cortesNoDia: (d) => CORTES_CAST.dia ? (CORTES_CAST.dia[d] || { postados: 0, programados: 0 }) : null,
       aoMudarSecao: (secao, contadores) => {
         castSecao = secao;
-        const novos = JSON.stringify(contadores || {}), mudou = novos !== JSON.stringify(castCont);
+        const mudou = JSON.stringify(contadores || {}) !== JSON.stringify(castCont);
         castCont = contadores || {};
-        if (mudou) { const sub = $("#sb-sub-cast"); if (sub) sub.replaceWith(subCast()); }
-        atualizarSubCast();
+        subnavCast();
+        if (mudou) { const b = document.querySelector('.sb-item[data-aba="cast"]'); if (b) { const velho = b.querySelector(".sb-count"), novo = contador("cast"); if (velho) velho.remove(); if (novo) b.insertBefore(novo, b.querySelector(".sb-caret")); } }
       } });
     if (castSecao !== "painel") irParaSecaoCast(castSecao);
     castDb.puxar();
