@@ -691,13 +691,17 @@ window.iniciarCast = function (CTX) {
   /* ========== RESULTADOS: as 5 métricas do dia a dia do @cw.cast (robô do Instagram, todo dia de manhã) ========== */
   var RM = [["views", "Visualizações"], ["ganho", "Seguidores ganhos"], ["salvamentos", "Salvamentos"], ["comentarios", "Comentários"], ["compart", "Compartilhamentos"]];
   var RMN = {}; RM.forEach(function (x) { RMN[x[0]] = x[1]; });
-  function igDia(d) {   // números de um dia; seguidores ganhos = seguiram - deixaram (Instagram) ou a diferença entre as leituras
-    var i = S.ig_diario.get(d) || {}, o = { views: i.views, salvamentos: i.salvamentos, comentarios: i.comentarios, compart: i.compart, ganho: null };
-    if (i.seguiram != null && i.deixaram != null) o.ganho = i.seguiram - i.deixaram;
-    else {
-      var a = S.seguidores.get(d), b = S.seguidores.get(add(d, -1));
-      if (a && b && a.total != null && b.total != null && !isNaN(Number(a.total)) && !isNaN(Number(b.total))) o.ganho = Number(a.total) - Number(b.total);
-    }
+  function ganhoDia(d) {
+    // (central 1.90.1) uma conta só para Visão geral, Semana a semana e Metas. A leitura de seguidores do dia d é feita de manhã,
+    // então mostra o total do fim de d-1: o ganho do dia d é a leitura de d+1 menos a de d. Sem as duas leituras, vale o
+    // seguiram - deixaram do Instagram (aproximado: difere 1 ou 2 da contagem real).
+    var a = S.seguidores.get(add(d, 1)), b = S.seguidores.get(d), i = S.ig_diario.get(d) || {};
+    if (a && b && a.total != null && b.total != null && a.total !== "" && b.total !== "" && !isNaN(Number(a.total)) && !isNaN(Number(b.total))) return Number(a.total) - Number(b.total);
+    if (i.seguiram != null && i.deixaram != null) return Number(i.seguiram) - Number(i.deixaram);
+    return null;
+  }
+  function igDia(d) {   // números de um dia fechado
+    var i = S.ig_diario.get(d) || {}, o = { views: i.views, salvamentos: i.salvamentos, comentarios: i.comentarios, compart: i.compart, ganho: ganhoDia(d) };
     ["views", "salvamentos", "comentarios", "compart"].forEach(function (k) { if (o[k] != null) o[k] = Number(o[k]); });
     return o;
   }
@@ -966,7 +970,7 @@ window.iniciarCast = function (CTX) {
     [["seguidores", "s"], ["ig_diario", "i"], ["yt_diario", "y"]].forEach(function (c) { S[c[0]].forEach(function (v, id) { if (id >= add(TODAY, -15)) (dias[id] = dias[id] || {})[c[1]] = v || {}; }); });
     var ids = Object.keys(dias).sort().reverse().slice(0, 14);
     if (!ids.length) return "";
-    var segs = segSeries(), ganho = function (d) { for (var j = segs.length - 1; j > 0; j--) if (segs[j].d === d) return diff(d, segs[j - 1].d) === 1 ? segs[j].total - segs[j - 1].total : null; return null; };
+    var ganho = ganhoDia;
     var ultY = ids.filter(function (x) { return dias[x].y; })[0], ultI = ids.filter(function (x) { return dias[x].i && dias[x].i.views != null && x < TODAY; })[0];
     var resumo = [];
     if (ultI) resumo.push("Instagram em " + dm(ultI) + ": " + fN(dias[ultI].i.views) + " views, " + fN(dias[ultI].i.alcance) + " contas alcançadas" + (ganho(ultI) != null ? ", " + sgn(ganho(ultI)) + " seguidores" : "") + ".");

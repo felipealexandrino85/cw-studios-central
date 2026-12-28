@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap">
 <!-- a versão no endereço obriga o navegador a baixar o módulo novo a cada publicação (suba junto com cada mudança) -->
 <link rel="stylesheet" href="cast.css?v=2026-12-02a">
-<script src="cast.js?v=2026-12-02a"></script>
+<script src="cast.js?v=2026-12-28a"></script>
 <script src="roteiros.js?v=2026-12-28c"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -643,7 +643,7 @@
     <p class="nota" id="rel-periodo-txt" style="margin:0"></p>
     <div id="rel-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px"></div>
     <h3 class="grupo">Lado a lado</h3>
-    <div class="tabela"><table><thead><tr><th>Agente</th><th class="n">Feitos</th><th class="n">Aguardando</th><th class="n">Agendados</th><th class="n">Postados</th><th class="n">Reprovados / erro</th>
+    <div class="tabela"><table><thead><tr><th>Agente</th><th class="n">Feitos</th><th class="n" title="Agora, não depende do período">Aguardando agora</th><th class="n" title="Agora, não depende do período">Agendados agora</th><th class="n">Postados</th><th class="n">Reprovados / erro</th>
       <th class="n">Tempo médio</th><th class="n">Claude (US$ equiv.)</th><th class="n">Tokens</th><th class="n">Higgsfield</th></tr></thead><tbody id="rel-tabela"></tbody></table></div>
     <p class="nota">Feitos = cortes que chegaram à prévia no período. Aguardando = estão na Publicação esperando aprovação. Agendados = aprovados, com data
       para sair. Postados = saíram nas redes no período. Aguardando e Agendados são de agora; cancelados e removidos não entram.
@@ -1816,7 +1816,7 @@
         h("button", { class: "botao peq", type: "button", onclick: () => { REL.de = de.value; REL.ate = ate.value; desenharRelatorio(); } }, "Aplicar"));
     }
     const [ini, fim] = periodoRel();
-    $("#rel-periodo-txt").textContent = `De ${ini.toLocaleDateString("pt-BR")} até ${fim.toLocaleDateString("pt-BR")}.`;
+    $("#rel-periodo-txt").textContent = `De ${ini.toLocaleDateString("pt-BR")} até ${fim.toLocaleDateString("pt-BR")}. "Agora" (aguardando, agendados e na fila) é o estado de hoje e não muda com o período.`;
     const pedido = REL.pedido = (REL.pedido || 0) + 1;   // (1.84.2) resposta velha de outro período não sobrescreve a nova
     const { data, error } = await db.rpc("cw_relatorio_agentes", { p_de: ini.toISOString(), p_ate: fim.toISOString() });
     if (pedido !== REL.pedido) return;
@@ -1831,7 +1831,7 @@
       h("div", { style: "display:flex;justify-content:space-between;align-items:baseline;gap:8px" }, h("b", { style: "font-size:18px" }, a.nome),
         a.na_fila ? h("span", { class: "chip tom-neutro" }, `${a.na_fila} na fila agora`) : null),
       h("div", { style: "display:flex;align-items:baseline;gap:8px" }, h("span", { style: "font-size:40px;font-weight:900;line-height:1" }, a.feitos), h("span", { class: "nota" }, "cortes feitos")),
-      linha("Na Publicação, aguardando aprovação", a.aguardando), linha("Agendados (aprovados, vão sair)", a.agendados),
+      linha("Aguardando aprovação agora", a.aguardando), linha("Agendados agora (aprovados, vão sair)", a.agendados),
       linha("Postados nas redes", a.postados), linha("Reprovados / erro", a.reprovados),
       linha("Tempo médio por corte", minutos(a.tempo_medio_min), a.tempo_amostra ? `(${a.tempo_amostra} medidos)` : ""),
       linha("Claude (custo equivalente)", a.claude.cortes_medidos ? usd(a.claude.custo_usd) : "medindo", a.claude.cortes_medidos ? `(${a.claude.cortes_medidos} cortes)` : ""),
