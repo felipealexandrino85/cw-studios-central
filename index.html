@@ -868,6 +868,11 @@
     <div id="rot-root"></div>
   </section>
 
+  <section id="aba-pedir-gravacao" hidden>
+    <header class="cabeca"><p class="kicker">CW Studios</p><h1>Pedir gravação</h1><p class="sub">Precisa gravar um vídeo com o CW Studios? Conte o que é e as datas que servem. A produção responde aqui: aceito com a data marcada, ou o motivo de não dar.</p></header>
+    <div id="pg-corpo" style="display:grid;gap:18px"></div>
+  </section>
+
   <section id="aba-agenda" hidden>
     <header class="cabeca"><p class="kicker">Planejar</p><h1>Agenda</h1><p class="sub">Gravações do CW Cast e dos roteiros, uma por evento na agenda do Google "CW Studios · Gravações". Mudou a data lá, muda aqui (e vice-versa).</p></header>
     <div id="agenda-corpo"></div>
@@ -1043,7 +1048,7 @@
     editor: ["meudia", "roteiros", "agenda", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "entregas", "agentes", "ferramentas"],
     solicitante: ["sala"],   // Pedir edição e Meus pedidos saíram do menu em 26/11/2026 (sem uso)
   };
-  const EXTRAS = { gestor: ["sala"], producao: ["sala"], editor: ["sala"], solicitante: [] };   // abas sem item no menu
+  const EXTRAS = { gestor: ["sala", "pedir-gravacao"], producao: ["sala", "pedir-gravacao"], editor: ["sala", "pedir-gravacao"], solicitante: [] };   // abas sem item no menu
   const INICIAL = { gestor: "inicio", producao: "inicio", editor: "meudia", solicitante: "sala" };   // (1.96.0) a produção ganhou um Início próprio
   const SECAO = Object.fromEntries(ITENS_MENU.map(([id, , sec]) => [id, sec]));
   // permissões extras (aba Permissões): o que a gestão liberou para esta pessoa além do papel dela
@@ -1053,7 +1058,7 @@
     const tem = new Set(VE[papel] || []);
     if (eu.leitura) for (const id of AJUSTES) tem.delete(id);   // agente de leitura: sem Ajustes
     if (papel === eu.papel && papel !== "gestor") for (const x of eu.extras || []) for (const id of ABAS_EXTRA[x] || []) tem.add(id);   // prévia de outro papel: sem as extras
-    if (papel === "solicitante") return [["Time", [["sala", "Sala"]]]];
+    if (papel === "solicitante") return [["Time", [["sala", "Sala"], ["pedir-gravacao", "Pedir gravação"]]]];   // (1.98.0)
     const secoes = [];
     for (const [id, nome, sec] of ITENS_MENU) {
       if (!tem.has(id) || (EXTRAS[papel] || []).includes(id)) continue;
@@ -1115,6 +1120,7 @@
     pedir: "M12 8v8M8 12h8M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
     cast: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8",
     roteiros: "M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h6",
+    "pedir-gravacao": "M23 7l-7 5 7 5zM3 5h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z",
     agenda: "M4 5h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3 10h18M8 3v4M16 3v4M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2",
     kit: "M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",
     servidor: "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01",
@@ -1144,7 +1150,8 @@
   let visao = { papel: null, editor: null };           // como a página está sendo vista (gestão pode simular)
   const INI = { filtro: "tudo", caixa: null, caixaTs: 0, rot: null, rotTs: 0, n: 0, timerCast: null, carregando: null, tentou: 0 };   // Início (1.96.0)
   const VIG = { dados: null, ts: 0, criticos: 0, abertos: new Set(), carregando: null };   // Vigilância (1.95.0)
-  const AG = { linhas: null, rot: {}, ts: 0, erro: null, carregando: null, vista: "semana", ref: null, foco: null, castEnviado: "", castTimer: null };   // Agenda (1.97.0)
+  const PG = { lista: null, ts: 0, carregando: null, msg: null };   // Pedir gravação (1.98.0)
+  const AG = { linhas: null, pedidos: [], rot: {}, ts: 0, erro: null, carregando: null, vista: "semana", ref: null, foco: null, castEnviado: "", castTimer: null };   // Agenda (1.97.0)
   let D = { alertasSis: [], demandas: [], editores: [], aovivo: [], edicoes: [], entregas: [], gestores: [], producao: [], ajustes: [], regras: [], posicoes: {}, eventos: {}, jira: [], jiraSync: null, previas: {}, kit: [] };
   const TRABALHOS = { edicao: "Edição", cortes: "Cortes", capa: "Capa", foto: "Foto", copy: "Copy", roteiro: "Roteiro", outro: "Outros" };
   const CANAIS = { CWIG: "IG Cardápio Web", CHEFSIG: "IG Chefs", CWCAST: "CW Cast", YT: "YouTube", GROWTH: "Growth", CWCREATORS: "CW Creators", CWSTUDIO: "CW Studio" };
@@ -1209,6 +1216,7 @@
   // ---------------------------------------------------------------- sessão e papel
   // (1.85.0) link do robô do WhatsApp para vídeo grande: #enviar/<código>. Guarda o código antes do login (o Google volta sem o #)
   { const m = location.hash.match(/^#enviar\/([0-9a-f]{16,40})$/); if (m) localSet("cw-enviar", m[1]); }
+  if (location.hash === "#pedir-gravacao") localSet("cw-ir", "pedir-gravacao");   // (1.98.0) o login do Google volta sem o #
   async function iniciar() {
     const { data: { session } } = await db.auth.getSession();
     if (!session) return mostrarEntrar();
@@ -1246,7 +1254,8 @@
     const codEnviar = localGet("cw-enviar");
     const hashIni = location.hash.slice(1), mAg = hashIni.match(/^agenda\/([0-9a-f-]{36})$/);   // (1.97.0) link da descrição do evento no Google
     if (mAg) AG.foco = mAg[1];
-    montarNav(/^enviar\//.test(hashIni) ? "" : mAg ? "agenda" : hashIni);
+    const irDepois = !hashIni && localGet("cw-ir"); if (localGet("cw-ir")) localSet("cw-ir", "");   // usa uma vez só
+    montarNav(/^enviar\//.test(hashIni) ? "" : mAg ? "agenda" : hashIni || irDepois || "");
     if (codEnviar) abrirEnvioWhatsApp(codEnviar);
     setInterval(() => { if (!document.hidden) carregar(); }, 20000);   // aba esquecida em segundo plano não gasta tráfego
     document.addEventListener("visibilitychange", () => { if (!document.hidden) carregar(); });
@@ -1380,6 +1389,7 @@
   function contadorN(id) {
     let n = 0;
     if (id === "vigilancia") n = VIG.criticos;
+    if (id === "agenda" && ["gestor", "producao"].includes(eu.papel)) n = pedidosAguardando().length;   // (1.98.0)
     if (id === "inicio" || id === "meudia") n = INI.n || 0;
     if (id === "pedidos") n = meusPedidos().filter((d) => d.status === "em_revisao").length;
     if (id === "cast") n = castCont.painel || 0;   // o que pede ação no CW Cast › Hoje
@@ -1487,7 +1497,7 @@
 
   function desenhar() {
     if (["kit", "padrao"].includes(aba) && !RECARGA.kit) { const a0 = aba; carregar().then(() => { if (aba === a0 && RECARGA.kit) desenhar(); }); }   // (1.84.2) o kit (pesado) só desce quando a aba dele abre
-    ({ sala: desenharSala, ferramentas: desenharFerramentas, biblioteca: desenharBiblioteca, publicacao: desenharPublicacao, escritorio: desenharEscritorio, kit: () => { subnavAgentes("kit"); desenharKit(); }, servidor: desenharServidor, vigilancia: desenharVigilancia, conexoes: desenharConexoes, conhecimento: desenharConhecimento, agentes: desenharAgentes, esteira: desenharEsteira, canal2: desenharEsteira, dark: desenharEsteira, nanquim: desenharEsteira, glautin: desenharEsteira, reels: desenharEsteira, inicio: desenharInicio, aovivo: () => { desenharAoVivo(); carregarTiteu().then(() => { if (aba === "aovivo") desenharAoVivo(); }); }, demandas: desenharDemandas, relatorio: desenharRelatorio, padrao: () => { subnavAgentes("padrao"); desenharPadrao(); }, gestao: desenharGestao, permissoes: desenharPermissoes, cast: abrirCast, roteiros: abrirRoteiros, agenda: desenharAgenda,
+    ({ sala: desenharSala, ferramentas: desenharFerramentas, biblioteca: desenharBiblioteca, publicacao: desenharPublicacao, escritorio: desenharEscritorio, kit: () => { subnavAgentes("kit"); desenharKit(); }, servidor: desenharServidor, vigilancia: desenharVigilancia, conexoes: desenharConexoes, conhecimento: desenharConhecimento, agentes: desenharAgentes, esteira: desenharEsteira, canal2: desenharEsteira, dark: desenharEsteira, nanquim: desenharEsteira, glautin: desenharEsteira, reels: desenharEsteira, inicio: desenharInicio, aovivo: () => { desenharAoVivo(); carregarTiteu().then(() => { if (aba === "aovivo") desenharAoVivo(); }); }, demandas: desenharDemandas, relatorio: desenharRelatorio, padrao: () => { subnavAgentes("padrao"); desenharPadrao(); }, gestao: desenharGestao, permissoes: desenharPermissoes, cast: abrirCast, roteiros: abrirRoteiros, agenda: desenharAgenda, "pedir-gravacao": desenharPedirGravacao,
        meudia: desenharMeuDia, entregas: desenharEntregas, pedidos: desenharPedidos }[aba] || (() => {}))();
   }
 
@@ -1802,6 +1812,9 @@
           texto: `${quando(a.n)} · ${a.motivos.join(" · ")}`, desde: null, fixo: true, botao: "Abrir", abrir: () => { AG.foco = a.g.id; trocarAba("agenda"); } });
       }
     }
+    if (["gestor", "producao"].includes(papel)) for (const p of pedidosAguardando())   // (1.98.0) pedidos de gravação das outras áreas
+      out.push({ origem: "agenda", tom: horasUteis(p.criado) > 24 ? "atrasado" : "hoje", rotulo: "Pedido", titulo: "Pedido de gravação: " + p.titulo,
+        texto: `${quemPediu(p)} · datas: ${(p.opcoes || []).map(opcaoTxt).join(", ")}`, desde: p.criado, fixo: true, botao: "Ver", abrir: () => { trocarAba("agenda"); setTimeout(() => verPedido(p), 80); } });
     // Vigilância: o que eu tenho de agir (prévias e erros já vêm da Caixa)
     const tomVig = { critico: "critico", aviso: "atrasado", neutro: "hoje" };
     for (const x of itensVig()) {
@@ -2335,8 +2348,10 @@
     if (!forcar && AG.linhas && Date.now() - AG.ts < 30000) return Promise.resolve();
     AG.carregando = (async () => {
       const desde = new Date(Date.now() - 120 * 864e5).toISOString();
-      const [r, rot] = await Promise.all([db.from("agenda_gravacoes").select("*").gte("fim", desde).order("inicio").limit(1500),
-        db.from("roteiros").select("chave,titulo,link,gravado_em,estado,aprovado_em,excluido_em").eq("no_jira", true).limit(3000)]);
+      const [r, rot, ped] = await Promise.all([db.from("agenda_gravacoes").select("*").gte("fim", desde).order("inicio").limit(1500),
+        db.from("roteiros").select("chave,titulo,link,gravado_em,estado,aprovado_em,excluido_em").eq("no_jira", true).limit(3000),
+        db.from("pedidos_gravacao").select("*").gte("criado", desde).order("criado").limit(500)]);
+      AG.pedidos = ped.error ? [] : ped.data || [];   // (1.98.0) pedidos de gravação das outras áreas
       if (r.error) AG.erro = r.error.message; else { AG.erro = null; AG.linhas = r.data || []; }
       if (!rot.error) AG.rot = Object.fromEntries((rot.data || []).map((x) => [x.chave, x]));
       AG.ts = Date.now();
@@ -2365,15 +2380,17 @@
 
   // criar ou mudar: { g } para editar, { roteiro } para agendar a partir de um roteiro, {} para uma nova
   function agendarGravacao(o, depois) {
-    const g = o.g || null, r = o.roteiro || null, doCast = g && g.origem === "cast";
+    const g = o.g || null, r = o.roteiro || null, ped = o.pedido || null, doCast = g && g.origem === "cast";
     const campo = (rotulo, el, larga) => h("label", { style: larga ? "grid-column:1/-1" : null }, rotulo, el);
     const tipo = h("select", { disabled: doCast }, Object.entries(TIPO_GRAV).map(([k, n]) => h("option", { value: k }, n)));
     tipo.value = g ? g.tipo : r ? (/youtube|v[ií]deo/i.test((r.formato || "") + " " + (r.canal || "")) ? "youtube" : "reel") : "outro";
-    const titulo = h("input", { maxlength: 200, value: g ? g.titulo : r ? r.titulo : "", disabled: doCast, placeholder: "Ex.: Reels do painel novo" });
-    const dia = h("input", { type: "date", value: g ? diaSP(g.inicio) : "" });
-    const hora = h("input", { type: "time", value: g && !g.dia_todo ? horaSP(g.inicio) : "", step: 900 });
+    const op1 = ped && (ped.opcoes || [])[0];
+    const titulo = h("input", { maxlength: 200, value: g ? g.titulo : r ? r.titulo : ped ? ped.titulo : "", disabled: doCast, placeholder: "Ex.: Reels do painel novo" });
+    const dia = h("input", { type: "date", value: g ? diaSP(g.inicio) : op1 ? op1.dia : "" });
+    const hora = h("input", { type: "time", value: g && !g.dia_todo ? horaSP(g.inicio) : op1 && op1.hora ? op1.hora : "", step: 900 });
     const dur = h("select", {}, [[30, "30 min"], [60, "1 h"], [90, "1 h 30"], [120, "2 h"], [180, "3 h"], [240, "4 h"], [360, "6 h"]].map(([v, n]) => h("option", { value: v }, n)));
     dur.value = g && !g.dia_todo ? String(Math.round((new Date(g.fim) - new Date(g.inicio)) / 60000)) : "120";
+    if (ped && ped.duracao) dur.value = String([30, 60, 90, 120, 180, 240, 360].find((v) => v >= ped.duracao) || 360);
     if (!dur.value) dur.value = "120";
     const lista = h("datalist", { id: "ag-nomes" }, nomesEquipe().map((n) => h("option", { value: n })));
     const resp = h("input", { list: "ag-nomes", value: g ? g.responsavel || "" : "", placeholder: "Quem cuida da gravação (obrigatório)" });
@@ -2384,7 +2401,7 @@
     const conv = h("input", { maxlength: 200, value: g ? g.convidado || "" : "" }), convOk = h("input", { type: "checkbox", checked: !!(g && g.convidado_ok) });
     const planoB = h("textarea", { rows: 2, maxlength: 600 }, g ? g.plano_b || "" : "");
     const rots = h("input", { value: g ? (g.roteiros || []).join(", ") : r ? r.chave : "", placeholder: "SCC-2540, SCC-2541" });
-    const notas = h("textarea", { rows: 2, maxlength: 1000 }, g ? g.notas || "" : "");
+    const notas = h("textarea", { rows: ped ? 4 : 2, maxlength: 1000 }, g ? g.notas || "" : ped ? notasDoPedido(ped) : "");
     const msg = h("div", { class: "aviso erro", hidden: true });
     const salvar = h("button", { class: "botao amarelo", onclick: async () => {
       const falta = !dia.value ? "Escolha a data." : !resp.value.trim() ? "Escolha o responsável: a gravação precisa de um dono." : !doCast && !titulo.value.trim() ? "Escreva o título." : "";
@@ -2394,14 +2411,15 @@
       salvar.disabled = true; msg.hidden = true;
       const { error } = await db.rpc("cw_agenda_salvar", { p: { id: g ? g.id : null, tipo: tipo.value, titulo: titulo.value, dia: dia.value, hora: hora.value || null,
         duracao: Number(dur.value), responsavel: resp.value, video_makers: emails, convidado: conv.value, convidado_ok: convOk.checked, plano_b: planoB.value,
-        roteiros: rots.value.split(/[,;\s]+/).filter(Boolean), notas: notas.value } });
+        roteiros: rots.value.split(/[,;\s]+/).filter(Boolean), notas: notas.value, pedido: ped ? ped.id : null } });
       salvar.disabled = false;
       if (error) { msg.hidden = false; msg.textContent = error.message; return; }
       $("#detalhe").close();
       await depoisDeMudar();
       if (depois) depois();
-    } }, g ? "Salvar" : "Agendar");
-    encher($("#detalhe-corpo"), h("h2", {}, g ? "Mudar gravação" : "Agendar gravação"),
+    } }, g ? "Salvar" : ped ? "Aceitar e agendar" : "Agendar");
+    encher($("#detalhe-corpo"), h("h2", {}, g ? "Mudar gravação" : ped ? "Aceitar pedido de gravação" : "Agendar gravação"),
+      ped ? h("p", { class: "nota", style: "margin:0" }, `${quemPediu(ped)} pediu. Datas que servem: ${(ped.opcoes || []).map(opcaoTxt).join(", ")}. Escolha o responsável e os video makers: eles recebem o convite no Google, e quem pediu vê a data marcada.`) : null,
       r ? h("p", { class: "nota", style: "margin:0" }, `Roteiro ${r.chave}: ${r.titulo}. Quando a gravação for marcada como gravada, o roteiro vira "Gravado".`) : null,
       doCast ? h("p", { class: "nota", style: "margin:0" }, "Gravação do CW Cast: data, hora, responsável, convidado e plano B mudam também no card do CW Cast.") : null,
       h("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px" },
@@ -2458,7 +2476,7 @@
         dd("Plano B", g.plano_b || "—"),
         dd("Roteiros", (g.roteiros || []).length ? g.roteiros.map(rotLinha) : "—"),
         g.notas ? dd("Notas", g.notas) : null,
-        dd("Origem", origem), dd("Google", google),
+        dd("Origem", origem + (g.pedido_id ? ((p) => p ? ` · pedido de ${quemPediu(p)}` : " · pedido de outra área")((AG.pedidos || []).find((p) => p.id === g.pedido_id)) : "")), dd("Google", google),
         dd("Última mudança", `${horaBR(g.atualizado)} por ${/@/.test(g.atualizado_por || "") ? nomePessoa(g.atualizado_por) : g.atualizado_por || "—"}`)),
       h("div", { class: "acoes" },
         pode && !g.cancelado ? h("button", { class: "botao amarelo", onclick: () => agendarGravacao({ g }) }, g.responsavel ? "Mudar" : "Completar") : null,
@@ -2535,7 +2553,9 @@
           ev.target.disabled = true; const { data, error } = await db.functions.invoke("agenda-sync", { body: {} }); ev.target.disabled = false;
           if (error || (data && data.erro)) alert("Não sincronizou: " + ((data && data.erro) || error.message));
           VIG.ts = 0; await Promise.all([carregarVig().catch(() => {}), carregarAgenda(true)]); if (aba === "agenda") desenharAgenda(); } }, "Sincronizar agora") : null),
-      h("p", { class: "nota", style: "margin:0 0 12px" }, statusGoogle()),
+      h("p", { class: "nota", style: "margin:0 0 12px" }, statusGoogle(), " · ",
+        h("a", { href: "#pedir-gravacao", onclick: (ev) => { ev.preventDefault(); copiar(linkPedido(), ev.target); } , title: "Mande este link para as outras áreas pedirem gravação" }, "Copiar o link para as outras áreas pedirem gravação")),
+      blocoPedidos(),
       atrasadas.length || semDono.length ? h("div", { class: "card", style: "margin-bottom:14px" },
         h("h3", { class: "grupo", style: "margin:0 0 4px" }, `Precisa de alguém (${atrasadas.length + semDono.length})`),
         h("div", { class: "alertas" },
@@ -2549,6 +2569,130 @@
         h("div", { class: "alertas" }, canceladas.map((g) => h("div", { class: "alerta" }, h("span", { class: "chip tom-neutro" }, "Cancelada"),
           h("span", { class: "texto" }, h("b", {}, tituloGrav(g)), h("div", { class: "nota" }, `${diaCurto(diaSP(g.inicio))} · cancelada ${ha(g.cancelado)} por ${/@/.test(g.atualizado_por || "") ? nomePessoa(g.atualizado_por) : g.atualizado_por || "—"}`)),
           pode ? h("button", { onclick: () => cancelarGrav(g, false) }, "Desfazer") : null)))) : null);
+  }
+  // ---------------------------------------------------------------- Pedido de gravação (central 1.98.0)
+  // As outras áreas pedem pelo link #pedir-gravacao; a gestão e a produção aceitam na Agenda (vira gravação, com os video makers
+  // convidados no Google) ou recusam com motivo. Quem pediu acompanha pelo mesmo link.
+  const pedidosAguardando = () => (AG.pedidos || []).filter((p) => p.estado === "aguardando");
+  const quemPediu = (p) => (p.solicitante_nome || nomePessoa(p.solicitante_email)) + (p.area ? ` (${p.area})` : "");
+  const opcaoTxt = (o) => diaCurto(o.dia) + (o.hora ? " " + o.hora : "");
+  const duracaoTxt = (m) => m ? (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? " " + (m % 60) : ""}`) : "—";
+  const linkPedido = () => location.origin + location.pathname + "#pedir-gravacao";
+  function notasDoPedido(p) {
+    return [`Pedido de ${quemPediu(p)}: ${p.objetivo || ""}`, p.local ? "Local: " + p.local : null, p.participantes ? "Quem participa: " + p.participantes : null,
+      p.prazo ? "Precisa pronto até " + dataBR(p.prazo) : null, p.link ? "Referência: " + p.link : null].filter(Boolean).join("\n").slice(0, 1000);
+  }
+  function verPedido(p) {
+    const pode = agPodeEditar(), dd = (rot, ...v) => [h("dt", {}, rot), h("dd", {}, ...v)];
+    encher($("#detalhe-corpo"), h("h2", {}, "Pedido de gravação: " + p.titulo),
+      h("dl", { class: "campos" },
+        dd("Quem pede", `${quemPediu(p)} · ${p.solicitante_email}`), dd("Para quê", p.objetivo || "—"),
+        dd("Datas que servem", (p.opcoes || []).map(opcaoTxt).join(" · ") || "—"), dd("Duração", duracaoTxt(p.duracao)),
+        dd("Local", p.local || "—"), dd("Quem participa", p.participantes || "—"), dd("Pronto até", p.prazo ? dataBR(p.prazo) : "—"),
+        dd("Referência", p.link ? link(p.link) : "—"), dd("Pedido", `${horaBR(p.criado)} (${ha(p.criado)})`),
+        p.estado !== "aguardando" ? dd("Situação", { aceito: "Aceito", recusado: "Recusado: " + (p.motivo || ""), cancelado: "Cancelado por quem pediu" }[p.estado] || p.estado) : null),
+      h("div", { class: "acoes" },
+        pode && p.estado === "aguardando" ? h("button", { class: "botao amarelo", onclick: () => agendarGravacao({ pedido: p }) }, "Aceitar e agendar") : null,
+        pode && p.estado === "aguardando" ? h("button", { class: "botao perigo", onclick: () => recusarPedido(p) }, "Recusar") : null,
+        h("button", { class: "botao leve", onclick: () => $("#detalhe").close() }, "Fechar")));
+    $("#detalhe").showModal();
+  }
+  function recusarPedido(p) {
+    const motivo = h("textarea", { rows: 3, maxlength: 500, placeholder: "Ex.: a agenda do estúdio está cheia nessas datas; podemos na semana seguinte." });
+    const msg = h("div", { class: "aviso erro", hidden: true });
+    encher($("#detalhe-corpo"), h("h2", {}, "Recusar pedido"), h("p", { class: "nota", style: "margin:0" }, `${p.titulo} · ${quemPediu(p)} vai ver o motivo.`),
+      h("label", {}, "Motivo", motivo), msg,
+      h("div", { class: "acoes" }, h("button", { class: "botao perigo", onclick: async () => {
+        const { error } = await db.rpc("cw_pedido_gravacao_recusar", { p_id: p.id, p_motivo: motivo.value });
+        if (error) { msg.hidden = false; msg.textContent = error.message; return; }
+        $("#detalhe").close(); depoisDeMudar();
+      } }, "Recusar pedido"), h("button", { class: "botao leve", onclick: () => $("#detalhe").close() }, "Voltar")));
+    $("#detalhe").showModal(); setTimeout(() => motivo.focus(), 50);
+  }
+  function blocoPedidos() {
+    const ps = pedidosAguardando(), pode = agPodeEditar();
+    if (!ps.length) return null;
+    return h("div", { class: "card", style: "margin-bottom:14px" }, h("h3", { class: "grupo", style: "margin:0 0 4px" }, `Pedidos de gravação (${ps.length})`),
+      h("div", { class: "alertas" }, ps.map((p) => h("div", { class: "alerta" },
+        h("span", { class: "chip " + (horasUteis(p.criado) > 24 ? "tom-aviso" : "tom-neutro") }, "Pedido"),
+        h("span", { class: "texto" }, h("b", {}, p.titulo), h("div", { class: "nota" },
+          [quemPediu(p), "datas: " + (p.opcoes || []).map(opcaoTxt).join(", "), duracaoTxt(p.duracao), p.local, "pediu " + ha(p.criado)].filter(Boolean).join(" · "))),
+        h("button", { onclick: () => verPedido(p) }, "Ver"),
+        pode ? h("button", { onclick: () => agendarGravacao({ pedido: p }) }, "Aceitar") : null,
+        pode ? h("button", { onclick: () => recusarPedido(p) }, "Recusar") : null))));
+  }
+  // a página de quem pede
+  function carregarMeusPedidos() {
+    if (PG.carregando) return PG.carregando;
+    PG.ts = Date.now();
+    PG.carregando = db.rpc("cw_meus_pedidos_gravacao").then(({ data, error }) => { if (!error) PG.lista = Array.isArray(data) ? data : []; else PG.erro = error.message; })
+      .catch((e) => { PG.erro = String(e.message || e); }).finally(() => { PG.carregando = null; });
+    return PG.carregando;
+  }
+  function desenharPedirGravacao() {
+    const alvo = $("#pg-corpo");
+    if (!PG.lista && !PG.carregando && Date.now() - PG.ts > 15000) carregarMeusPedidos().then(() => { if (aba === "pedir-gravacao" && PG.lista) desenharPedirGravacao(); });
+    if (alvo.querySelector("form") && alvo.dataset.desenhado) { desenharMeusPedidos(); return; }   // não apaga o que a pessoa está digitando (o timer de 20 s redesenha)
+    alvo.dataset.desenhado = "1";
+    const campo = (rotulo, el, larga) => h("label", { style: larga ? "grid-column:1/-1" : null }, rotulo, el);
+    const hoje = hojeSP();
+    const titulo = h("input", { maxlength: 140, required: true, placeholder: "Ex.: Depoimento de cliente para a campanha de março" });
+    const objetivo = h("textarea", { rows: 3, maxlength: 2000, required: true, placeholder: "Para que é o vídeo, onde vai ser publicado, o que não pode faltar" });
+    const area = h("input", { maxlength: 80, placeholder: "Ex.: Marketing, Comercial, Sucesso do Cliente" });
+    const nome = h("input", { maxlength: 120, value: localGet("cw-nome") || "", placeholder: "Seu nome" });
+    const opcoes = [0, 1, 2].map((i) => [h("input", { type: "date", min: hoje, "aria-label": `Data ${i + 1}` }), h("input", { type: "time", step: 900, "aria-label": `Hora ${i + 1}` })]);
+    const dur = h("select", {}, [[30, "30 min"], [60, "1 h"], [90, "1 h 30"], [120, "2 h"], [180, "3 h"], [240, "4 h"], [360, "meio período ou mais"]].map(([v, n]) => h("option", { value: v }, n)));
+    dur.value = "60";
+    const local = h("input", { maxlength: 200, placeholder: "Ex.: estúdio do CW, escritório, na loja do cliente" });
+    const part = h("input", { maxlength: 500, placeholder: "Quem aparece no vídeo" });
+    const prazo = h("input", { type: "date", min: hoje });
+    const ref = h("input", { maxlength: 500, placeholder: "Link do roteiro ou de um vídeo de referência" });
+    const msg = h("div", { class: "aviso", hidden: true }), enviar = h("button", { class: "botao amarelo", type: "submit" }, "Pedir gravação");
+    const form = h("form", { class: "card", style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;padding:18px", onsubmit: async (ev) => {
+      ev.preventDefault();
+      const ops = opcoes.filter(([d]) => d.value).map(([d, t]) => ({ dia: d.value, hora: t.value || null }));
+      if (!ops.length) { msg.hidden = false; msg.className = "aviso erro"; msg.textContent = "Escolha pelo menos uma data que serve."; return; }
+      enviar.disabled = true; msg.hidden = true;
+      const { error } = await db.rpc("cw_pedido_gravacao", { p: { titulo: titulo.value, objetivo: objetivo.value, area: area.value, nome: nome.value, opcoes: ops,
+        duracao: Number(dur.value), local: local.value, participantes: part.value, prazo: prazo.value || null, link: ref.value } });
+      enviar.disabled = false;
+      msg.hidden = false;
+      if (error) { msg.className = "aviso erro"; msg.textContent = error.message; return; }
+      if (nome.value) localSet("cw-nome", nome.value);
+      form.reset(); nome.value = localGet("cw-nome") || ""; dur.value = "60";
+      msg.className = "aviso"; msg.textContent = "Pedido enviado ✓ A produção responde aqui embaixo, em \"Seus pedidos\".";
+      await carregarMeusPedidos(); desenharMeusPedidos();
+    } },
+      campo("O que vai ser gravado", titulo, true), campo("Para quê", objetivo, true), campo("Sua área", area), campo("Seu nome", nome),
+      h("fieldset", { style: "grid-column:1/-1;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:8px" },
+        h("legend", { style: "font-weight:700;font-size:13.5px;padding:0 4px" }, "Datas que servem (até 3; a hora é opcional)"),
+        opcoes.map(([d, t], i) => h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, h("span", { class: "nota", style: "width:58px" }, `Opção ${i + 1}`), d, t))),
+      campo("Quanto tempo de gravação", dur), campo("Onde", local), campo("Quem participa", part), campo("Precisa do vídeo pronto até", prazo),
+      campo("Referência (opcional)", ref, true),
+      h("div", { style: "grid-column:1/-1;display:flex;gap:12px;align-items:center;flex-wrap:wrap" }, enviar, msg));
+    encher(alvo, form, h("div", { id: "pg-meus" }));
+    desenharMeusPedidos();
+  }
+  function desenharMeusPedidos() {
+    const el = $("#pg-meus"); if (!el) return;
+    const ESTADO = { aguardando: ["Aguardando", "tom-neutro"], aceito: ["Aceito", "tom-ok"], recusado: ["Recusado", "tom-critico"], cancelado: ["Cancelado", "tom-neutro"] };
+    const lista = PG.lista || [];
+    encher(el, h("h3", { class: "grupo" }, `Seus pedidos (${lista.length})`),
+      !PG.lista ? h("div", { class: "vazio" }, PG.erro ? "Não consegui ler seus pedidos: " + PG.erro : "Carregando…")
+      : !lista.length ? h("p", { class: "nota" }, "Nenhum pedido ainda.")
+      : h("div", { class: "alertas" }, lista.map((p) => {
+        const [rot, tom] = ESTADO[p.estado] || [p.estado, "tom-neutro"], g = p.gravacao;
+        const texto = p.estado === "aceito" && g ? (g.cancelado ? "a gravação foi cancelada; fale com a produção"
+            : `gravação ${g.gravado ? "feita" : "marcada"}: ${diaCurto(diaSP(g.inicio))}${g.dia_todo ? "" : " às " + horaSP(g.inicio)}${g.responsavel ? " · com " + g.responsavel : ""}`)
+          : p.estado === "recusado" ? "motivo: " + (p.motivo || "—") : p.estado === "aguardando" ? "datas que servem: " + (p.opcoes || []).map(opcaoTxt).join(", ") : "";
+        return h("div", { class: "alerta" }, h("span", { class: "chip " + tom }, rot),
+          h("span", { class: "texto" }, h("b", {}, p.titulo), h("div", { class: "nota" }, [texto, "pedido " + ha(p.criado)].filter(Boolean).join(" · "))),
+          p.estado === "aguardando" ? h("button", { onclick: async () => {
+            if (!confirm(`Desistir do pedido "${p.titulo}"?`)) return;
+            const { error } = await db.rpc("cw_pedido_gravacao_cancelar", { p_id: p.id });
+            if (error) return alert(error.message);
+            await carregarMeusPedidos(); desenharMeusPedidos(); } }, "Desistir") : null);
+      })));
   }
   let castDb = null;
   function abrirCast() {
@@ -6341,6 +6485,9 @@
     for (const a of avisosAgenda())   // (1.97.0) gravação dos próximos 7 dias sem dono ou sem convidado
       out.push({ tipo: "agenda", tom: a.n <= 1 ? "critico" : "aviso", rotulo: "Gravação", canalNome: "Agenda", desde: null, gravacao: a.g,
         titulo: `${tituloGrav(a.g)} · ${diaCurto(diaSP(a.g.inicio))}`, texto: `${quando(a.n)} · ${a.motivos.join(" · ")}`, quem: a.g.responsavel || "a produção" });
+    for (const p of pedidosAguardando().filter((p) => horasUteis(p.criado) > 24))   // (1.98.0)
+      out.push({ tipo: "agenda", tom: "aviso", rotulo: "Pedido parado", canalNome: "Agenda", desde: p.criado, pedido: p, titulo: "Pedido de gravação: " + p.titulo,
+        texto: `${quemPediu(p)} espera resposta há ${Math.round(horasUteis(p.criado))} h úteis`, quem: "a produção" });
     const daFaixa = /^(servidor:offline|robo:postagem|jira|erro:|previas:paradas:)/;   // já estão na faixa ou na lista (prévia parada, erro repetido)
     for (const a of ((V.saude || {}).alertas || []).filter((a) => !daFaixa.test(a.chave)))
       out.push({ tipo: "sistema", tom: a.nivel === "critico" ? "critico" : "aviso", rotulo: "Sistema", canalNome: "Sistema", desde: a.aberto, titulo: a.titulo, texto: a.texto, quem: "a gestão" });
@@ -6381,6 +6528,7 @@
       if (x.c) return acompanharCorte(x.c, null);
       if (x.tipo === "reel") return trocarAba("reels");
       if (x.gravacao) { AG.foco = x.gravacao.id; return trocarAba("agenda"); }
+      if (x.pedido) { trocarAba("agenda"); return setTimeout(() => verPedido(x.pedido), 80); }
       if (x.tipo === "sistema") return trocarAba(tenho("servidor") && !eu.leitura ? "conexoes" : "vigilancia");
     };
     const linha = (x, filho) => h("div", { class: "alerta", style: filho ? "padding-left:44px;background:var(--surface-2)" : null },
@@ -6391,7 +6539,7 @@
       x.depois ? h("span", { class: "chip tom-aviso", title: "Começou depois da última mudança do cw-agentes que chegou à produção" }, x.depois) : null,
       podeAgir && x.tipo === "erro" && x.c.estado === "erro" ? h("button", { onclick: tentar(x.c) }, "Tentar de novo") : null,
       podeAgir && x.l && ["previa", "ajuste", "erro"].includes(x.tipo) ? reatribuir(x.l) : null,
-      x.demanda || x.c || x.tipo === "reel" || x.gravacao ? h("button", { onclick: () => abrirItem(x) }, x.c && x.c.estado === "previa" ? "Revisar" : "Abrir") : null);
+      x.demanda || x.c || x.tipo === "reel" || x.gravacao || x.pedido ? h("button", { onclick: () => abrirItem(x) }, x.c && x.c.estado === "previa" ? "Revisar" : "Abrir") : null);
     const todos = itensVig(), velho = (x) => x.desde && Date.now() - new Date(x.desde) > 14 * 864e5;   // (1.96.0) parado há mais de 14 dias: grupo fechado no fim
     const itens = todos.filter((x) => !velho(x)), parados = todos.filter(velho), grupos = {}, lista = [];
     for (const x of itens) if (x.tipo === "erro" && x.chave) (grupos[x.chave] = grupos[x.chave] || []).push(x);
@@ -7849,9 +7997,16 @@ O token é pessoal: não compartilhe.`;
     const dica = (d) => h("div", { class: "dica" }, "Diga ao Claude: ", h("code", {}, `pega a ${codigo(d)}`));
     const grupo = (titulo, itens, render) => itens.length ? [h("h3", { class: "grupo" }, `${titulo} (${itens.length})`), h("div", { class: "grade-cartoes" }, itens.map(render))] : null;
     const edAtual = D.editores.find((e) => e.slug === slug), pend = h("div");
+    if ((!AG.linhas || Date.now() - AG.ts > 120000) && !AG.carregando) carregarAgenda().then(() => { if (aba === "meudia" && AG.linhas) desenharMeuDia(); });   // (1.98.0)
+    const meuEmail = ((edAtual || {}).email || "").toLowerCase(), hojeG = hojeSP();
+    const minhasGrav = (AG.linhas || []).filter((g) => gravAtiva(g) && meuEmail && (g.video_makers || []).includes(meuEmail) && diaSP(g.inicio) >= hojeG && diaSP(g.inicio) <= somaDia(hojeG, 14));
     blocoPendencias(pend, INI.caixa ? pendencias("editor") : []);
     setTimeout(() => atualizarContador("meudia"), 0);
     encher($("#md-conteudo"), pend,
+      minhasGrav.length ? [h("h3", { class: "grupo" }, `Suas gravações (${minhasGrav.length})`), h("div", { class: "alertas" }, minhasGrav.map((g) => h("div", { class: "alerta" },
+        h("span", { class: "chip tom-neutro" }, diaCurto(diaSP(g.inicio)) + (g.dia_todo ? "" : " " + horaSP(g.inicio))),
+        h("span", { class: "texto" }, h("b", {}, tituloGrav(g)), h("div", { class: "nota" }, [g.responsavel ? "responsável: " + g.responsavel : null, g.convidado].filter(Boolean).join(" · "))),
+        h("button", { onclick: () => { AG.foco = g.id; trocarAba("agenda"); } }, "Abrir"))))] : null,
       grupo("Seus cards da sprint", meusCards, (c) => cartaoJira(c, h("div", { class: "dica" }, "Diga ao Claude: ", h("code", {}, `vamos fazer o ${c.chave}`)))),
       edAtual && !edAtual.jira_id && !meusCards.length ? h("p", { class: "nota" }, "A gestão ainda não ligou você à sua conta do Jira.") : null,
       meusAbertos.length ? [h("h3", { class: "grupo" }, `Editando (${meusAbertos.length})`), h("div", { class: "aovivo" }, meusAbertos.map(blocoEdicao))] : null,
