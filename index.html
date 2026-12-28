@@ -274,6 +274,10 @@
   .alerta { padding: 12px 20px; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; border-top: 1px solid var(--line-soft); }
   .alerta:first-child { border-top: 0; }
   .alerta .texto { flex: 1 1 260px; min-width: 0; color: var(--text-dim); }
+  .vig-faixa { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .vig-peca { display: grid; gap: 3px; padding: 10px 14px; border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--surface); border-left: 6px solid var(--line); min-width: 0; }
+  .vig-peca.tom-ok { border-left-color: #2e9e5b; } .vig-peca.tom-aviso { border-left-color: #ffb600; } .vig-peca.tom-critico { border-left-color: #d93b3b; background: var(--critico-bg); }
+  .vig-peca.larga { grid-column: 1 / -1; }
   .alerta button { background: transparent; border: 0; color: var(--brand-soft); font-weight: 700; cursor: pointer; padding: 0; }
 
   .quadro { display: grid; grid-template-columns: repeat(5, minmax(230px, 1fr)); gap: 14px; overflow-x: auto; padding-bottom: 10px; }
@@ -610,6 +614,12 @@
     <div class="alertas" id="ini-alertas"></div>
     <h3 class="grupo">Editando agora</h3>
     <div class="aovivo" id="ini-aovivo"></div>
+  </section>
+
+  <section id="aba-vigilancia" hidden>
+    <header class="cabeca"><p class="kicker">Produzir</p><h1>Vigilância</h1><p class="sub">A ronda numa tela: a saúde de cada peça e tudo o que precisa de alguém, com desde quando e quem age.</p></header>
+    <div id="vig-faixa" class="vig-faixa"></div>
+    <div id="vig-corpo"></div>
   </section>
 
   <section id="aba-aovivo" hidden>
@@ -991,7 +1001,7 @@
   // Planejar › Produzir › Publicar › Programas › Medir, com Ajustes no fim. Cada papel vê só as abas que já podia ver.
   const ITENS_MENU = [["inicio", "Início", ""], ["meudia", "Início", ""],
     ["roteiros", "Roteiros", "Planejar"],
-    ["demandas", "Demandas", "Produzir"], ["esteira", "CW Cast (Titeu)", "Produzir"], ["canal2", "Canal 2 (Zeca)", "Produzir"], ["dark", "Canal dark (Breu)", "Produzir"],
+    ["vigilancia", "Vigilância", "Produzir"], ["demandas", "Demandas", "Produzir"], ["esteira", "CW Cast (Titeu)", "Produzir"], ["canal2", "Canal 2 (Zeca)", "Produzir"], ["dark", "Canal dark (Breu)", "Produzir"],
     ["nanquim", "Reflexivo (Nanquim)", "Produzir"], ["glautin", "Perfil Glauton (Glautin)", "Produzir"], ["reels", "Reels (FabI.Ano)", "Produzir"], ["aovivo", "Ao vivo", "Produzir"],
     ["publicacao", "Publicação", "Publicar"],
     ["cast", "CW Cast", "Programas"],
@@ -1002,8 +1012,8 @@
   const CORTES = ["esteira", "canal2", "dark", "nanquim", "glautin", "reels"];
   const AJUSTES = ["agentes", "conhecimento", "ferramentas", "padrao", "gestao", "permissoes", "conexoes", "servidor"];
   const VE = {   // o que cada papel vê (igual a antes de 1.90.0); a Sala saiu do menu e abre pelo "Modo TV" de Ao vivo
-    gestor: ["inicio", "roteiros", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "relatorio", "agentes", "conhecimento", "ferramentas", "padrao", "gestao", "permissoes", "conexoes", "servidor"],
-    producao: ["roteiros", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "agentes"],
+    gestor: ["inicio", "roteiros", "vigilancia", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "relatorio", "agentes", "conhecimento", "ferramentas", "padrao", "gestao", "permissoes", "conexoes", "servidor"],
+    producao: ["roteiros", "vigilancia", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "agentes"],
     editor: ["meudia", "roteiros", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "entregas", "agentes", "ferramentas"],
     solicitante: ["sala"],   // Pedir edição e Meus pedidos saíram do menu em 26/11/2026 (sem uso)
   };
@@ -1067,6 +1077,7 @@
   const ICONES = {
     inicio: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
     aovivo: "M3 12h4l3 8 4-16 3 8h4",
+    vigilancia: "M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6",
     demandas: "M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z",
     relatorio: "M4 20V10M10 20V4M16 20v-7M22 20H2",
     padrao: "M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 14l.8 2.2L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-.8z",
@@ -1104,6 +1115,7 @@
 
   let eu = { email: "", papel: null, editor: null };   // quem está logado (papel real, decidido pelo banco)
   let visao = { papel: null, editor: null };           // como a página está sendo vista (gestão pode simular)
+  const VIG = { dados: null, ts: 0, criticos: 0, abertos: new Set(), carregando: null };   // Vigilância (1.95.0)
   let D = { alertasSis: [], demandas: [], editores: [], aovivo: [], edicoes: [], entregas: [], gestores: [], producao: [], ajustes: [], regras: [], posicoes: {}, eventos: {}, jira: [], jiraSync: null, previas: {}, kit: [] };
   const TRABALHOS = { edicao: "Edição", cortes: "Cortes", capa: "Capa", foto: "Foto", copy: "Copy", roteiro: "Roteiro", outro: "Outros" };
   const CANAIS = { CWIG: "IG Cardápio Web", CHEFSIG: "IG Chefs", CWCAST: "CW Cast", YT: "YouTube", GROWTH: "Growth", CWCREATORS: "CW Creators", CWSTUDIO: "CW Studio" };
@@ -1336,7 +1348,7 @@
   }
   function contadorN(id) {
     let n = 0;
-    if (id === "inicio") n = alertas().filter((a) => a.tom !== "neutro").length;
+    if (id === "vigilancia") n = VIG.criticos;
     if (id === "pedidos") n = meusPedidos().filter((d) => d.status === "em_revisao").length;
     if (id === "meudia") n = D.demandas.filter((d) => d.editor_slug === visao.editor && d.status === "refazer").length;
     if (id === "cast") n = castCont.painel || 0;   // o que pede ação no CW Cast › Hoje
@@ -1424,6 +1436,8 @@
     }
     await carregarNotasDeAjuste();
     if (["gestor", "producao"].includes(p)) await carregarPublicacao();
+    if (abasDe(p).includes("vigilancia") && precisa("vig", 60000, ["vigilancia"]))   // não segura a página: a contagem do menu vem na próxima volta
+      carregarVig().then(() => { if ($("#nav").childElementCount) montarNav(aba, true); }).catch((e) => console.error(e));   // refaz o menu (contagem) e a aba aberta
     if ($("#nav").childElementCount) { montarVerComo(); montarNav(aba, true); }
   }
   // último pedido de ajuste de cada demanda em "ajuste pedido" (o editor vê o que mudar)
@@ -1442,7 +1456,7 @@
 
   function desenhar() {
     if (["kit", "padrao"].includes(aba) && !RECARGA.kit) { const a0 = aba; carregar().then(() => { if (aba === a0 && RECARGA.kit) desenhar(); }); }   // (1.84.2) o kit (pesado) só desce quando a aba dele abre
-    ({ sala: desenharSala, ferramentas: desenharFerramentas, biblioteca: desenharBiblioteca, publicacao: desenharPublicacao, escritorio: desenharEscritorio, kit: () => { subnavAgentes("kit"); desenharKit(); }, servidor: desenharServidor, conexoes: desenharConexoes, conhecimento: desenharConhecimento, agentes: desenharAgentes, esteira: desenharEsteira, canal2: desenharEsteira, dark: desenharEsteira, nanquim: desenharEsteira, glautin: desenharEsteira, reels: desenharEsteira, inicio: desenharInicio, aovivo: () => { desenharAoVivo(); carregarTiteu().then(() => { if (aba === "aovivo") desenharAoVivo(); }); }, demandas: desenharDemandas, relatorio: desenharRelatorio, padrao: () => { subnavAgentes("padrao"); desenharPadrao(); }, gestao: desenharGestao, permissoes: desenharPermissoes, cast: abrirCast, roteiros: abrirRoteiros,
+    ({ sala: desenharSala, ferramentas: desenharFerramentas, biblioteca: desenharBiblioteca, publicacao: desenharPublicacao, escritorio: desenharEscritorio, kit: () => { subnavAgentes("kit"); desenharKit(); }, servidor: desenharServidor, vigilancia: desenharVigilancia, conexoes: desenharConexoes, conhecimento: desenharConhecimento, agentes: desenharAgentes, esteira: desenharEsteira, canal2: desenharEsteira, dark: desenharEsteira, nanquim: desenharEsteira, glautin: desenharEsteira, reels: desenharEsteira, inicio: desenharInicio, aovivo: () => { desenharAoVivo(); carregarTiteu().then(() => { if (aba === "aovivo") desenharAoVivo(); }); }, demandas: desenharDemandas, relatorio: desenharRelatorio, padrao: () => { subnavAgentes("padrao"); desenharPadrao(); }, gestao: desenharGestao, permissoes: desenharPermissoes, cast: abrirCast, roteiros: abrirRoteiros,
        meudia: desenharMeuDia, entregas: desenharEntregas, pedidos: desenharPedidos }[aba] || (() => {}))();
   }
 
@@ -1618,12 +1632,12 @@
       out.push({ tom: a.nivel === "critico" ? "critico" : "aviso", rotulo: "Sistema", texto: `${a.titulo}: ${a.texto || ""} (${ha(a.aberto)})` });
     for (const d of D.demandas.filter((d) => !["entregue", "cancelada"].includes(d.status))) {
       const ref = `${codigo(d)} ${d.titulo}`;
-      if (d.prazo && d.prazo < hoje) out.push({ tom: "critico", rotulo: "Prazo vencido", texto: `${ref}: venceu em ${dataBR(d.prazo)} (${STATUS[d.status].toLowerCase()})`, demanda: d.id });
-      else if (d.prazo && d.prazo <= amanha) out.push({ tom: "aviso", rotulo: "Prazo", texto: `${ref}: vence ${d.prazo === hoje ? "hoje" : "amanhã"} (${STATUS[d.status].toLowerCase()})`, demanda: d.id });
-      if (d.status === "nova" && !d.editor_slug && minutosDesde(d.criado) > 24 * 60) out.push({ tom: "aviso", rotulo: "Fila", texto: `${ref}: na fila sem ninguém ${ha(d.criado)}`, demanda: d.id });
-      if (d.status === "nova" && d.editor_slug && minutosDesde(d.atualizado) > 24 * 60) out.push({ tom: "aviso", rotulo: "Atribuída", texto: `${ref}: atribuída a ${nomeEditor(d.editor_slug)} e ainda não começou`, demanda: d.id });
-      if (d.status === "refazer" && minutosDesde(d.atualizado) > 24 * 60) out.push({ tom: "aviso", rotulo: "Ajuste", texto: `${ref}: ajuste pedido ${ha(d.atualizado)}, com ${nomeEditor(d.editor_slug)}`, demanda: d.id });
-      if (d.status === "em_revisao" && minutosDesde(d.enviado_revisao_em || d.atualizado) > 48 * 60) out.push({ tom: "neutro", rotulo: "Aprovação", texto: `${ref}: esperando aprovação de ${d.solicitante_nome || d.solicitante_email} ${ha(d.enviado_revisao_em || d.atualizado)}`, demanda: d.id });
+      if (d.prazo && d.prazo < hoje) out.push({ tom: "critico", rotulo: "Prazo vencido", texto: `${ref}: venceu em ${dataBR(d.prazo)} (${STATUS[d.status].toLowerCase()})`, demanda: d.id, desde: d.prazo + "T00:00:00", quem: d.editor_slug ? nomeEditor(d.editor_slug) : "a gestão (sem editor)" });
+      else if (d.prazo && d.prazo <= amanha) out.push({ tom: "aviso", rotulo: "Prazo", texto: `${ref}: vence ${d.prazo === hoje ? "hoje" : "amanhã"} (${STATUS[d.status].toLowerCase()})`, demanda: d.id, desde: d.criado, quem: d.editor_slug ? nomeEditor(d.editor_slug) : "a gestão (sem editor)" });
+      if (d.status === "nova" && !d.editor_slug && minutosDesde(d.criado) > 24 * 60) out.push({ tom: "aviso", rotulo: "Fila", texto: `${ref}: na fila sem ninguém ${ha(d.criado)}`, demanda: d.id, desde: d.criado, quem: "a gestão (atribuir)" });
+      if (d.status === "nova" && d.editor_slug && minutosDesde(d.atualizado) > 24 * 60) out.push({ tom: "aviso", rotulo: "Atribuída", texto: `${ref}: atribuída a ${nomeEditor(d.editor_slug)} e ainda não começou`, demanda: d.id, desde: d.atualizado, quem: nomeEditor(d.editor_slug) });
+      if (d.status === "refazer" && minutosDesde(d.atualizado) > 24 * 60) out.push({ tom: "aviso", rotulo: "Ajuste", texto: `${ref}: ajuste pedido ${ha(d.atualizado)}, com ${nomeEditor(d.editor_slug)}`, demanda: d.id, desde: d.atualizado, quem: nomeEditor(d.editor_slug) });
+      if (d.status === "em_revisao" && minutosDesde(d.enviado_revisao_em || d.atualizado) > 48 * 60) out.push({ tom: "neutro", rotulo: "Aprovação", texto: `${ref}: esperando aprovação de ${d.solicitante_nome || d.solicitante_email} ${ha(d.enviado_revisao_em || d.atualizado)}`, demanda: d.id, desde: d.enviado_revisao_em || d.atualizado, quem: d.solicitante_nome || d.solicitante_email });
     }
     const versoes = D.aovivo.map((s) => (s.payload || {}).plugin).filter(Boolean).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
     for (const s of D.aovivo) {
@@ -1632,23 +1646,23 @@
       for (const t of p.trabalhos || []) {
         const nomeEtapa = (ETAPAS.find(([k]) => k === t.etapa) || [null, "sem etapa"])[1];
         const prAtivo = t.premiere && t.premiere.ultimo_ativo && minutosDesde(t.premiere.ultimo_ativo) <= 10;
-        if (online(s) && t.agora && !prAtivo && t.agora_faz && minutosDesde(t.agora_faz.ts) > 60) out.push({ tom: "aviso", rotulo: "Parado", texto: `${ed.nome}: "${t.titulo}" sem passo de edição ${ha(t.agora_faz.ts)} (${nomeEtapa})` });
-        if (!t.agora && minutosDesde(t.desde) > 3 * 24 * 60) out.push({ tom: "aviso", rotulo: "Esquecido?", texto: `${ed.nome}: "${t.titulo}" aberto ${ha(t.desde)} sem entrega` });
-        if (!t.jira && !t.demanda) out.push({ tom: "neutro", rotulo: t.status === "sem registro" ? "Sem registro" : "Sem card", texto: `${ed.nome}: "${t.titulo}" ${t.status === "sem registro" ? "editado sem abrir registro" : "sem card do Jira"}` });
+        if (online(s) && t.agora && !prAtivo && t.agora_faz && minutosDesde(t.agora_faz.ts) > 60) out.push({ tom: "aviso", rotulo: "Parado", texto: `${ed.nome}: "${t.titulo}" sem passo de edição ${ha(t.agora_faz.ts)} (${nomeEtapa})`, desde: t.agora_faz.ts, quem: ed.nome });
+        if (!t.agora && minutosDesde(t.desde) > 3 * 24 * 60) out.push({ tom: "aviso", rotulo: "Esquecido?", texto: `${ed.nome}: "${t.titulo}" aberto ${ha(t.desde)} sem entrega`, desde: t.desde, quem: ed.nome });
+        if (!t.jira && !t.demanda) out.push({ tom: "neutro", rotulo: t.status === "sem registro" ? "Sem registro" : "Sem card", texto: `${ed.nome}: "${t.titulo}" ${t.status === "sem registro" ? "editado sem abrir registro" : "sem card do Jira"}`, desde: t.desde, quem: ed.nome });
       }
-      if (versoes[0] && p.plugin && p.plugin !== versoes[0]) out.push({ tom: "neutro", rotulo: "Plugin", texto: `${ed.nome} está com o plugin ${p.plugin} (o mais novo no time é ${versoes[0]})` });
+      if (versoes[0] && p.plugin && p.plugin !== versoes[0]) out.push({ tom: "neutro", rotulo: "Plugin", texto: `${ed.nome} está com o plugin ${p.plugin} (o mais novo no time é ${versoes[0]})`, quem: ed.nome });
     }
     for (const s of D.aovivo) {
       const ed = D.editores.find((e) => e.slug === s.slug);
       if (ed && ed.ativo && online(s) && !((s.payload || {}).trabalhos || []).some((t) => t.agora))
-        out.push({ tom: "neutro", rotulo: "Sem vídeo", texto: `${ed.nome} está com o Claude aberto e nenhum vídeo aberto` });
+        out.push({ tom: "neutro", rotulo: "Sem vídeo", texto: `${ed.nome} está com o Claude aberto e nenhum vídeo aberto`, quem: ed.nome });
     }
     const semRegistro = D.jira.filter((c) => ["edicao", "cortes"].includes(c.trabalho) && c.status_categoria === "indeterminate"
       && !D.edicoes.some((x) => x.jira === c.chave) && !linhasAoVivo().some((l) => l.t.jira === c.chave));
-    if (semRegistro.length) out.push({ tom: "neutro", rotulo: "Jira", texto: `${semRegistro.length} card(s) de edição em andamento no Jira sem edição registrada na central: ${semRegistro.slice(0, 4).map((c) => c.chave).join(", ")}${semRegistro.length > 4 ? "…" : ""}` });
-    if (D.jiraSync && D.jiraSync.ok === false && !(D.alertasSis || []).some((a) => a.chave === "jira")) out.push({ tom: "aviso", rotulo: "Jira", texto: "A sincronização com o Jira falhou: " + (D.jiraSync.erro || "erro desconhecido") });
+    if (semRegistro.length) out.push({ tom: "neutro", rotulo: "Jira", texto: `${semRegistro.length} card(s) de edição em andamento no Jira sem edição registrada na central: ${semRegistro.slice(0, 4).map((c) => c.chave).join(", ")}${semRegistro.length > 4 ? "…" : ""}`, quem: "a gestão" });
+    if (D.jiraSync && D.jiraSync.ok === false && !(D.alertasSis || []).some((a) => a.chave === "jira")) out.push({ tom: "aviso", rotulo: "Jira", texto: "A sincronização com o Jira falhou: " + (D.jiraSync.erro || "erro desconhecido"), quem: "a gestão" });
     for (const e of D.editores.filter((e) => e.ativo && !D.aovivo.some((s) => s.slug === e.slug)))
-      out.push({ tom: "neutro", rotulo: "Conexão", texto: `${e.nome} ainda não conectou o Claude à central` });
+      out.push({ tom: "neutro", rotulo: "Conexão", texto: `${e.nome} ainda não conectou o Claude à central`, quem: e.nome });
     const ordem = { critico: 0, aviso: 1, neutro: 2 };
     return out.sort((a, b) => ordem[a.tom] - ordem[b.tom]);
   }
@@ -1662,11 +1676,13 @@
       [ds.filter((d) => d.status === "nova").length, "na fila"],
       [ds.filter((d) => d.status === "em_revisao").length, "esperando aprovação"], [finSemana.length, "vídeos finalizados em 7 dias"],
       [duracao(media(finSemana.map((x) => x.segundos_ativos))), "tempo ativo médio em 7 dias"]].map(numero));
-    const al = alertas();
-    $("#ini-alertas-tit").textContent = `Atenção (${al.length})`;
-    encher($("#ini-alertas"), al.length ? al.map((a) => h("div", { class: "alerta" },
-      h("span", { class: "chip tom-" + a.tom }, a.rotulo), h("span", { class: "texto" }, a.texto),
-      a.demanda && h("button", { onclick: () => abrir(a.demanda) }, "Abrir"))) : h("div", { class: "vazio" }, "Nada pedindo atenção agora."));
+    // (1.95.0) a lista de Atenção mora na Vigilância; aqui fica o resumo e o caminho
+    const nv = VIG.ts ? itensVig().length : null, crit = VIG.criticos;
+    $("#ini-alertas-tit").textContent = "Atenção";
+    encher($("#ini-alertas"), h("div", { class: "alerta" },
+      h("span", { class: "chip " + (crit ? "tom-critico" : nv ? "tom-aviso" : "tom-ok") }, crit ? `${crit} crítico${crit > 1 ? "s" : ""}` : nv ? "atenção" : "tudo certo"),
+      h("span", { class: "texto" }, nv == null ? "Carregando a ronda…" : nv ? `${nv} ${nv === 1 ? "coisa precisa" : "coisas precisam"} de alguém: prévias paradas, erros, ajustes, prazos e a saúde do sistema.` : "Nada pedindo atenção agora."),
+      h("button", { onclick: () => trocarAba("vigilancia") }, "Abrir a Vigilância")));
     encher($("#ini-aovivo"), vivas.length ? vivas.map(blocoEdicao) : h("div", { class: "vazio" }, "Ninguém editando neste momento."));
     const veEsteira = abasDe(eu.papel).some((a) => ["esteira", "reels", "canal2", "dark", "nanquim", "glautin"].includes(a));
     $("#ini-caixa").hidden = $("#ini-caixa-tit").hidden = !veEsteira;
@@ -5726,6 +5742,197 @@
         velho(x.desde) && x.tipo === "previa" ? h("span", { class: "chip tom-aviso" }, "parada há mais de 24 h") : null,
         h("button", { onclick: (ev) => { ev.stopPropagation(); abrir(x); } }, x.tipo === "previa" ? "Revisar" : "Abrir"))))
         : h("div", { class: "vazio", style: "margin-top:8px" }, CAIXA.minhas ? "Nada esperando por você. " : "Nada esperando ninguém. "));
+  }
+
+  // Vigilância (1.95.0): a ronda do Operador da Esteira numa tela. No topo, a saúde de cada peça (último sinal, verde/amarelo/vermelho);
+  // embaixo, tudo o que precisa de alguém, com desde quando e quem age. Erros iguais viram um grupo.
+  const nomeCanal = (ln) => { const id = !ln || ln === "cortes" ? "esteira" : ln; return (ITENS_MENU.find(([k]) => k === id) || [0, ln])[1]; };
+  const nomePessoa = (m) => {
+    m = (m || "").toLowerCase(); if (!m) return "ninguém definido";
+    const ed = D.editores.find((e) => (e.email || "").toLowerCase() === m); if (ed) return ed.nome;
+    const p = m.split("@")[0].split(/[._-]/)[0]; return p ? p[0].toUpperCase() + p.slice(1) : m;
+  };
+  const motivoErro = (t) => String(t || "").replace(/^(↻ tentativa automática \d+\/\d+: |Tentei \d+ vezes sozinho\. )+/, "").trim();
+  const chaveErro = (t) => motivoErro(t).replace(/[0-9]+([.,][0-9]+)?/g, "#").slice(0, 60).toLowerCase();
+  const naJanela = (ini, fim, uteis) => { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return (!uteis || (d.getDay() !== 0 && d.getDay() !== 6)) && m >= ini && m < fim; };
+  async function carregarVig() {
+    if (VIG.carregando) return VIG.carregando;
+    VIG.carregando = (async () => {
+      const desde = new Date(Date.now() - 30 * 864e5).toISOString();
+      const [saude, caixa, prod, reels, mud] = await Promise.all([
+        db.rpc("cw_vigilancia"), dadosCaixa(),
+        db.from("esteira_cortes").select("id,lote_id,titulo,ordem,estado,etapa,producao_seg,consumo,iniciado,terminado,atualizado,esteira_lotes(id,linha,revisor,pedido_por,teste_versao_id,estado)")
+          .in("estado", ["produzindo", "previa", "aprovado", "entregue"]).gte("atualizado", desde).order("id", { ascending: false }).limit(800),
+        db.rpc("cw_reels", { p_dias: 14 }),
+        fetch("agentes.json?t=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null)]);
+      VIG.dados = { saude: saude.data || null, erroSaude: saude.error ? saude.error.message : null, caixa: caixa || [], prod: prod.data || [],
+        reels: Array.isArray(reels.data) ? reels.data : [], mud: mud && Array.isArray(mud.mudancas) ? mud.mudancas : [] };
+      VIG.ts = Date.now();
+      VIG.criticos = itensVig().filter((x) => x.tom === "critico").length + faixaVig().filter((p) => p.tom === "critico").length;
+    })().finally(() => { VIG.carregando = null; });
+    return VIG.carregando;
+  }
+  function ultimaMudanca() {   // a última mudança do cw-agentes que chegou ao main (gravada pela publicação em agentes.json)
+    const m = ((VIG.dados || {}).mud || []).slice().sort((a, b) => String(b.ts).localeCompare(String(a.ts)))[0];
+    return m && m.ts ? m : null;
+  }
+  function faixaVig() {
+    const S = (VIG.dados || {}).saude;
+    if (!S) return [{ nome: "Saúde do sistema", tom: "neutro", texto: VIG.dados && VIG.dados.erroSaude ? "sem acesso: " + VIG.dados.erroSaude : "carregando…" }];
+    const idade = (iso) => (iso ? minutosDesde(iso) : Infinity), out = [];
+    {   // servidor da esteira: manda sinal a cada minuto; liga 7h30 e desliga 20h30 nos dias úteis
+      const sv = S.servidor || {}, m = idade(sv.ts), janela = naJanela(465, 1215, true);
+      let tom = m < 3 ? "ok" : m <= 10 ? "aviso" : janela ? "critico" : "neutro";
+      let texto = m < 3 ? "mandando sinal" : m <= 10 ? "sinal atrasado" : janela ? "sem sinal há mais de 10 min: a esteira pode ter parado" : "desligado (liga às 7h30 nos dias úteis)";
+      if (m <= 10 && sv.drive === false) { tom = "critico"; texto = "Google Drive desconectado"; }
+      else if (m <= 10 && Number(sv.disco) >= 85) { tom = Number(sv.disco) >= 93 ? "critico" : tom === "critico" ? tom : "aviso"; texto += ` · disco em ${sv.disco}%`; }
+      out.push({ nome: "Servidor da esteira", tom, texto, ts: sv.ts });
+    }
+    {   // robô publicador: roda a cada 30 min, das 7h às 22h
+      const v = S.publicador, m = idade(v), janela = naJanela(480, 1320);
+      out.push({ nome: "Robô publicador", ts: v, tom: m < 45 ? "ok" : m < 75 ? "aviso" : janela ? "critico" : "neutro",
+        texto: m < 45 ? "rodando (a cada 30 min, das 7h às 22h)" : m < 75 ? "atrasado" : janela ? "sem rodar há mais de 75 min: os aprovados não estão sendo postados" : "fora do horário dele" });
+    }
+    {   // robô do WhatsApp (FabI.Ano): cada volta lê o status dos reels
+      const w = S.whatsapp || {}, m = idade(w.visto), janela = naJanela(480, 1200, true), parados = w.parados || [];
+      let tom = !w.visto ? "neutro" : m < 20 ? "ok" : m < 60 ? "aviso" : janela ? "critico" : "neutro";
+      let texto = !w.visto ? "sem sinal registrado ainda" : m < 20 ? "rodando" : m < 60 ? "atrasado" : janela ? "sem rodar há mais de 1 h: quem manda reel não recebe resposta" : "fora do horário";
+      if (parados.length) { if (tom !== "critico") tom = "aviso"; texto += ` · ${parados.length} pedido${parados.length > 1 ? "s" : ""} sem começar há mais de 30 min`; }
+      out.push({ nome: "Robô do WhatsApp (FabI.Ano)", tom, texto, ts: w.visto });
+    }
+    {   // Jira: sincroniza a cada 5 min
+      const j = S.jira || {}, m = idade(j.ultima), ok = j.ok && m < 30;
+      out.push({ nome: "Jira", ts: j.ultima, tom: ok ? "ok" : "critico", texto: ok ? "sincronizando (a cada 5 min)" : j.ok === false ? "a última leitura falhou: " + (j.erro || "erro desconhecido") : "sem sincronizar há mais de 30 min" });
+    }
+    {   // agentes de leitura do OpenBot: avisa quando um passa de 24 h úteis sem ler a Central
+      const ags = S.agentes || [], parados = ags.filter((a) => horasUteis(a.ultimo_acesso || a.token_criado) > 24);
+      const ult = ags.map((a) => a.ultimo_acesso).filter(Boolean).sort().pop();
+      out.push({ nome: "Agentes de leitura", ts: ult, tom: !ags.length ? "neutro" : parados.length ? "aviso" : "ok",
+        texto: !ags.length ? "nenhum agente com token" : parados.length ? parados.map((a) => a.nome).join(", ") + " sem ler a Central há mais de 24 h úteis" : `${ags.length} lendo a Central` });
+    }
+    const mu = ultimaMudanca();
+    out.push({ nome: "Última mudança dos agentes (cw-agentes)", tom: "neutro", larga: true, ts: mu && mu.ts,
+      texto: mu ? [mu.autor, mu.resumo].filter(Boolean).join(" · ") : "nenhuma registrada ainda" });
+    return out;
+  }
+  function itensVig() {
+    const V = VIG.dados; if (!V) return [];
+    const out = [], agora = Date.now();
+    const mu = ultimaMudanca(), corteMud = mu && agora - new Date(mu.ts) < 48 * 3600000 ? mu : null;
+    const depois = (iso) => corteMud && iso && new Date(iso) > new Date(corteMud.ts) ? "depois da mudança de " + new Date(corteMud.ts).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : null;
+    for (const x of V.caixa) {
+      if (x.tipo === "previa") {
+        const parada = horasUteis(x.desde) > 24;
+        if (x.nivel === 1) out.push({ tipo: "ajuste", tom: "aviso", rotulo: soOuvir(x.c) ? "Confira de ouvido" : "Ajuste não ficou", c: x.c, l: x.l, desde: x.desde, titulo: x.c.titulo,
+          texto: "A conferência viu que o pedido não foi atendido" + (x.detalhe ? ": " + x.detalhe : "."), quem: nomePessoa(quemRevisa(x.l)) });
+        else if (parada) out.push({ tipo: "previa", tom: "aviso", rotulo: "Prévia parada", c: x.c, l: x.l, desde: x.desde, titulo: x.c.titulo,
+          texto: `Esperando quem revisa há ${Math.round(horasUteis(x.desde))} h úteis` + (x.nivel === 2 ? " · a conferência viu um defeito" : ""), quem: nomePessoa(quemRevisa(x.l)) });
+      } else if (x.tipo === "erro") {
+        const limite = /hit your (session|usage|weekly|5-hour)? ?limit/i.test(x.c.erro || "");
+        out.push({ tipo: "erro", tom: x.c.estado === "erro" ? "critico" : "aviso", rotulo: x.c.estado === "erro" ? "Erro" : "Não saiu", c: x.c, l: x.l, desde: x.desde, titulo: x.c.titulo,
+          texto: motivoErro(x.c.erro) || "sem motivo registrado", chave: chaveErro(x.c.erro), depois: depois(x.desde),
+          quem: limite ? "a gestão (trocar a conta do Claude)" : nomePessoa(quemRevisa(x.l)) });
+      }
+    }
+    // produção acima do normal: tempo ou custo bem acima da mediana do canal (últimos 40 cortes de cada linha)
+    const prod = V.prod.filter((c) => c.esteira_lotes && !c.esteira_lotes.teste_versao_id), porLinha = {};
+    for (const c of prod) if (c.estado !== "produzindo" && c.producao_seg > 0) (porLinha[c.esteira_lotes.linha || "cortes"] = porLinha[c.esteira_lotes.linha || "cortes"] || []).push(c);
+    const ref = Object.fromEntries(Object.entries(porLinha).map(([ln, cs]) => [ln, { t: medianaPos(cs.slice(0, 40).map((c) => c.producao_seg)),
+      us: medianaPos(cs.slice(0, 40).map((c) => Number((c.consumo || {}).custo_usd) || 0)) }]));
+    for (const c of prod) {
+      const l = c.esteira_lotes, r = ref[l.linha || "cortes"] || {};
+      if (c.estado === "produzindo") {
+        const s = correndoSeg(c);
+        if (r.t && s > Math.max(2 * r.t, 1800)) out.push({ tipo: "lento", tom: "aviso", rotulo: "Acima do normal", c, l, desde: c.iniciado, titulo: c.titulo,
+          texto: `Produzindo há ${duracao(s)}; o normal neste canal é ~${duracao(r.t)}`, quem: nomePessoa(quemRevisa(l)) });
+      } else if (agora - new Date(c.terminado || c.atualizado) < 864e5 && c.producao_seg > 0) {
+        const us = Number((c.consumo || {}).custo_usd) || 0;
+        const lento = r.t && c.producao_seg > Math.max(2.5 * r.t, 1800), caro = r.us && us > 2.5 * r.us && us > 1;
+        if (lento || caro) out.push({ tipo: "lento", tom: "neutro", rotulo: lento ? "Demorou demais" : "Custou demais", c, l, desde: c.terminado || c.atualizado, titulo: c.titulo,
+          texto: [lento ? `produção de ${duracao(c.producao_seg)} (normal ~${duracao(r.t)})` : null, caro ? `custo de US$ ${us.toFixed(2)} (normal ~US$ ${r.us.toFixed(2)})` : null].filter(Boolean).join(" · "),
+          quem: nomePessoa(quemRevisa(l)) });
+      }
+    }
+    for (const r of V.reels) {   // reel com link de envio aberto e sem arquivo
+      const u = r.upload;
+      if (u && u.estado === "aguardando" && new Date(u.vence) > agora)
+        out.push({ tipo: "reel", tom: minutosDesde(u.criado) > 24 * 60 ? "aviso" : "neutro", rotulo: "Aguardando arquivo", canal: "reels", desde: u.criado, titulo: "Reel " + (r.nome || r.id || ""),
+          texto: `Link de envio aberto, sem arquivo (vence ${horaBR(u.vence)})`, quem: r.quem || "quem pediu" });
+    }
+    const daFaixa = /^(servidor:offline|robo:postagem|jira|erro:)/;
+    for (const a of ((V.saude || {}).alertas || []).filter((a) => !daFaixa.test(a.chave)))
+      out.push({ tipo: "sistema", tom: a.nivel === "critico" ? "critico" : "aviso", rotulo: "Sistema", canalNome: "Sistema", desde: a.aberto, titulo: a.titulo, texto: a.texto, quem: "a gestão" });
+    for (const a of alertas().filter((a) => !["Agente", "Sistema"].includes(a.rotulo)))   // o que era a lista de Atenção do Início
+      out.push({ tipo: "atencao", tom: a.tom, rotulo: a.rotulo, canalNome: "Edição", desde: a.desde || null, titulo: a.texto, quem: a.quem || "a gestão", demanda: a.demanda });
+    const ordem = { critico: 0, aviso: 1, neutro: 2 };
+    return out.sort((a, b) => ordem[a.tom] - ordem[b.tom] || String(a.desde || "9").localeCompare(String(b.desde || "9")));
+  }
+  async function desenharVigilancia() {
+    if (!VIG.dados || Date.now() - VIG.ts > 60000) {
+      if (!VIG.dados) encher($("#vig-corpo"), h("div", { class: "vazio" }, "Carregando a ronda…"));
+      await carregarVig().catch((e) => { console.error(e); });
+      if (aba !== "vigilancia") return;
+    }
+    const podeAgir = !eu.leitura && (["gestor", "producao"].includes(eu.papel) || tenho("operacao"));
+    const recarregar = async () => { VIG.ts = 0; await carregarVig(); if (aba === "vigilancia") desenharVigilancia(); };
+    encher($("#vig-faixa"), faixaVig().map((p) => h("div", { class: "vig-peca tom-" + p.tom + (p.larga ? " larga" : "") },
+      h("div", { style: "display:flex;gap:8px;align-items:center;justify-content:space-between" }, h("b", {}, p.nome),
+        h("span", { class: "chip tom-" + p.tom }, { ok: "ok", aviso: "atenção", critico: "parado", neutro: "—" }[p.tom])),
+      h("span", { class: "nota" }, p.texto), p.ts ? h("span", { class: "nota" }, "último sinal " + horaBR(p.ts) + " (" + ha(p.ts) + ")") : null)));
+    const tentar = (c) => umaVez(async () => {
+      const { error } = await db.rpc("cw_esteira_corte", { p_corte: c.id, p_acao: "tentar" });
+      if (error) return alert(error.message);
+      recarregar();
+    });
+    const reatribuir = (l) => {
+      const emails = [...new Set([l.pedido_por, l.revisor, eu.email, ...D.editores.filter((e) => e.email && e.ativo !== false && !e.interno).map((e) => e.email)].filter(Boolean).map((x) => x.toLowerCase()))];
+      return h("select", { "aria-label": "Reatribuir quem revisa", style: "width:auto;padding:2px 8px;font-size:12px", onchange: async (ev) => {
+        if (!ev.target.value) return;
+        const { error } = await db.rpc("cw_esteira_revisor", { p_lote: l.id, p_revisor: ev.target.value === (l.pedido_por || "").toLowerCase() ? "" : ev.target.value, p_prazo: null });
+        if (error) return alert(error.message);
+        recarregar(); } },
+        h("option", { value: "" }, "Reatribuir…"), emails.filter((m) => m !== quemRevisa(l)).map((m) => h("option", { value: m }, nomePessoa(m))));
+    };
+    const abrirItem = (x) => {
+      if (x.demanda) return abrir(x.demanda);
+      if (x.c && x.c.estado === "previa") return verPrevia(x.c, { fila: [x.c], i: 0, fim: recarregar });
+      if (x.c) return acompanharCorte(x.c, null);
+      if (x.tipo === "reel") return trocarAba("reels");
+      if (x.tipo === "sistema") return trocarAba(tenho("servidor") && !eu.leitura ? "conexoes" : "vigilancia");
+    };
+    const linha = (x, filho) => h("div", { class: "alerta", style: filho ? "padding-left:44px;background:var(--surface-2)" : null },
+      h("span", { class: "chip tom-" + x.tom }, x.rotulo),
+      h("span", { class: "texto" }, h("b", {}, x.titulo), h("span", { class: "nota" }, " · " + (x.canalNome || nomeCanal(x.canal || (x.l && x.l.linha))) + (x.c && x.c.ordem ? ` · corte ${x.c.ordem}` : "")),
+        x.texto && x.texto !== x.titulo ? h("div", { class: "nota", style: "overflow-wrap:anywhere" }, String(x.texto).slice(0, 240)) : null,
+        h("div", { class: "nota" }, x.desde ? `desde ${horaBR(x.desde)} (${ha(x.desde)}) · ` : "", "quem age: ", h("b", {}, x.quem))),
+      x.depois ? h("span", { class: "chip tom-aviso", title: "Começou depois da última mudança do cw-agentes que chegou à produção" }, x.depois) : null,
+      podeAgir && x.tipo === "erro" && x.c.estado === "erro" ? h("button", { onclick: tentar(x.c) }, "Tentar de novo") : null,
+      podeAgir && x.l && ["previa", "ajuste", "erro"].includes(x.tipo) ? reatribuir(x.l) : null,
+      x.demanda || x.c || x.tipo === "reel" ? h("button", { onclick: () => abrirItem(x) }, x.c && x.c.estado === "previa" ? "Revisar" : "Abrir") : null);
+    const itens = itensVig(), grupos = {}, lista = [];
+    for (const x of itens) if (x.tipo === "erro" && x.chave) (grupos[x.chave] = grupos[x.chave] || []).push(x);
+    const feitos = new Set();
+    for (const x of itens) {
+      if (x.tipo !== "erro" || !x.chave || grupos[x.chave].length < 2) { lista.push(linha(x)); continue; }
+      if (feitos.has(x.chave)) continue;
+      feitos.add(x.chave);
+      const g = grupos[x.chave], aberto = VIG.abertos.has(x.chave), quem = [...new Set(g.map((y) => y.quem))];
+      const canais = [...new Set(g.map((y) => nomeCanal(y.l && y.l.linha)))], desde = g.map((y) => y.desde).sort()[0];
+      lista.push(h("div", { class: "alerta", style: "cursor:pointer", role: "button", "aria-expanded": String(aberto),
+        onclick: () => { aberto ? VIG.abertos.delete(x.chave) : VIG.abertos.add(x.chave); desenharVigilancia(); } },
+        h("span", { class: "chip tom-" + (g.some((y) => y.tom === "critico") ? "critico" : "aviso") }, "Erro repetido"),
+        h("span", { class: "texto" }, h("b", {}, `${motivoErro(x.c.erro).slice(0, 90)} · ${g.length} cortes`), h("span", { class: "nota" }, " · " + canais.join(", ")),
+          h("div", { class: "nota" }, `desde ${horaBR(desde)} (${ha(desde)}) · quem age: `, h("b", {}, quem.join(", ")))),
+        g.some((y) => y.depois) ? h("span", { class: "chip tom-aviso" }, g.find((y) => y.depois).depois) : null,
+        h("button", {}, aberto ? "Fechar" : "Ver os cortes")));
+      if (aberto) for (const y of g) lista.push(linha(y, true));
+    }
+    const nCrit = itens.filter((x) => x.tom === "critico").length;
+    encher($("#vig-corpo"),
+      h("h3", { class: "grupo" }, `Precisa de alguém (${itens.length})` + (nCrit ? ` · ${nCrit} crítico${nCrit > 1 ? "s" : ""}` : "")),
+      h("div", { class: "alertas" }, lista.length ? lista : h("div", { class: "vazio" }, "Nada esperando ninguém. A ronda está limpa.")),
+      h("p", { class: "nota" }, `Atualizado ${ha(VIG.ts)}. Prévia parada = mais de 24 h úteis esperando quem revisa. Acima do normal = mais que o dobro da mediana do canal. `,
+        eu.leitura ? "Agente de leitura: só vê, não age." : ""));
   }
 
   // quem é quem no episódio (1.84.0): o rosto de cada pessoa que a esteira achou; o time diz quem é host e quem é convidado
