@@ -870,7 +870,7 @@
 
   <section id="aba-agenda" hidden>
     <header class="cabeca"><p class="kicker">Planejar</p><h1>Agenda</h1><p class="sub">Gravações do CW Cast e dos roteiros, uma por evento na agenda do Google "CW Studios · Gravações". Mudou a data lá, muda aqui (e vice-versa).</p></header>
-    <div id="ag-corpo"></div>
+    <div id="agenda-corpo"></div>
   </section>
 
   <section id="aba-cast" hidden>
@@ -2486,7 +2486,7 @@
     return `Google Agenda: ${ok}${a.ok === false && a.erro ? " · a última volta falhou: " + a.erro : ""}${a.pendentes ? ` · ${a.pendentes} indo para lá` : ""}${a.convites === false ? " · sem convites (os video makers vão na descrição)" : ""}`;
   }
   async function desenharAgenda() {
-    const alvo = $("#ag-corpo");
+    const alvo = $("#agenda-corpo");   // (1.97.1) "ag-corpo" é da Oficina
     if (!castDb && window.iniciarCast && !eu.leitura && ["gestor", "producao"].includes(eu.papel)) abrirCast();   // o CW Cast carrega em segundo plano e manda as gravações
     if (!AG.linhas || Date.now() - AG.ts > 30000) {
       if (!AG.linhas) encher(alvo, h("div", { class: "vazio" }, "Carregando a agenda…"));
@@ -6281,9 +6281,10 @@
     }
     {   // (1.97.0) Google Agenda: a agenda-sync roda a cada 5 min; vermelho com 1 h sem sincronizar
       const a = S.agenda || {}, m = idade(a.ultimo_ok);
-      let tom = !a.visto ? "neutro" : m < 15 ? "ok" : m < 60 ? "aviso" : "critico";
-      let texto = !a.visto ? "ainda não ligada (falta a conta de serviço)" : m < 15 ? "sincronizando (a cada 5 min)" : m < 60 ? "atrasada" : "sem sincronizar há mais de 1 h: a agenda do Google pode estar desatualizada";
-      if (a.visto && a.ok === false) texto += " · a última volta falhou: " + (a.erro || "erro desconhecido");
+      const naoLigada = !a.visto || (!a.ultimo_ok && /falta o segredo/.test(a.erro || ""));   // (1.97.1) antes de ligar o Google: cinza, não parado
+      let tom = naoLigada ? "neutro" : m < 15 ? "ok" : m < 60 ? "aviso" : "critico";
+      let texto = naoLigada ? "ainda não ligada (falta a conta de serviço)" : m < 15 ? "sincronizando (a cada 5 min)" : m < 60 ? "atrasada" : "sem sincronizar há mais de 1 h: a agenda do Google pode estar desatualizada";
+      if (a.visto && a.ok === false && !naoLigada) texto += " · a última volta falhou: " + (a.erro || "erro desconhecido");
       if (a.erros) { if (tom === "ok") tom = "aviso"; texto += ` · ${a.erros} ${a.erros > 1 ? "gravações não foram" : "gravação não foi"} para o Google`; }
       if (a.visto && a.convites === false) texto += " · sem convites";
       out.push({ nome: "Google Agenda", tom, texto, ts: a.ultimo_ok || a.visto });
