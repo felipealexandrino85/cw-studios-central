@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap">
 <!-- a versão no endereço obriga o navegador a baixar o módulo novo a cada publicação (suba junto com cada mudança) -->
 <link rel="stylesheet" href="cast.css?v=2026-12-28b">
-<script src="cast.js?v=2026-12-28d"></script>
+<script src="cast.js?v=2026-12-28f"></script>
 <script src="roteiros.js?v=2026-12-28e"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -274,6 +274,13 @@
   .alerta { padding: 12px 20px; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; border-top: 1px solid var(--line-soft); }
   .alerta:first-child { border-top: 0; }
   .alerta .texto { flex: 1 1 260px; min-width: 0; color: var(--text-dim); }
+  .vazio-uma { display: flex; gap: 10px; align-items: center; color: var(--text-dim); font-size: 14px; padding: 8px 4px; }
+  .vazio-uma img { width: 30px; height: auto; flex: none; }
+  .ini-pend { display: grid; gap: 10px; }
+  .ini-pend .cab { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .ini-pend .cab h3 { margin: 0; font-size: 18px; }
+  .ini-pend details > summary { cursor: pointer; color: var(--text-dim); font-size: 14px; padding: 4px 2px; }
+  .numero small + small { display: block; margin-top: 2px; opacity: .8; }
   .vig-faixa { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 18px; }
   .vig-peca { display: grid; gap: 3px; padding: 10px 14px; border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--surface); border-left: 6px solid var(--line); min-width: 0; }
   .vig-peca.tom-ok { border-left-color: #2e9e5b; } .vig-peca.tom-aviso { border-left-color: #ffb600; } .vig-peca.tom-critico { border-left-color: #d93b3b; background: var(--critico-bg); }
@@ -607,13 +614,9 @@
 
   <!-- gestão -->
   <section id="aba-inicio" hidden>
-    <div class="hero"><header class="cabeca"><p class="kicker js-ola">Bem-vindo de volta</p><h1>Como está o estúdio hoje?</h1><p class="sub">O que precisa da sua atenção e quem está editando agora.</p></header><div class="numeros" id="ini-numeros"></div></div>
-    <h3 class="grupo" id="ini-caixa-tit" hidden>Caixa: o que precisa de você</h3>
-    <div id="ini-caixa" hidden></div>
-    <h3 class="grupo" id="ini-alertas-tit">Atenção</h3>
-    <div class="alertas" id="ini-alertas"></div>
-    <h3 class="grupo">Editando agora</h3>
-    <div class="aovivo" id="ini-aovivo"></div>
+    <div class="hero"><header class="cabeca"><p class="kicker js-ola">Bem-vindo de volta</p><h1>Para você hoje</h1><p class="sub" id="ini-sub">O que pede você, do mais urgente para o menos.</p></header><div class="numeros" id="ini-numeros"></div></div>
+    <div id="ini-pend"></div>
+    <div id="ini-blocos" style="display:grid;gap:14px"></div>
   </section>
 
   <section id="aba-vigilancia" hidden>
@@ -1013,12 +1016,12 @@
   const AJUSTES = ["agentes", "conhecimento", "ferramentas", "padrao", "gestao", "permissoes", "conexoes", "servidor"];
   const VE = {   // o que cada papel vê (igual a antes de 1.90.0); a Sala saiu do menu e abre pelo "Modo TV" de Ao vivo
     gestor: ["inicio", "roteiros", "vigilancia", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "relatorio", "agentes", "conhecimento", "ferramentas", "padrao", "gestao", "permissoes", "conexoes", "servidor"],
-    producao: ["roteiros", "vigilancia", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "agentes"],
+    producao: ["inicio", "roteiros", "vigilancia", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "agentes"],
     editor: ["meudia", "roteiros", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "entregas", "agentes", "ferramentas"],
     solicitante: ["sala"],   // Pedir edição e Meus pedidos saíram do menu em 26/11/2026 (sem uso)
   };
   const EXTRAS = { gestor: ["sala"], producao: ["sala"], editor: ["sala"], solicitante: [] };   // abas sem item no menu
-  const INICIAL = { gestor: "inicio", producao: "cast", editor: "meudia", solicitante: "sala" };   // a produção segue abrindo no CW Cast › Hoje
+  const INICIAL = { gestor: "inicio", producao: "inicio", editor: "meudia", solicitante: "sala" };   // (1.96.0) a produção ganhou um Início próprio
   const SECAO = Object.fromEntries(ITENS_MENU.map(([id, , sec]) => [id, sec]));
   // permissões extras (aba Permissões): o que a gestão liberou para esta pessoa além do papel dela
   const tenho = (x) => eu.papel === "gestor" || (eu.extras || []).includes(x);
@@ -1115,6 +1118,7 @@
 
   let eu = { email: "", papel: null, editor: null };   // quem está logado (papel real, decidido pelo banco)
   let visao = { papel: null, editor: null };           // como a página está sendo vista (gestão pode simular)
+  const INI = { filtro: "tudo", caixa: null, caixaTs: 0, rot: null, rotTs: 0, n: 0, timerCast: null, carregando: null, tentou: 0 };   // Início (1.96.0)
   const VIG = { dados: null, ts: 0, criticos: 0, abertos: new Set(), carregando: null };   // Vigilância (1.95.0)
   let D = { alertasSis: [], demandas: [], editores: [], aovivo: [], edicoes: [], entregas: [], gestores: [], producao: [], ajustes: [], regras: [], posicoes: {}, eventos: {}, jira: [], jiraSync: null, previas: {}, kit: [] };
   const TRABALHOS = { edicao: "Edição", cortes: "Cortes", capa: "Capa", foto: "Foto", copy: "Copy", roteiro: "Roteiro", outro: "Outros" };
@@ -1349,8 +1353,8 @@
   function contadorN(id) {
     let n = 0;
     if (id === "vigilancia") n = VIG.criticos;
+    if (id === "inicio" || id === "meudia") n = INI.n || 0;
     if (id === "pedidos") n = meusPedidos().filter((d) => d.status === "em_revisao").length;
-    if (id === "meudia") n = D.demandas.filter((d) => d.editor_slug === visao.editor && d.status === "refazer").length;
     if (id === "cast") n = castCont.painel || 0;   // o que pede ação no CW Cast › Hoje
     if (id === "publicacao" && ["gestor", "producao"].includes(eu.papel)) n = PUB.lista.filter((x) => x.estado === "aguardando").length;
     return n;
@@ -1666,27 +1670,186 @@
     const ordem = { critico: 0, aviso: 1, neutro: 2 };
     return out.sort((a, b) => ordem[a.tom] - ordem[b.tom]);
   }
+  // Início "Para você hoje" (1.96.0): uma lista só com o que pede a pessoa (Caixa, Publicação aguardando, CW Cast › Hoje,
+  // Roteiros em atraso e a Vigilância em que ela age), do crítico ao de hoje; parado há mais de 14 dias fica em "Parados", fechado.
+  const ORD_TOM = { critico: 0, atrasado: 1, hoje: 2 };
+  const TOM_CHIP = { critico: "tom-critico", atrasado: "tom-aviso", hoje: "tom-neutro" };
+  const ORIGENS = [["caixa", "Caixa"], ["publicacao", "Publicação"], ["cast", "CW Cast"], ["roteiros", "Roteiros"], ["demandas", "Demandas"], ["vigilancia", "Vigilância"]];
+  const NOME_ORIGEM = Object.fromEntries(ORIGENS);
+  const nadaPendente = (txt) => h("div", { class: "vazio-uma" }, h("img", { src: "mascote.png", alt: "" }), txt || "Nada pendente ✓");
+  const fNum = (v) => v == null || isNaN(v) ? "—" : Math.round(v).toLocaleString("pt-BR");
+  const sNum = (v) => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : "") + Math.round(v).toLocaleString("pt-BR");
+  const primeiroNome = (t) => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().split(/\s+/)[0] || "";
+  const diaISO = (d) => d ? d + "T12:00:00" : null;
+  const ROT_ATRASO = 14;   // igual a roteiros.js: aprovado há mais de 14 dias sem gravar
+  const diasDesde = (iso) => iso ? Math.floor((Date.now() - new Date(iso)) / 864e5) : 0;
+  const paradoIni = (x) => !x.fixo && x.desde && Date.now() - new Date(x.desde) > 14 * 864e5;
+  function emailDaVisao() {
+    if (visao.papel === "editor") return ((D.editores.find((e) => e.slug === visao.editor) || {}).email || "").toLowerCase();
+    return (eu.email || "").toLowerCase();
+  }
+  function carregarInicio(papel) {   // uma leva por vez: quem chama durante a leva espera a mesma (1.96.1: voltar na hora fazia um laço que travava a página)
+    if (INI.carregando) return INI.carregando;
+    if (Date.now() - INI.tentou < 15000) return Promise.resolve();   // falhou agora há pouco: não insiste a cada desenho
+    INI.tentou = Date.now();
+    INI.carregando = carregarInicioAgora(papel).catch((e) => console.error(e)).finally(() => { INI.carregando = null; });
+    return INI.carregando;
+  }
+  async function carregarInicioAgora(papel) {
+    {
+      if (papel === "editor") {
+        if (!INI.caixa || Date.now() - INI.caixaTs > 30000) { INI.caixa = await dadosCaixa(); INI.caixaTs = Date.now(); }
+        return;
+      }
+      if (!castDb && window.iniciarCast) abrirCast();   // o CW Cast carrega em segundo plano; quando chega, o Início se redesenha
+      const pedidos = [];
+      if (!VIG.dados || Date.now() - VIG.ts > 60000) pedidos.push(carregarVig().catch((e) => console.error(e)));
+      if (!INI.rot || Date.now() - INI.rotTs > 120000) pedidos.push(db.from("roteiros").select("chave,titulo,canal,estado,aprovado_em,gravado_em,excluido_em")
+        .eq("no_jira", true).eq("estado", "aprovado").is("gravado_em", null).is("excluido_em", null).limit(2000)
+        .then(({ data }) => { INI.rot = data || []; INI.rotTs = Date.now(); }));
+      await Promise.all(pedidos);
+    }
+  }
+  function pendencias(papel) {
+    const meu = emailDaVisao(), meuNome = nomePessoa(meu), meuPrimeiro = primeiroNome(meuNome), out = [];
+    const recarregar = () => { INI.caixaTs = 0; INI.tentou = 0; VIG.ts = 0; desenhar(); };
+    // Caixa: o que eu reviso (e as versões de estilo), como em "Minhas"
+    const caixa = papel === "editor" ? INI.caixa || [] : (VIG.dados || {}).caixa || [];
+    for (const x of caixa) {
+      if (!(x.tipo === "versao" || quemRevisa(x.l) === meu)) continue;
+      const tom = x.tipo === "erro" ? "critico" : x.nivel <= 2 ? "atrasado" : x.tipo === "previa" && horasUteis(x.desde) > 24 ? "atrasado" : "hoje";
+      out.push({ origem: "caixa", tom, rotulo: x.rotulo, titulo: x.c ? x.c.titulo : `Versão ${x.v.versao} do estilo`,
+        texto: [x.l ? nomeCanal(x.l.linha) : null, x.detalhe ? String(x.detalhe).slice(0, 140) : null].filter(Boolean).join(" · "), desde: x.desde, previa: x.tipo === "previa" ? x.c : null,
+        botao: x.tipo === "previa" ? "Revisar" : "Abrir",
+        abrir: () => x.tipo === "previa" ? verPrevia(x.c, { fila: [x.c], i: 0, fim: recarregar })
+          : x.tipo === "versao" ? (trocarAba("reels"), EST.vista = "estilos", desenharEsteira()) : acompanharCorte(x.c, null) });
+    }
+    if (papel === "editor") {   // demandas comigo: ajuste pedido e atribuídas
+      for (const d of D.demandas.filter((d) => d.editor_slug === visao.editor && ["refazer", "nova"].includes(d.status))) {
+        const e = D.eventos[d.id];
+        out.push({ origem: "demandas", tom: d.status === "refazer" ? "atrasado" : "hoje", rotulo: d.status === "refazer" ? "Ajuste pedido" : "Atribuída", titulo: `${codigo(d)} ${d.titulo}`,
+          texto: [d.status === "refazer" && e ? "O que mudar: " + (e.categoria ? `[${MOTIVOS[e.categoria]}] ` : "") + (e.detalhe || "") : null, `Diga ao Claude: pega a ${codigo(d)}`].filter(Boolean).join(" · "),
+          desde: d.atualizado, fixo: true, botao: "Abrir", abrir: () => abrir(d.id) });
+      }
+      return ordenarPend(out);
+    }
+    // Publicação aguardando: uma linha com o total por canal
+    if (podeAprovar()) {
+      const ag = PUB.lista.filter((x) => x.estado === "aguardando");
+      if (ag.length) {
+        const por = {};
+        for (const x of ag) { const n = (PROG_PUB.find(([id]) => id === progPub(x)) || [0, progPub(x)])[1]; por[n] = (por[n] || 0) + 1; }
+        const desde = ag.map((x) => x.criado).filter(Boolean).sort()[0];
+        out.push({ origem: "publicacao", tom: desde && horasUteis(desde) > 24 ? "atrasado" : "hoje", rotulo: "Aprovar", fixo: true,
+          titulo: `${ag.length} ${ag.length === 1 ? "vídeo pronto" : "vídeos prontos"} para publicar`, texto: Object.entries(por).map(([n, k]) => `${n} (${k})`).join(" · ") + (desde ? ` · o mais antigo chegou ${ha(desde)}` : ""),
+          botao: "Abrir", abrir: () => trocarAba("publicacao") });
+      }
+    }
+    // CW Cast › Hoje: o item vai para quem é o dono; sem dono (ou dono que não é ninguém da Central), para a produção e a gestão
+    const cr = castDb && window.castResumo ? window.castResumo() : null;
+    if (cr) {
+      const conhecidos = new Set([...(D.producao || []), ...(D.gestores || []), ...D.editores.map((e) => e.email || "")].filter(Boolean).map((m) => primeiroNome(nomePessoa(m))));
+      for (const it of cr.itens) {
+        const dono = primeiroNome(it.dono);
+        if (dono && dono !== meuPrimeiro && !(papel === "gestor" && !conhecidos.has(dono))) continue;
+        out.push({ origem: "cast", tom: it.tom, rotulo: it.rotulo, titulo: it.titulo, texto: [it.texto, it.dono ? "com " + it.dono : null].filter(Boolean).join(" · "),
+          desde: diaISO(it.desde), botao: "Abrir", abrir: () => { trocarAba("cast"); setTimeout(() => window.castAbrir && window.castAbrir(it), 60); } });
+      }
+    }
+    // Roteiros em atraso: aprovados há mais de 14 dias sem gravação (a gravação é da produção)
+    for (const r of INI.rot || []) {
+      const d = diasDesde(r.aprovado_em);
+      if (d <= ROT_ATRASO) continue;
+      out.push({ origem: "roteiros", tom: "atrasado", rotulo: "Atrasado", titulo: r.titulo, texto: `${r.chave}${r.canal ? " · " + r.canal : ""} · aprovado há ${d} dias, sem gravação`,
+        desde: new Date(new Date(r.aprovado_em).getTime() + ROT_ATRASO * 864e5).toISOString(), botao: "Ver roteiro",
+        abrir: () => { window.__rotFiltro = Object.assign(window.__rotFiltro || {}, { aba: "atraso", busca: r.chave }); trocarAba("roteiros"); } });
+    }
+    // Vigilância: o que eu tenho de agir (prévias e erros já vêm da Caixa)
+    const tomVig = { critico: "critico", aviso: "atrasado", neutro: "hoje" };
+    for (const x of itensVig()) {
+      if (["previa", "ajuste", "erro"].includes(x.tipo)) continue;
+      if (!(x.quem === meuNome || (papel === "gestor" && /^a gestão/.test(x.quem || "")))) continue;
+      out.push({ origem: x.tipo === "atencao" ? "demandas" : "vigilancia", tom: tomVig[x.tom] || "hoje", rotulo: x.rotulo, titulo: x.titulo,
+        texto: x.texto && x.texto !== x.titulo ? String(x.texto).slice(0, 160) : "", desde: x.desde, botao: "Abrir",
+        abrir: () => x.demanda ? abrir(x.demanda) : x.c ? acompanharCorte(x.c, null) : trocarAba(x.tipo === "reel" ? "reels" : "vigilancia") });
+    }
+    if (papel === "gestor") for (const p of faixaVig().filter((p) => p.tom === "critico"))
+      out.push({ origem: "vigilancia", tom: "critico", rotulo: "Parado", titulo: p.nome, texto: p.texto, desde: p.ts || null, fixo: true, botao: "Abrir", abrir: () => trocarAba("vigilancia") });
+    return ordenarPend(out);
+  }
+  function atualizarContador(id) {   // só o número do item no menu, sem refazer o menu
+    const b = document.querySelector(`.sb-item[data-aba="${id}"]`); if (!b) return;
+    const velho = b.querySelector(".sb-count"), novo = contador(id);
+    if (velho) velho.remove(); if (novo) b.insertBefore(novo, b.querySelector(".sb-caret"));
+  }
+  const ordenarPend = (xs) => xs.sort((a, b) => ORD_TOM[a.tom] - ORD_TOM[b.tom] || String(a.desde || "9").localeCompare(String(b.desde || "9")));
+  function linhaPend(x) {
+    return h("div", { class: "alerta" },
+      h("span", { class: "chip " + TOM_CHIP[x.tom] }, x.rotulo),
+      h("span", { class: "texto" }, h("b", {}, x.titulo),
+        h("div", { class: "nota" }, [NOME_ORIGEM[x.origem], x.texto, x.desde ? "desde " + ha(x.desde).replace(/^há /, "há ") : null].filter(Boolean).join(" · "))),
+      x.abrir ? h("button", { onclick: x.abrir }, x.botao || "Abrir") : null);
+  }
+  function blocoPendencias(alvo, itens) {
+    const ativos = itens.filter((x) => !paradoIni(x)), parados = itens.filter(paradoIni);
+    const origens = ORIGENS.filter(([k]) => ativos.some((x) => x.origem === k));
+    if (INI.filtro !== "tudo" && !origens.some(([k]) => k === INI.filtro)) INI.filtro = "tudo";
+    const vis = ativos.filter((x) => INI.filtro === "tudo" || x.origem === INI.filtro), previas = vis.filter((x) => x.previa).map((x) => x.previa);
+    const filtro = (k, nome, n) => h("button", { class: "chip" + (INI.filtro === k ? " tom-ok" : ""), style: "cursor:pointer;border:0", "aria-pressed": String(INI.filtro === k),
+      onclick: () => { INI.filtro = k; desenhar(); } }, `${nome} (${n})`);
+    INI.n = ativos.length;
+    encher(alvo, !itens.length ? nadaPendente() : h("div", { class: "card ini-pend" },
+      h("div", { class: "cab" }, h("h3", {}, `Para você hoje (${ativos.length})`),
+        previas.length ? h("button", { class: "botao amarelo peq", title: "Abre uma prévia atrás da outra. Atalhos: A aprova, M pede mudança, → pula",
+          onclick: () => verPrevia(previas[0], { fila: previas, i: 0, fim: () => { INI.caixaTs = 0; INI.tentou = 0; VIG.ts = 0; desenhar(); } }) }, `Revisar em sequência (${previas.length})`) : null),
+      origens.length > 1 ? h("div", { class: "chips" }, filtro("tudo", "Tudo", ativos.length), origens.map(([k, n]) => filtro(k, n, ativos.filter((x) => x.origem === k).length))) : null,
+      vis.length ? h("div", { class: "alertas" }, vis.map(linhaPend)) : nadaPendente(),
+      parados.length ? h("details", {}, h("summary", {}, `Parados há mais de 14 dias (${parados.length})`), h("div", { class: "alertas" }, parados.map(linhaPend))) : null));
+  }
+  function numerosInicio(papel) {
+    const cr = castDb && window.castResumo ? window.castResumo() : null, nu = cr && cr.numeros;
+    const n = (v, t, extra) => h("div", { class: "numero" }, h("b", {}, v), h("small", {}, t), extra ? h("small", {}, extra) : null);
+    if (papel === "gestor") {
+      const V = VIG.dados, semana = Date.now() - 7 * 864e5, feitos = ((V && V.prod) || []).filter((c) => c.esteira_lotes && !c.esteira_lotes.teste_versao_id && c.estado !== "produzindo" && c.producao_seg > 0 && new Date(c.terminado || c.atualizado) > semana);
+      const porCanal = {};
+      for (const c of feitos) { const k = NOME_LINHA[c.esteira_lotes.linha || "cortes"] || c.esteira_lotes.linha; porCanal[k] = (porCanal[k] || 0) + 1; }
+      const med = medianaPos(feitos.map((c) => c.producao_seg));
+      return [
+        n(nu ? sNum(nu.ganho.s) : "—", "seguidores ganhos em 7 dias", nu ? `até ${dataBR(nu.fim)} · semana anterior ${sNum(nu.ganhoAnt.s)}` : "carregando o CW Cast…"),
+        n(nu && nu.meta.faltam != null ? fNum(nu.meta.faltam) : "—", nu ? `faltam para a meta de +${fNum(nu.meta.meta)}` : "meta de seguidores", nu && nu.meta.proj != null ? `projeção em ${dataBR(nu.meta.fimMeta)}: ${sNum(nu.meta.proj)} (${fNum(nu.meta.pct)}%)` : null),
+        n(nu ? fNum(nu.views.s) : "—", "views no Instagram em 7 dias", nu ? `semana anterior ${fNum(nu.viewsAnt.s)}` : null),
+        n(nu && nu.yt.dias ? fNum(nu.yt.org) : "—", "views orgânicas no YouTube em 7 dias", nu ? `data de corte: ${dataBR(nu.yt.ate)} (o YouTube fecha com 2 dias de atraso)` : null),
+        n(V ? String(feitos.length) : "—", "cortes produzidos em 7 dias", V ? [Object.entries(porCanal).map(([k, v]) => `${k} ${v}`).join(" · "), med ? `mediana ${duracao(med)} por corte` : null].filter(Boolean).join(" · ") || "nenhum ainda" : null)];
+    }
+    if (papel === "producao") {
+      const disp = (INI.rot || []).filter((r) => diasDesde(r.aprovado_em) <= ROT_ATRASO).length, grav = nu ? nu.gravacoes : null;
+      return [n(cr ? String(cr.total) : "—", "pendências no CW Cast › Hoje"), n(INI.rot ? String(disp) : "—", "roteiros disponíveis para gravar"),
+        n(grav ? String(grav.length) : "—", "gravações nesta semana", grav && grav.length ? grav.slice(0, 3).map((g) => `${dataBR(g.dia)} ${g.titulo}`).join(" · ") : null)];
+    }
+    return [];
+  }
+  function blocoGravacoes() {
+    const cr = castDb && window.castResumo ? window.castResumo() : null, g = cr ? cr.numeros.gravacoes.filter((x) => x.dia >= cr.hoje) : [];
+    if (!g.length) return null;
+    return [h("h3", { class: "grupo" }, "Próximas gravações (semana)"), h("div", { class: "alertas" }, g.map((x) => h("div", { class: "alerta" },
+      h("span", { class: "chip tom-neutro" }, dataBR(x.dia)), h("span", { class: "texto" }, h("b", {}, x.titulo)),
+      h("button", { onclick: () => { trocarAba("cast"); setTimeout(() => window.castAbrir && window.castAbrir({ dia: x.dia }), 60); } }, "Abrir"))))];
+  }
   function desenharInicio() {
-    const ds = D.demandas, semana = Date.now() - 7 * 864e5;
-    const finSemana = D.edicoes.filter((x) => x.status === "entregue" && x.fechado_em && new Date(x.fechado_em) > semana);
-    const vivas = linhasAoVivo().filter((l) => l.viva);
-    const editoresVivos = new Set(vivas.map((l) => l.ed.slug)).size;
-    encher($("#ini-numeros"), [[vivas.length, "vídeos sendo editados agora"],
-      [editoresVivos ? (vivas.length / editoresVivos).toFixed(1).replace(".", ",") : "–", "vídeos em paralelo por editor"],
-      [ds.filter((d) => d.status === "nova").length, "na fila"],
-      [ds.filter((d) => d.status === "em_revisao").length, "esperando aprovação"], [finSemana.length, "vídeos finalizados em 7 dias"],
-      [duracao(media(finSemana.map((x) => x.segundos_ativos))), "tempo ativo médio em 7 dias"]].map(numero));
-    // (1.95.0) a lista de Atenção mora na Vigilância; aqui fica o resumo e o caminho
-    const nv = VIG.ts ? itensVig().length : null, crit = VIG.criticos;
-    $("#ini-alertas-tit").textContent = "Atenção";
-    encher($("#ini-alertas"), h("div", { class: "alerta" },
-      h("span", { class: "chip " + (crit ? "tom-critico" : nv ? "tom-aviso" : "tom-ok") }, crit ? `${crit} crítico${crit > 1 ? "s" : ""}` : nv ? "atenção" : "tudo certo"),
-      h("span", { class: "texto" }, nv == null ? "Carregando a ronda…" : nv ? `${nv} ${nv === 1 ? "coisa precisa" : "coisas precisam"} de alguém: prévias paradas, erros, ajustes, prazos e a saúde do sistema.` : "Nada pedindo atenção agora."),
-      h("button", { onclick: () => trocarAba("vigilancia") }, "Abrir a Vigilância")));
-    encher($("#ini-aovivo"), vivas.length ? vivas.map(blocoEdicao) : h("div", { class: "vazio" }, "Ninguém editando neste momento."));
-    const veEsteira = abasDe(eu.papel).some((a) => ["esteira", "reels", "canal2", "dark", "nanquim", "glautin"].includes(a));
-    $("#ini-caixa").hidden = $("#ini-caixa-tit").hidden = !veEsteira;
-    if (veEsteira && (!CAIXA.ts || Date.now() - CAIXA.ts > 30000)) { CAIXA.ts = Date.now(); desenharCaixa($("#ini-caixa")); }
+    const papel = visao.papel === "producao" ? "producao" : "gestor";
+    const pronto = VIG.dados && INI.rot;
+    if ((!pronto || Date.now() - VIG.ts > 60000 || Date.now() - INI.rotTs > 120000) && !INI.carregando && Date.now() - INI.tentou >= 15000)
+      carregarInicio(papel).then(() => { if (aba === "inicio") desenharInicio(); });
+    const itens = pronto ? pendencias(papel) : [];
+    const crit = itens.filter((x) => !paradoIni(x) && x.tom === "critico").length, ativos = itens.filter((x) => !paradoIni(x)).length;
+    $("#ini-sub").textContent = !pronto ? "Carregando o que pede você…" : ativos ? `${ativos} ${ativos === 1 ? "coisa pede" : "coisas pedem"} você hoje.${crit ? " Comece pelas críticas." : ""}` : "Nada pendente agora.";
+    encher($("#ini-numeros"), numerosInicio(papel));
+    setTimeout(() => atualizarContador("inicio"), 0);
+    if (pronto) blocoPendencias($("#ini-pend"), itens); else encher($("#ini-pend"), h("div", { class: "vazio" }, "Carregando…"));
+    const vivas = papel === "gestor" ? linhasAoVivo().filter((l) => l.viva) : [];
+    encher($("#ini-blocos"),
+      vivas.length ? [h("h3", { class: "grupo" }, `Editando agora (${vivas.length})`), h("div", { class: "aovivo" }, vivas.map(blocoEdicao))] : null,
+      blocoGravacoes());
   }
 
   // ---------------------------------------------------------------- sprint do Jira
@@ -2093,6 +2256,7 @@
     carregarCortesCast().then(() => { if (castDb) castDb.puxar(); });
     window.iniciarCast({ db: castDb, rpc: (fn, p) => db.rpc(fn, p), user: { can: () => Promise.resolve(podeEditar) }, ajustarCard: ajustarCardCast, cortesNoDia: (d) => CORTES_CAST.dia ? (CORTES_CAST.dia[d] || { postados: 0, programados: 0 }) : null,
       aoMudarSecao: (secao, contadores) => {
+        if (aba === "inicio") { clearTimeout(INI.timerCast); INI.timerCast = setTimeout(() => { if (aba === "inicio") desenharInicio(); }, 400); }   // (1.96.0) dados do CW Cast chegaram
         castSecao = secao;
         const mudou = JSON.stringify(contadores || {}) !== JSON.stringify(castCont);
         castCont = contadores || {};
@@ -5826,7 +5990,7 @@
         if (x.nivel === 1) out.push({ tipo: "ajuste", tom: "aviso", rotulo: soOuvir(x.c) ? "Confira de ouvido" : "Ajuste não ficou", c: x.c, l: x.l, desde: x.desde, titulo: x.c.titulo,
           texto: "A conferência viu que o pedido não foi atendido" + (x.detalhe ? ": " + x.detalhe : "."), quem: nomePessoa(quemRevisa(x.l)) });
         else if (parada) out.push({ tipo: "previa", tom: "aviso", rotulo: "Prévia parada", c: x.c, l: x.l, desde: x.desde, titulo: x.c.titulo,
-          texto: `Esperando quem revisa há ${Math.round(horasUteis(x.desde))} h úteis` + (x.nivel === 2 ? " · a conferência viu um defeito" : ""), quem: nomePessoa(quemRevisa(x.l)) });
+          texto: `Esperando quem revisa ${horasUteis(x.desde) > 48 ? ha(x.desde) : "há " + Math.round(horasUteis(x.desde)) + " h úteis"}` + (x.nivel === 2 ? " · a conferência viu um defeito" : ""), quem: nomePessoa(quemRevisa(x.l)) });
       } else if (x.tipo === "erro") {
         const limite = /hit your (session|usage|weekly|5-hour)? ?limit/i.test(x.c.erro || "");
         out.push({ tipo: "erro", tom: x.c.estado === "erro" ? "critico" : "aviso", rotulo: x.c.estado === "erro" ? "Erro" : "Não saiu", c: x.c, l: x.l, desde: x.desde, titulo: x.c.titulo,
@@ -5909,7 +6073,8 @@
       podeAgir && x.tipo === "erro" && x.c.estado === "erro" ? h("button", { onclick: tentar(x.c) }, "Tentar de novo") : null,
       podeAgir && x.l && ["previa", "ajuste", "erro"].includes(x.tipo) ? reatribuir(x.l) : null,
       x.demanda || x.c || x.tipo === "reel" ? h("button", { onclick: () => abrirItem(x) }, x.c && x.c.estado === "previa" ? "Revisar" : "Abrir") : null);
-    const itens = itensVig(), grupos = {}, lista = [];
+    const todos = itensVig(), velho = (x) => x.desde && Date.now() - new Date(x.desde) > 14 * 864e5;   // (1.96.0) parado há mais de 14 dias: grupo fechado no fim
+    const itens = todos.filter((x) => !velho(x)), parados = todos.filter(velho), grupos = {}, lista = [];
     for (const x of itens) if (x.tipo === "erro" && x.chave) (grupos[x.chave] = grupos[x.chave] || []).push(x);
     const feitos = new Set();
     for (const x of itens) {
@@ -5930,7 +6095,8 @@
     const nCrit = itens.filter((x) => x.tom === "critico").length;
     encher($("#vig-corpo"),
       h("h3", { class: "grupo" }, `Precisa de alguém (${itens.length})` + (nCrit ? ` · ${nCrit} crítico${nCrit > 1 ? "s" : ""}` : "")),
-      h("div", { class: "alertas" }, lista.length ? lista : h("div", { class: "vazio" }, "Nada esperando ninguém. A ronda está limpa.")),
+      lista.length ? h("div", { class: "alertas" }, lista) : nadaPendente("Nada esperando ninguém ✓"),
+      parados.length ? h("details", { class: "ini-pend" }, h("summary", {}, `Parados há mais de 14 dias (${parados.length})`), h("div", { class: "alertas" }, parados.map((x) => linha(x)))) : null,
       h("p", { class: "nota" }, `Atualizado ${ha(VIG.ts)}. Prévia parada = mais de 24 h úteis esperando quem revisa. Acima do normal = mais que o dobro da mediana do canal. `,
         eu.leitura ? "Agente de leitura: só vê, não age." : ""));
   }
@@ -7349,32 +7515,29 @@ O token é pessoal: não compartilhe.`;
 
   // ---------------------------------------------------------------- editor
   const minhasEntregas = () => eu.papel === "editor" ? D.entregas : D.edicoes.filter((x) => x.editor_slug === visao.editor);  // prévia da gestão usa edicoes
-  function desenharMeuDia() {
+  function desenharMeuDia() {   // (1.96.0) Início do editor: 3 números, "Para você hoje" e só as listas que têm itens
     const slug = visao.editor, ed = D.editores.find((e) => e.slug === slug);
-    $("#md-titulo").textContent = visao.papel === eu.papel ? "O que vamos editar hoje?" : `O dia de ${ed ? ed.nome.split(" ")[0] : "o editor"}`;
+    $("#md-titulo").textContent = visao.papel === eu.papel ? "Para você hoje" : `O dia de ${ed ? ed.nome.split(" ")[0] : "o editor"}`;
+    if ((!INI.caixa || Date.now() - INI.caixaTs > 30000) && !INI.carregando && Date.now() - INI.tentou >= 15000) carregarInicio("editor").then(() => { if (aba === "meudia") desenharMeuDia(); });
     const minhas = (st) => D.demandas.filter((d) => d.editor_slug === slug && d.status === st);
     const disponiveis = D.demandas.filter((d) => d.status === "nova" && !d.editor_slug).sort(ordenarFila);
     const meusAbertos = linhasAoVivo().filter((l) => l.ed.slug === slug);
     const semana = Date.now() - 7 * 864e5;
     const semanaXs = minhasEntregas().filter((x) => x.status === "entregue" && x.fechado_em && new Date(x.fechado_em) > semana);
-    encher($("#md-numeros"), [[meusAbertos.length, "vídeos abertos comigo"], [minhas("refazer").length, "ajustes pedidos"], [minhas("nova").length, "atribuídas a mim"],
-      [semanaXs.length, "entregues em 7 dias"], [duracao(media(semanaXs.map((x) => x.segundos_ativos))), "meu tempo ativo médio (7 dias)"]].map(numero));
-    const dica = (d) => h("div", { class: "dica" }, "Diga ao Claude: ", h("code", {}, `pega a ${codigo(d)}`));
-    const ajuste = (d) => { const e = D.eventos[d.id]; return e ? h("div", { class: "sub" }, h("b", {}, "O que mudar: "), e.categoria ? `[${MOTIVOS[e.categoria]}] ` : "", e.detalhe || "") : null; };
-    const grupo = (titulo, itens, render, vazio) => [h("h3", { class: "grupo" }, `${titulo} (${itens.length})`),
-      itens.length ? h("div", { class: "grade-cartoes" }, itens.map(render)) : h("div", { class: "vazio" }, vazio)];
-    const edAtual = D.editores.find((e) => e.slug === slug);
     const meusCards = D.jira.filter((c) => c.status_categoria !== "done" && editorDoCard(c) && editorDoCard(c).slug === slug)
       .sort((a, b) => a.status_ordem - b.status_ordem || (a.prazo || "9").localeCompare(b.prazo || "9"));
-    encher($("#md-conteudo"),
-      grupo("Seus cards da sprint", meusCards, (c) => cartaoJira(c, h("div", { class: "dica" }, "Diga ao Claude: ", h("code", {}, `vamos fazer o ${c.chave}`))),
-        edAtual && !edAtual.jira_id && !D.jira.some((c) => editorDoCard(c) && editorDoCard(c).slug === slug) ? "A gestão ainda não ligou você à sua conta do Jira." : "Nenhum card seu aberto na sprint."),
-      grupo("Ajustes pedidos", minhas("refazer"), (d) => cartao(d, [ajuste(d), dica(d)]), "Nenhum ajuste pendente."),
-      h("h3", { class: "grupo" }, `Editando (${meusAbertos.length})`),
-      meusAbertos.length ? h("div", { class: "aovivo" }, meusAbertos.map(blocoEdicao)) : h("div", { class: "vazio" }, "Nenhum vídeo aberto agora."),
-      grupo("Atribuídas a você", minhas("nova").sort(ordenarFila), (d) => cartao(d, dica(d)), "Nada atribuído a você."),
-      grupo("Disponíveis na fila", disponiveis.slice(0, 9), (d) => cartao(d, dica(d)), "Fila vazia."),
-      grupo("Esperando aprovação de quem pediu", minhas("em_revisao"), (d) => cartao(d), "Nada esperando aprovação."),
+    encher($("#md-numeros"), [[meusCards.length, "meus cards na sprint"], [minhas("refazer").length, "ajustes pedidos"], [semanaXs.length, "entregues em 7 dias"]].map(numero));
+    const dica = (d) => h("div", { class: "dica" }, "Diga ao Claude: ", h("code", {}, `pega a ${codigo(d)}`));
+    const grupo = (titulo, itens, render) => itens.length ? [h("h3", { class: "grupo" }, `${titulo} (${itens.length})`), h("div", { class: "grade-cartoes" }, itens.map(render))] : null;
+    const edAtual = D.editores.find((e) => e.slug === slug), pend = h("div");
+    blocoPendencias(pend, INI.caixa ? pendencias("editor") : []);
+    setTimeout(() => atualizarContador("meudia"), 0);
+    encher($("#md-conteudo"), pend,
+      grupo("Seus cards da sprint", meusCards, (c) => cartaoJira(c, h("div", { class: "dica" }, "Diga ao Claude: ", h("code", {}, `vamos fazer o ${c.chave}`)))),
+      edAtual && !edAtual.jira_id && !meusCards.length ? h("p", { class: "nota" }, "A gestão ainda não ligou você à sua conta do Jira.") : null,
+      meusAbertos.length ? [h("h3", { class: "grupo" }, `Editando (${meusAbertos.length})`), h("div", { class: "aovivo" }, meusAbertos.map(blocoEdicao))] : null,
+      grupo("Disponíveis na fila", disponiveis.slice(0, 9), (d) => cartao(d, dica(d))),
+      grupo("Esperando aprovação de quem pediu", minhas("em_revisao"), (d) => cartao(d)),
       D.regras.filter((r) => r.ativa !== false).length ? h("details", {}, h("summary", {}, `Regras do time (${D.regras.filter((r) => r.ativa !== false).length}) · seu Claude já recebe estas regras`),
         h("ul", { style: "margin:8px 0 0;padding-left:18px;display:grid;gap:4px" }, D.regras.filter((r) => r.ativa !== false).map((r) => h("li", {}, r.tipo ? `[${TIPOS[r.tipo]}] ` : "", r.texto)))) : null);
   }
