@@ -1,74 +1,144 @@
 /* Portal CW Studios: Roteiros. Lista os roteiros do Jira (SCC e CONT) que a jira-sync copia para a tabela roteiros.
+   Disponível: aprovado e ainda não gravado. Em atraso: aprovado há mais de ATRASO_DIAS sem gravar. Gravado: marcado aqui.
    Chamado pela Central com CTX = { db, h, encher, papel }. */
 window.iniciarRoteiros = function (CTX) {
   "use strict";
   var h = CTX.h, encher = CTX.encher, db = CTX.db;
+  var ATRASO_DIAS = 14;
   var ROOT = document.getElementById("rot-root");
-  var EST = { aprovado: "Aprovado", em_revisao: "Em revisão", reprovado: "Reprovado" };
-  var F = window.__rotFiltro || (window.__rotFiltro = { estado: "aprovado", produto: "", canal: "", formato: "", busca: "" });
+  var ABAS = [["disponivel", "Disponíveis"], ["atraso", "Em atraso"], ["gravado", "Gravados"], ["revisao", "Em revisão no Jira"]];
+  var F = window.__rotFiltro || (window.__rotFiltro = { aba: "disponivel", produto: "", canal: "", formato: "", busca: "" });
+  if (!ABAS.some(function (a) { return a[0] === F.aba; })) F.aba = "disponivel";
   var dados = window.__rotDados || null;
 
-  function data(iso) { return iso ? new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "—"; }
+  function data(iso) { return iso ? new Date(iso.length === 10 ? iso + "T12:00:00" : iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "—"; }
+  function hoje() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function dias(iso) { return iso ? Math.floor((Date.now() - new Date(iso)) / 86400000) : 0; }
+  function abaDe(r) {
+    if (r.gravado_em) return "gravado";
+    if (r.estado !== "aprovado") return "revisao";
+    return dias(r.aprovado_em) > ATRASO_DIAS ? "atraso" : "disponivel";
+  }
+  function quem(email) { return email ? String(email).split("@")[0] : ""; }
   function opcoes(campo) {
     var vistos = {};
-    (dados.lista || []).forEach(function (r) { if (r[campo]) vistos[r[campo]] = (vistos[r[campo]] || 0) + 1; });
+    (dados.lista || []).forEach(function (r) { if (r[campo]) vistos[r[campo]] = 1; });
     return Object.keys(vistos).sort();
   }
   function filtrados() {
     var b = F.busca.trim().toLowerCase();
     return (dados.lista || []).filter(function (r) {
-      return (!F.estado || r.estado === F.estado) && (!F.produto || r.produto === F.produto) && (!F.canal || r.canal === F.canal) &&
+      return abaDe(r) === F.aba && (!F.produto || r.produto === F.produto) && (!F.canal || r.canal === F.canal) &&
         (!F.formato || r.formato === F.formato) &&
         (!b || (r.titulo + " " + r.chave + " " + (r.responsavel_nome || "")).toLowerCase().indexOf(b) >= 0);
+    }).sort(function (a, b2) {   // atraso e disponível: o mais antigo primeiro; gravado: o mais recente primeiro
+      if (F.aba === "gravado") return String(b2.gravado_em).localeCompare(String(a.gravado_em));
+      return String(a.aprovado_em || a.atualizado_jira).localeCompare(String(b2.aprovado_em || b2.atualizado_jira));
     });
   }
-  function seletor(campo, rotulo) {
-    var s = h("select", { "aria-label": rotulo, style: "width:auto;flex:0 0 auto", onchange: function () { F[campo] = s.value; desenhar(); } },
+  function seletor(campo, rotulo, corpo) {
+    var s = h("select", { "aria-label": rotulo, style: "width:auto;flex:0 0 auto", onchange: function () { F[campo] = s.value; tabela(corpo); } },
       h("option", { value: "" }, rotulo + ": todos"), opcoes(campo).map(function (v) { return h("option", { value: v }, v); }));
     s.value = F[campo];
     return s;
   }
+
+  // ver o roteiro sem sair da Central: o Google mostra a prévia do documento para quem tem acesso a ele
+  function ver(r) {
+    var d = h("dialog", { style: "width:min(980px,96vw);height:90vh;padding:0;border:0;border-radius:16px;overflow:hidden" });
+    var fechar = function () { d.close(); };
+    encher(d,
+      h("div", { style: "display:flex;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid #eee" },
+        h("strong", { style: "flex:1" }, r.titulo),
+        r.gravado_em ? null : h("button", { class: "botao peq", type: "button", onclick: function () { fechar(); marcar(r); } }, "Marcar gravado"),
+        h("a", { class: "botao peq leve", href: r.link, target: "_blank", rel: "noopener" }, "Abrir no Docs"),
+        h("button", { class: "botao peq leve", type: "button", onclick: fechar }, "Fechar")),
+      h("iframe", { src: "https://docs.google.com/document/d/" + encodeURIComponent(r.doc_id) + "/preview", title: "Roteiro " + r.titulo,
+        style: "width:100%;height:calc(90vh - 90px);border:0;background:#fff" }),
+      h("p", { class: "nota", style: "margin:4px 16px" }, "Não apareceu? Você precisa ter acesso ao documento no Google: use \"Abrir no Docs\"."));
+    d.addEventListener("close", function () { d.remove(); });
+    document.body.append(d);
+    d.showModal();
+  }
+
+  function marcar(r) {
+    var d = h("dialog", { style: "border:0;border-radius:16px;padding:20px;width:min(420px,92vw)" });
+    var campo = h("input", { type: "date", value: hoje(), max: hoje(), style: "width:100%" });
+    var aviso = h("p", { class: "nota", style: "min-height:1em;margin:8px 0 0" });
+    var ok = h("button", { class: "botao", type: "button", onclick: function () {
+      if (!campo.value) { aviso.textContent = "Escolha a data da gravação."; return; }
+      ok.disabled = true;
+      salvar(r, campo.value).then(function (erro) { if (erro) { aviso.textContent = erro; ok.disabled = false; } else d.close(); });
+    } }, "Marcar como gravado");
+    encher(d, h("h3", { style: "margin:0 0 4px" }, "Quando foi gravado?"), h("p", { class: "nota", style: "margin:0 0 12px" }, r.titulo), campo, aviso,
+      h("div", { style: "display:flex;gap:8px;justify-content:flex-end;margin-top:12px" },
+        h("button", { class: "botao leve", type: "button", onclick: function () { d.close(); } }, "Cancelar"), ok));
+    d.addEventListener("close", function () { d.remove(); });
+    document.body.append(d);
+    d.showModal();
+  }
+  function salvar(r, quando) {
+    return db.rpc("cw_roteiro_gravado", { p_chave: r.chave, p_data: quando }).then(function (res) {
+      if (res.error) return res.error.message;
+      return puxar().then(function () { return null; });
+    });
+  }
+  function desfazer(r) {
+    if (!confirm("Desmarcar a gravação de \"" + r.titulo + "\"? Ele volta para disponível ou em atraso.")) return;
+    salvar(r, null).then(function (erro) { if (erro) alert("Não consegui desmarcar: " + erro); });
+  }
+
   function desenhar() {
     if (!dados) return;
     if (dados.erro) { encher(ROOT, h("div", { class: "aviso erro" }, "Não consegui ler os roteiros: " + dados.erro)); return; }
-    var conta = { aprovado: 0, em_revisao: 0, reprovado: 0 };
-    (dados.lista || []).forEach(function (r) { conta[r.estado] = (conta[r.estado] || 0) + 1; });
-    var busca = h("input", { type: "search", placeholder: "Buscar por título, card ou responsável", value: F.busca, style: "flex:1 1 260px;width:auto" });
+    var conta = {};
+    (dados.lista || []).forEach(function (r) { var a = abaDe(r); conta[a] = (conta[a] || 0) + 1; });
     var corpo = h("div", {});
+    var busca = h("input", { type: "search", placeholder: "Buscar por título, card ou responsável", value: F.busca, style: "flex:1 1 260px;width:auto" });
     busca.addEventListener("input", function () { F.busca = busca.value; tabela(corpo); });   // só a lista muda: a busca não perde o foco
     var s = dados.sync || {};
     encher(ROOT,
-      h("div", { class: "segmentos", role: "tablist", style: "margin-bottom:12px" }, Object.keys(EST).map(function (k) {
-        return h("button", { role: "tab", "aria-selected": String(F.estado === k), onclick: function () { F.estado = k; desenhar(); } }, EST[k], h("em", {}, conta[k] || 0));
+      h("div", { class: "segmentos", role: "tablist", style: "margin-bottom:12px" }, ABAS.map(function (a) {
+        return h("button", { role: "tab", "aria-selected": String(F.aba === a[0]), onclick: function () { F.aba = a[0]; desenhar(); } }, a[1], h("em", {}, conta[a[0]] || 0));
       })),
-      h("div", { class: "acoes", style: "display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center" }, busca, seletor("produto", "Produto"), seletor("canal", "Canal"), seletor("formato", "Formato")),
+      h("div", { class: "acoes", style: "display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center" },
+        busca, seletor("produto", "Produto", corpo), seletor("canal", "Canal", corpo), seletor("formato", "Formato", corpo)),
+      F.aba === "atraso" ? h("p", { class: "nota", style: "margin:0 0 12px" }, "Aprovados há mais de " + ATRASO_DIAS + " dias e ainda não gravados. Gravou? Marque aqui.") : null,
       corpo,
       h("p", { class: "nota", style: "margin-top:12px" }, s.roteiros_ultima ? (s.roteiros_ok ? "Sincronizado com o Jira " + new Date(s.roteiros_ultima).toLocaleString("pt-BR") +
         " · " + (s.roteiros_total || 0) + " roteiros" : "A última sincronização com o Jira falhou: " + (s.roteiros_erro || "sem detalhe")) : "Ainda sem sincronização dos roteiros."));
     tabela(corpo);
   }
+  function colunaData(r) {
+    if (F.aba === "gravado") return h("td", {}, data(r.gravado_em), r.gravado_por ? h("div", { class: "nota" }, "por " + quem(r.gravado_por)) : null);
+    if (F.aba === "revisao") return h("td", {}, r.status || "—", r.revisao ? h("div", { class: "nota" }, r.revisao) : null);
+    var n = dias(r.aprovado_em);
+    return h("td", {}, data(r.aprovado_em), h("div", { class: "nota", style: F.aba === "atraso" ? "color:#c0392b;font-weight:600" : "" }, n === 0 ? "hoje" : "há " + n + (n === 1 ? " dia" : " dias")));
+  }
   function tabela(corpo) {
     var lista = filtrados();
+    var titulo = { gravado: "Gravado em", revisao: "Status no Jira" }[F.aba] || "Aprovado em";
     encher(corpo, lista.length ? h("div", { class: "tabela" }, h("table", {},
-        h("thead", {}, h("tr", {}, h("th", {}, "Roteiro"), h("th", {}, "Produto · canal"), h("th", {}, "Formato"), h("th", {}, "Responsável"),
-          h("th", {}, F.estado === "aprovado" ? "Aprovado em" : "Status no Jira"), h("th", {}, ""))),
-        h("tbody", {}, lista.map(function (r) {
-          return h("tr", {},
-            h("td", {}, h("strong", {}, r.titulo), h("div", { class: "nota" }, r.chave + (r.sprint ? " · " + r.sprint : "") + (r.revisao ? " · " + r.revisao : ""))),
-            h("td", {}, [r.produto, r.canal].filter(Boolean).join(" · ") || "—"),
-            h("td", {}, r.formato || "—"),
-            h("td", {}, r.responsavel_nome || "—"),
-            h("td", {}, F.estado === "aprovado" ? data(r.aprovado_em) : (r.status || "—")),
-            h("td", { style: "white-space:nowrap" },
-              h("a", { class: "botao peq", href: r.link, target: "_blank", rel: "noopener" }, "Abrir roteiro"), " ",
-              h("a", { class: "botao peq leve", href: "https://cardapio-web.atlassian.net/browse/" + r.chave, target: "_blank", rel: "noopener" }, "Card")));
-        })))) : h("p", { class: "nota" }, (dados.lista || []).length ? "Nenhum roteiro com esses filtros." :
-          "Nenhum roteiro ainda. Eles aparecem aqui depois da próxima sincronização com o Jira (a cada 5 minutos)."));
+      h("thead", {}, h("tr", {}, h("th", {}, "Roteiro"), h("th", {}, "Produto · canal"), h("th", {}, "Formato"), h("th", {}, "Responsável"), h("th", {}, titulo), h("th", {}, ""))),
+      h("tbody", {}, lista.map(function (r) {
+        return h("tr", {},
+          h("td", {}, h("strong", {}, r.titulo), h("div", { class: "nota" }, r.chave + (r.sprint ? " · " + r.sprint : ""))),
+          h("td", {}, [r.produto, r.canal].filter(Boolean).join(" · ") || "—"),
+          h("td", {}, r.formato || "—"),
+          h("td", {}, r.responsavel_nome || "—"),
+          colunaData(r),
+          h("td", { style: "white-space:nowrap;text-align:right" },
+            h("button", { class: "botao peq leve", type: "button", onclick: function () { ver(r); } }, "Ver roteiro"), " ",
+            F.aba === "gravado" ? h("button", { class: "botao peq leve", type: "button", onclick: function () { desfazer(r); } }, "Desmarcar")
+              : F.aba === "revisao" ? h("a", { class: "botao peq leve", href: "https://cardapio-web.atlassian.net/browse/" + r.chave, target: "_blank", rel: "noopener" }, "Card")
+              : h("button", { class: "botao peq", type: "button", onclick: function () { marcar(r); } }, "Marcar gravado")));
+      })))) : h("p", { class: "nota" }, (dados.lista || []).length ? "Nenhum roteiro aqui com esses filtros." :
+        "Nenhum roteiro ainda. Eles aparecem aqui depois da próxima sincronização com o Jira (a cada 5 minutos)."));
   }
   function puxar() {
     return Promise.all([
-      db.from("roteiros").select("chave,projeto,titulo,canal,produto,formato,estado,status,revisao,link,responsavel_nome,sprint,aprovado_em,atualizado_jira")
-        .eq("no_jira", true).order("aprovado_em", { ascending: false, nullsFirst: false }).order("atualizado_jira", { ascending: false }).limit(2000),
+      db.from("roteiros").select("chave,projeto,titulo,canal,produto,formato,estado,status,revisao,link,doc_id,responsavel_nome,sprint,aprovado_em,atualizado_jira,gravado_em,gravado_por")
+        .eq("no_jira", true).order("aprovado_em", { ascending: false, nullsFirst: false }).limit(2000),
       db.from("jira_sync").select("roteiros_ultima,roteiros_ok,roteiros_erro,roteiros_total").eq("id", 1).maybeSingle()
     ]).then(function (r) {
       dados = window.__rotDados = r[0].error ? { erro: r[0].error.message } : { lista: r[0].data || [], sync: r[1].data || {} };
