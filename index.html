@@ -673,19 +673,20 @@
     <img class="mascote-entrar" src="mascote.png" alt="">
     <p class="kicker">Central CW Studios</p>
     <h1>Entrar</h1>
-    <p style="margin:0;color:var(--text-dim)">Entre com a sua conta Google da Cardápio Web.</p>
+    <p style="margin:0;color:var(--text-dim)">Use a sua conta Google da Cardápio Web (@cardapioweb.com). Não precisa de senha nova.</p>
+    <p class="nota" id="entrar-destino" hidden style="margin:0"></p>
     <button class="botao-google" id="entrar-google" type="button">
       <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.2-.1-2.3-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.2-.1-2.3-.4-3.5z"/></svg>
       Entrar com Google
     </button>
     <details class="entrar-email">
-      <summary>Ou receber um link por e-mail</summary>
+      <summary>Não consegue entrar com o Google? Receba um link por e-mail</summary>
       <form id="form-entrar">
         <input type="email" id="email" required placeholder="nome@cardapioweb.com" autocomplete="email">
         <button class="botao">Receber link</button>
       </form>
     </details>
-    <details class="entrar-email" id="entrar-agente-box">
+    <details class="entrar-email" id="entrar-agente-box" hidden>
       <summary>Agente do OpenBot (só leitura)</summary>
       <form id="form-agente">
         <input id="ag-slug" name="username" autocomplete="username" required placeholder="identificador (ex.: operador-esteira)" aria-label="Identificador do agente">
@@ -1289,7 +1290,9 @@
   // ---------------------------------------------------------------- sessão e papel
   // (1.85.0) link do robô do WhatsApp para vídeo grande: #enviar/<código>. Guarda o código antes do login (o Google volta sem o #)
   { const m = location.hash.match(/^#enviar\/([0-9a-f]{16,40})$/); if (m) localSet("cw-enviar", m[1]); }
-  if (location.hash === "#pedir-gravacao") localSet("cw-ir", "pedir-gravacao");   // (1.98.0) o login do Google volta sem o #
+  // (1.105.0) qualquer tela pedida no link (#agenda, #okrs, #agenda/<id>…) volta depois do login: o Google e o link por e-mail voltam sem o #
+  if (/^#[a-z][a-z0-9-]*(\/[0-9a-f-]{36})?$/.test(location.hash) && !/^#enviar\//.test(location.hash)) localSet("cw-ir", location.hash.slice(1));
+  if (/[?&]agente\b/.test(location.search) || location.hash === "#agente") localSet("cw-agente", "1");   // (1.105.0) a caixa dos agentes só aparece por este link
   async function iniciar() {
     const { data: { session } } = await db.auth.getSession();
     if (!session) return mostrarEntrar();
@@ -1334,10 +1337,10 @@
       history.replaceState(null, "", location.pathname + "#agenda");
     }
     const codEnviar = localGet("cw-enviar");
-    const hashIni = location.hash.slice(1), mAg = hashIni.match(/^agenda\/([0-9a-f-]{36})$/);   // (1.97.0) link da descrição do evento no Google
+    const irDepois = !location.hash.slice(1) && localGet("cw-ir"); if (localGet("cw-ir")) localSet("cw-ir", "");   // usa uma vez só
+    const hashIni = location.hash.slice(1) || irDepois || "", mAg = hashIni.match(/^agenda\/([0-9a-f-]{36})$/);   // (1.97.0) link da descrição do evento no Google
     if (mAg) AG.foco = mAg[1];
-    const irDepois = !hashIni && localGet("cw-ir"); if (localGet("cw-ir")) localSet("cw-ir", "");   // usa uma vez só
-    montarNav(/^enviar\//.test(hashIni) ? "" : mAg ? "agenda" : hashIni || irDepois || "");
+    montarNav(/^enviar\//.test(hashIni) || hashIni === "agente" ? "" : mAg ? "agenda" : hashIni);
     if (codEnviar) abrirEnvioWhatsApp(codEnviar);
     setInterval(() => { if (!document.hidden) carregar(); }, 20000);   // aba esquecida em segundo plano não gasta tráfego
     document.addEventListener("visibilitychange", () => { if (!document.hidden) carregar(); });
@@ -1345,6 +1348,10 @@
   }
   function mostrarEntrar(msg) {
     $("#tela-entrar").hidden = false;
+    $("#entrar-agente-box").hidden = !localGet("cw-agente");   // (1.105.0) agentes do OpenBot entram por …/?agente
+    const ir = localGet("cw-ir"), nomeIr = ir && (ITENS_MENU.find(([id]) => id === ir.split("/")[0]) || [])[1];
+    $("#entrar-destino").hidden = !nomeIr;
+    if (nomeIr) $("#entrar-destino").textContent = `Depois de entrar, você vai direto para ${nomeIr}.`;
     if (msg) { const m = $("#msg-entrar"); m.hidden = false; m.className = "aviso erro"; m.textContent = msg; }
   }
   $("#entrar-google").addEventListener("click", async () => {
@@ -1361,7 +1368,7 @@
     const { error } = await db.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
     m.className = error ? "aviso erro" : "aviso";
     m.textContent = error ? (/rate|limit/i.test(error.message) ? "Muitos pedidos de link agora. Tente de novo em alguns minutos." : "Não consegui enviar: " + error.message)
-      : "Pronto. Abra o link que chegou no seu e-mail (o assunto vem em inglês, \"Magic Link\").";
+      : `Pronto. Abra o e-mail que chegou em ${email} e clique no link (o assunto vem em inglês, "Magic Link"). Abra no mesmo navegador.`;
   });
   const DOMINIO_AGENTE = "@agentes.cwstudios.local";
   $("#form-agente").addEventListener("submit", async (ev) => {   // (1.93.0) agente do OpenBot: token próprio, só leitura
