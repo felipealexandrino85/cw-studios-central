@@ -1151,7 +1151,7 @@
   const INI = { filtro: "tudo", caixa: null, caixaTs: 0, rot: null, rotTs: 0, n: 0, timerCast: null, carregando: null, tentou: 0 };   // Início (1.96.0)
   const VIG = { dados: null, ts: 0, criticos: 0, abertos: new Set(), carregando: null };   // Vigilância (1.95.0)
   const PG = { lista: null, ts: 0, carregando: null, msg: null };   // Pedir gravação (1.98.0)
-  const AG = { linhas: null, pedidos: [], rot: {}, ts: 0, erro: null, carregando: null, vista: "semana", ref: null, foco: null, castEnviado: "", castTimer: null };   // Agenda (1.97.0)
+  const AG = { conta: null, msg: null, linhas: null, pedidos: [], rot: {}, ts: 0, erro: null, carregando: null, vista: "semana", ref: null, foco: null, castEnviado: "", castTimer: null };   // Agenda (1.97.0)
   let D = { alertasSis: [], demandas: [], editores: [], aovivo: [], edicoes: [], entregas: [], gestores: [], producao: [], ajustes: [], regras: [], posicoes: {}, eventos: {}, jira: [], jiraSync: null, previas: {}, kit: [] };
   const TRABALHOS = { edicao: "Edição", cortes: "Cortes", capa: "Capa", foto: "Foto", copy: "Copy", roteiro: "Roteiro", outro: "Outros" };
   const CANAIS = { CWIG: "IG Cardápio Web", CHEFSIG: "IG Chefs", CWCAST: "CW Cast", YT: "YouTube", GROWTH: "Growth", CWCREATORS: "CW Creators", CWSTUDIO: "CW Studio" };
@@ -1250,6 +1250,11 @@
       if (volta.get("yt") !== "ok") { const p = volta.get("msg") || ""; const m = /o (Zeca|Breu|Nanquim)/.exec(p); if (m) PUB.prog = { Zeca: "canal2", Breu: "dark", Nanquim: "nanquim" }[m[1]]; PUB.ytMsg.prog = PUB.prog; }
       PUB.abrirCfg = true;   // volta do Google: mostra o cartão do canal aberto
       history.replaceState(null, "", location.pathname + (abasDe(eu.papel).includes("conexoes") ? "#conexoes" : "#publicacao"));
+    }
+    if (volta.get("ag")) {   // (1.99.0) volta do login do Google (Ligar Google Agenda)
+      AG.msg = volta.get("ag") === "ok" ? `Pronto: Google Agenda ligada como ${volta.get("conta")}. As gravações vão para lá com os video makers convidados.` : "Não ligou: " + (volta.get("msg") || "erro");
+      setTimeout(() => { AG.msg = null; }, 60000);
+      history.replaceState(null, "", location.pathname + "#agenda");
     }
     const codEnviar = localGet("cw-enviar");
     const hashIni = location.hash.slice(1), mAg = hashIni.match(/^agenda\/([0-9a-f-]{36})$/);   // (1.97.0) link da descrição do evento no Google
@@ -2348,9 +2353,11 @@
     if (!forcar && AG.linhas && Date.now() - AG.ts < 30000) return Promise.resolve();
     AG.carregando = (async () => {
       const desde = new Date(Date.now() - 120 * 864e5).toISOString();
-      const [r, rot, ped] = await Promise.all([db.from("agenda_gravacoes").select("*").gte("fim", desde).order("inicio").limit(1500),
+      const [r, rot, ped, cg] = await Promise.all([db.from("agenda_gravacoes").select("*").gte("fim", desde).order("inicio").limit(1500),
         db.from("roteiros").select("chave,titulo,link,gravado_em,estado,aprovado_em,excluido_em").eq("no_jira", true).limit(3000),
-        db.from("pedidos_gravacao").select("*").gte("criado", desde).order("criado").limit(500)]);
+        db.from("pedidos_gravacao").select("*").gte("criado", desde).order("criado").limit(500),
+        db.rpc("cw_agenda_conta")]);
+      if (!cg.error) AG.conta = cg.data && cg.data.conta ? cg.data : null;   // (1.99.0) com qual conta do Google a agenda está ligada
       AG.pedidos = ped.error ? [] : ped.data || [];   // (1.98.0) pedidos de gravação das outras áreas
       if (r.error) AG.erro = r.error.message; else { AG.erro = null; AG.linhas = r.data || []; }
       if (!rot.error) AG.rot = Object.fromEntries((rot.data || []).map((x) => [x.chave, x]));
@@ -2498,10 +2505,31 @@
         : tags.length ? h("span", { class: "chips" }, tags.map(([t, c]) => h("span", { class: "chip " + c }, t))) : null);
   }
   function statusGoogle() {
-    const a = ((VIG.dados || {}).saude || {}).agenda;
-    if (!a || !a.visto) return "Google Agenda: ainda não ligada. As gravações ficam aqui e vão para o Google quando a conta de serviço for configurada.";
-    const ok = a.ultimo_ok ? `sincronizado ${ha(a.ultimo_ok)}` : "ainda sem sincronizar";
-    return `Google Agenda: ${ok}${a.ok === false && a.erro ? " · a última volta falhou: " + a.erro : ""}${a.pendentes ? ` · ${a.pendentes} indo para lá` : ""}${a.convites === false ? " · sem convites (os video makers vão na descrição)" : ""}`;
+    const a = ((VIG.dados || {}).saude || {}).agenda, c = AG.conta;
+    if (!c && (!a || !a.ultimo_ok)) return "Google Agenda: ainda não ligada. As gravações ficam aqui e vão para o Google (com os video makers convidados) quando a gestão ligar a conta cw.cast@.";
+    const ok = a && a.ultimo_ok ? `sincronizado ${ha(a.ultimo_ok)}` : "ainda sem sincronizar";
+    return `Google Agenda${c ? " (" + c.conta + ")" : ""}: ${ok}${a && a.ok === false && a.erro ? " · a última volta falhou: " + a.erro : ""}${a && a.pendentes ? ` · ${a.pendentes} indo para lá` : ""}${a && a.convites === false ? " · sem convites (os video makers vão na descrição)" : ""}`;
+  }
+  function botoesGoogle() {   // (1.99.0) a gestão liga a conta dona da agenda pelo login do Google (sem chave nem delegação)
+    if (eu.papel !== "gestor" || eu.leitura) return null;
+    const msg = h("span", { class: "nota", role: "status" });
+    const ligar = h("button", { class: "botao peq" + (AG.conta ? " leve" : " amarelo"), type: "button", title: "Entre com cw.cast@cardapioweb.com, a dona da agenda CW Studios · Gravações", onclick: async () => {
+      ligar.disabled = true; msg.textContent = "Abrindo o login do Google…";
+      let d = null;
+      try {
+        const res = await db.functions.invoke("contas", { body: { acao: "agenda_link" } });
+        d = res.data || (res.error && res.error.context && await res.error.context.json().catch(() => null)) || { erro: res.error ? res.error.message : "sem resposta" };
+      } catch (e) { d = { erro: e.message }; }
+      if (d && d.link) { location.href = d.link; return; }   // o Google volta para a central, que volta para a Agenda
+      ligar.disabled = false; msg.textContent = (d && d.erro) || "não deu certo";
+    } }, AG.conta ? "Trocar conta do Google" : "Ligar Google Agenda");
+    const desligar = AG.conta ? h("button", { class: "botao leve peq", type: "button", onclick: async () => {
+      if (!confirm(`Desligar a Google Agenda (${AG.conta.conta})? As gravações param de ir para o Google até ligar de novo.`)) return;
+      const { error } = await db.rpc("cw_agenda_desligar");
+      if (error) { msg.textContent = error.message; return; }
+      AG.conta = null; desenharAgenda();
+    } }, "Desligar") : null;
+    return h("span", { style: "display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:6px" }, ligar, desligar, msg);
   }
   async function desenharAgenda() {
     const alvo = $("#agenda-corpo");   // (1.97.1) "ag-corpo" é da Oficina
@@ -2553,7 +2581,8 @@
           ev.target.disabled = true; const { data, error } = await db.functions.invoke("agenda-sync", { body: {} }); ev.target.disabled = false;
           if (error || (data && data.erro)) alert("Não sincronizou: " + ((data && data.erro) || error.message));
           VIG.ts = 0; await Promise.all([carregarVig().catch(() => {}), carregarAgenda(true)]); if (aba === "agenda") desenharAgenda(); } }, "Sincronizar agora") : null),
-      h("p", { class: "nota", style: "margin:0 0 12px" }, statusGoogle(), " · ",
+      AG.msg ? h("div", { class: "aviso" + (/^Não ligou/.test(AG.msg) ? " erro" : ""), style: "margin:0 0 10px" }, AG.msg) : null,
+      h("p", { class: "nota", style: "margin:0 0 12px" }, statusGoogle(), botoesGoogle(), " · ",
         h("a", { href: "#pedir-gravacao", onclick: (ev) => { ev.preventDefault(); copiar(linkPedido(), ev.target); } , title: "Mande este link para as outras áreas pedirem gravação" }, "Copiar o link para as outras áreas pedirem gravação")),
       blocoPedidos(),
       atrasadas.length || semDono.length ? h("div", { class: "card", style: "margin-bottom:14px" },
@@ -6425,7 +6454,7 @@
     }
     {   // (1.97.0) Google Agenda: a agenda-sync roda a cada 5 min; vermelho com 1 h sem sincronizar
       const a = S.agenda || {}, m = idade(a.ultimo_ok);
-      const naoLigada = !a.visto || (!a.ultimo_ok && /falta o segredo/.test(a.erro || ""));   // (1.97.1) antes de ligar o Google: cinza, não parado
+      const naoLigada = !a.visto || (!a.ultimo_ok && /falta o segredo|ainda não foi ligada/.test(a.erro || ""));   // (1.97.1) antes de ligar o Google: cinza, não parado
       let tom = naoLigada ? "neutro" : m < 15 ? "ok" : m < 60 ? "aviso" : "critico";
       let texto = naoLigada ? "ainda não ligada (falta a conta de serviço)" : m < 15 ? "sincronizando (a cada 5 min)" : m < 60 ? "atrasada" : "sem sincronizar há mais de 1 h: a agenda do Google pode estar desatualizada";
       if (a.visto && a.ok === false && !naoLigada) texto += " · a última volta falhou: " + (a.erro || "erro desconhecido");
