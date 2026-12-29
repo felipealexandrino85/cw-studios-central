@@ -60,21 +60,25 @@
   body.logado .app { grid-template-columns: 248px minmax(0, 1fr); }
   .corpo { min-width: 0; display: flex; flex-direction: column; }
 
-  /* ---------- menu lateral: Eminence, logo numa caixa branca, usuário no pé */
+  /* ---------- menu lateral: Eminence, logo monocromático branco (versão do manual para fundo escuro), usuário no pé */
   .sidebar { position: sticky; top: 0; height: 100vh; display: flex; z-index: 95; }
   .sb-card { flex: 1; display: flex; flex-direction: column; background: var(--brand-deep); color: #fff; padding: 16px 12px 12px; min-width: 0; }
-  .sb-top { background: #fff; border-radius: 14px; padding: 12px 10px 10px; margin: 0 2px 6px; text-align: center; }
-  .sb-top img { height: 48px; width: auto; display: block; margin: 0 auto; }
-  .sb-produto { display: inline-block; margin-top: 6px; font-family: var(--font-display); font-weight: 900; font-size: 11.5px; letter-spacing: .3px;
-                color: var(--brand-deep); background: var(--amber); border-radius: 99px; padding: 3px 10px; }
+  .sb-top { display: flex; align-items: center; gap: 10px; padding: 2px 8px 14px; margin: 0 2px 10px; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+  .sb-top img { height: 46px; width: auto; display: block; filter: brightness(0) invert(1); }
+  .sb-produto { display: inline-block; font-family: var(--font-display); font-weight: 900; font-size: 11px; letter-spacing: .6px; text-transform: uppercase;
+                color: var(--brand-deep); background: var(--amber); border-radius: 99px; padding: 4px 9px; }
+  .sb-novo { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 2px 8px; padding: 9px 10px; border: 0; border-radius: 11px;
+             background: var(--brand); color: #fff; font-family: var(--font-body); font-weight: 800; font-size: 14px; cursor: pointer; }
+  .sb-novo:hover { filter: brightness(1.08); }
+  .sb-novo svg.ic { width: 18px; height: 18px; }
   .sb-nav { flex: 1; display: flex; flex-direction: column; gap: 1px; padding: 4px 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .25) transparent; }
-  .sb-section { font-size: 10.5px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: rgba(255, 255, 255, .78); padding: 14px 10px 5px; margin: 0; }
+  .sb-section { font-size: 10.5px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: rgba(255, 255, 255, .58); padding: 14px 12px 4px; margin: 0; }
   .sb-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; background: transparent; border-radius: 10px;
              color: rgba(255, 255, 255, .92); font-family: var(--font-body); font-size: 14.5px; font-weight: 600; text-align: left; cursor: pointer;
              transition: background .15s ease, color .15s ease; }
   .sb-item:hover { background: rgba(255, 255, 255, .09); color: #fff; }
-  .sb-item.is-active { background: #fff; color: var(--brand-deep); font-weight: 800; }
-  .sb-item.is-active .sb-ico { color: var(--brand); }
+  .sb-item.is-active { background: rgba(255, 255, 255, .15); color: #fff; font-weight: 800; box-shadow: inset 3px 0 0 var(--amber); }
+  .sb-item.is-active .sb-ico { color: var(--amber); }
   .sb-ico { display: grid; place-items: center; width: 20px; height: 20px; flex: none; color: inherit; }
   .sb-ico svg.ic { width: 19px; height: 19px; }
   .sb-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -564,7 +568,7 @@
   .capa-op { position: relative; }
   .capa-ver { position: absolute; right: 6px; bottom: 6px; background: rgba(43, 26, 61, .72); color: #fff; font-size: 12px; padding: 2px 8px; border-radius: 999px; text-decoration: none; }
   /* (1.99.1) quem é de outra área: a página é só o formulário de pedir gravação */
-  body.so-ve .busca, body.so-ve #btn-pedir, body.so-ve #ver-como { display: none !important; }
+  body.so-ve .busca, body.so-ve #btn-pedir, body.so-ve #sb-novo, body.so-ve #ver-como { display: none !important; }
   body.so-ve.simulando #ver-como { display: inline-flex !important; }
   .so-leitura { display: none; }
   body.so-ve .so-leitura { display: inline; }
@@ -585,8 +589,9 @@
   <div class="sb-card">
     <div class="sb-top">
       <img src="logo-cardapio-web.png" alt="Cardápio Web">
-      <span class="sb-produto">CW Studios</span>
+      <span class="sb-produto">Studios</span>
     </div>
+    <button class="sb-novo" id="sb-novo" type="button" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Novo pedido</button>
     <nav class="sb-nav" id="nav" aria-label="Menu"></nav>
     <div class="sb-pe">
       <div class="sb-user">
@@ -1420,7 +1425,8 @@
       itens.map(([id, nome]) => h("button", { class: "sb-item", "data-aba": id, style: secao === "Ajustes" ? "margin-top:auto" : null,   // Ajustes fica no pé do menu
         onclick: () => { const g = GRUPOS_MENU.find(([k]) => k === id); trocarAba(g ? (GRUPO_LEMBRA[id] || (gruposAtivos(visao.papel).find(([k]) => k === id) || [0, 0, [g[2][0]]])[2][0]) : id); } },
         h("span", { class: "sb-ico" }, icone(ICONES[ICONE_GRUPO[id] || id])), h("span", { class: "sb-label" }, nome), contador(id), icone("M9 18l6-6-6-6", "sb-caret")))]));
-    $("#btn-pedir").hidden = !(abasDe(visao.papel).includes("pedir") && visao.papel !== "solicitante");
+    $("#btn-pedir").hidden = true;   // (1.102.0) o pedido abre pelo "Novo pedido" no topo do menu
+    $("#sb-novo").hidden = !(abasDe(visao.papel).includes("pedir") && visao.papel !== "solicitante");
     const abas = abasDe(visao.papel);
     trocarAba(abas.includes(pedida) ? pedida : abas.includes(INICIAL[visao.papel]) ? INICIAL[visao.papel] : abas[0], auto);
   }
@@ -8248,6 +8254,7 @@ O token é pessoal: não compartilhe.`;
   });
   $("#scrim").addEventListener("click", fecharMenu);
   $("#btn-pedir").addEventListener("click", () => trocarAba("pedir"));
+  $("#sb-novo").addEventListener("click", () => trocarAba("pedir"));
 
   // ---------------------------------------------------------------- busca (demandas e vídeos que esta pessoa pode ver)
   function buscar(q) {
