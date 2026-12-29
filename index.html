@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap">
 <!-- a versão no endereço obriga o navegador a baixar o módulo novo a cada publicação (suba junto com cada mudança) -->
 <link rel="stylesheet" href="cast.css?v=2026-12-28b">
-<script src="cast.js?v=2026-12-29a"></script>
+<script src="cast.js?v=2026-12-29b"></script>
 <script src="roteiros.js?v=2026-12-29a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -563,6 +563,7 @@
   .capa-ver { position: absolute; right: 6px; bottom: 6px; background: rgba(43, 26, 61, .72); color: #fff; font-size: 12px; padding: 2px 8px; border-radius: 999px; text-decoration: none; }
   /* (1.99.1) quem é de outra área: a página é só o formulário de pedir gravação */
   body.so-ve .busca, body.so-ve #btn-pedir, body.so-ve #ver-como { display: none !important; }
+  body.so-ve.simulando #ver-como { display: inline-flex !important; }
   body.so-form #sidebar, body.so-form .nav-scrim, body.so-form .busca, body.so-form .topbar-burger, body.so-form #ver-como, body.so-form #btn-pedir { display: none !important; }
   body.so-form .topbar-brand { display: block; height: 34px; }
   body.so-form main { max-width: 820px; }
@@ -1358,21 +1359,30 @@
   $("#sair").addEventListener("click", async () => { await db.auth.signOut(); history.replaceState(null, "", location.pathname); location.reload(); });
 
   // gestão pode ver a central como um editor ou como quem pede, para conferir
+  function simularSoVe(ligar) {
+    if (!!eu.simula === ligar) return;
+    eu.simula = ligar; eu.leitura = ligar; eu.soVe = ligar;
+    document.body.classList.toggle("so-ve", ligar); document.body.classList.toggle("simulando", ligar);
+    if (window.castPodeEditar) window.castPodeEditar(!ligar);
+    INI.tentou = 0;   // o Início da outra visão carrega na hora
+    if (!ligar) $("#aba-inicio h1").textContent = "Para você hoje";
+  }
   function montarVerComo() {
     const sel = $("#ver-como");
-    if (eu.papel !== "gestor" || eu.leitura) return;
+    if (eu.papel !== "gestor" || (eu.leitura && !eu.simula)) return;
     sel.hidden = false;
     const atual = sel.value || "gestor";
     encher(sel, h("option", { value: "gestor" }, "Ver como: Gestão"),
       D.editores.filter((e) => e.ativo).map((e) => h("option", { value: "editor:" + e.slug }, "Ver como: " + e.nome)),
-      h("option", { value: "producao" }, "Ver como: produção"), h("option", { value: "solicitante" }, "Ver como: quem pede"));
+      h("option", { value: "producao" }, "Ver como: produção"), h("option", { value: "leitura" }, "Ver como: Só vê"), h("option", { value: "solicitante" }, "Ver como: quem pede"));
     sel.value = atual;
     sel.onchange = () => {
       const [p, slug] = sel.value.split(":");
-      visao = { papel: p, editor: slug || null };
+      simularSoVe(p === "leitura");   // (1.100.1) Só vê: a página age como a pessoa; as consultas seguem com a sessão da gestão
+      visao = { papel: p === "leitura" ? "gestor" : p, editor: slug || null };
       const prev = $("#previa");
       prev.hidden = p === "gestor";
-      prev.textContent = p === "editor" ? `Prévia: é assim que ${nomeEditor(slug)} vê a central.` : p === "producao" ? "Prévia: é assim que a produção vê a central." : "Prévia: é assim que quem pede vê a central (com os seus pedidos).";
+      prev.textContent = p === "leitura" ? "Prévia: é assim que quem só vê (outras áreas) vê a central. Nada aqui tem botão de ação." : p === "editor" ? `Prévia: é assim que ${nomeEditor(slug)} vê a central.` : p === "producao" ? "Prévia: é assim que a produção vê a central." : "Prévia: é assim que quem pede vê a central (com os seus pedidos).";
       montarNav();
     };
   }
@@ -1451,9 +1461,9 @@
   const PING = {};
   async function carregarAgora() {
     const p = eu.papel;
-    if (eu.leitura && Date.now() - (PING.ultimo || 0) > 300000) { PING.ultimo = Date.now(); db.rpc("cw_agente_ping").then(() => {}); }   // sinal de vida do agente
+    if (eu.leitura && !eu.simula && Date.now() - (PING.ultimo || 0) > 300000) { PING.ultimo = Date.now(); db.rpc("cw_agente_ping").then(() => {}); }   // sinal de vida do agente
     const pedidos = [db.from("demandas").select("*").order("criado", { ascending: false }).limit(1000),
-      eu.leitura ? db.rpc("cw_agente_editores") : db.from("editores").select("slug,nome,email,ativo,criado,jira_id,visual,interno,kit").order("nome")];
+      eu.leitura && !eu.simula ? db.rpc("cw_agente_editores") : db.from("editores").select("slug,nome,email,ativo,criado,jira_id,visual,interno,kit").order("nome")];
     const jiraPedido = p === "solicitante" ? null : Promise.all([db.from("jira_cards").select("*").eq("na_sprint", true).order("status_ordem").limit(1000),
                                                                 db.from("jira_sync").select("*").eq("id", 1).maybeSingle(),
                                                                 db.from("previas").select("editor_slug,trabalho_id,arquivo,ts").gte("ts", new Date(Date.now() - 3 * 864e5).toISOString())]);
@@ -1465,7 +1475,7 @@
         db.from("regras").select("*").order("id"), db.from("producao").select("email").order("email"),
         ["kit", "padrao"].includes(aba) && precisa("kit", 300000, ["kit", "padrao"]) ? db.from("kit_itens").select("*").order("enviado_em", { ascending: false }).limit(500) : Promise.resolve({ data: D.kit }),
         db.from("alertas").select("chave,nivel,titulo,texto,aberto").is("resolvido", null).order("aberto", { ascending: false }),
-        eu.leitura ? Promise.resolve({ data: [] }) : db.rpc("cw_agentes_lista"));
+        eu.leitura && !eu.simula ? Promise.resolve({ data: [] }) : db.rpc("cw_agentes_lista"));
     } else if (p === "producao") {
       pedidos.push(db.rpc("cw_ao_vivo"));
     } else if (p === "editor") {

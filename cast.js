@@ -1485,6 +1485,7 @@ window.iniciarCast = function (CTX) {
   window.castAbrir = function (x) { st.tab = x.tab || "painel"; st.panel = undefined; render(); if (x.dia) openPanel(x.dia); };
 
   /* navegação pelo menu lateral da Central */
+  window.castPodeEditar = function (ok) { canWrite = !!ok; setSync(); renderPanel(); render(); };   /* (central 1.100.1) Ver como: Só vê */
   window.castIrPara = function (t) { st.tab = t; st.panel = undefined; renderPanel(); render(); };
 
   /* ---------- inicialização ---------- */
