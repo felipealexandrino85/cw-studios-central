@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap">
 <!-- a versão no endereço obriga o navegador a baixar o módulo novo a cada publicação (suba junto com cada mudança) -->
 <link rel="stylesheet" href="cast.css?v=2026-12-28b">
-<script src="cast.js?v=2026-12-29b"></script>
+<script src="cast.js?v=2026-12-29c"></script>
 <script src="roteiros.js?v=2026-12-29a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -295,6 +295,7 @@
   .ag-dia-cab { font-size: 12.5px; font-weight: 800; color: var(--text-dim); }
   .ag-ev { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 3px; padding: 7px 8px; border-radius: 10px; background: var(--surface-2); border-left: 4px solid #9a8fa6; font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
   .ag-ev:hover, .ag-ev:focus-visible { outline: 2px solid var(--brand); }
+  .ag-ev .ag-resumo { font-size: 11.5px; line-height: 1.35; }
   .ag-grade.mes .ag-ev { padding: 4px 6px; font-size: 12px; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px; }
   .ag-grade.mes .ag-ev b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
   .ag-ev .ag-hora { font-size: 11.5px; font-weight: 800; color: var(--text-faint); }
@@ -1844,6 +1845,9 @@
           texto: `${quando(a.n)} · ${a.motivos.join(" · ")}`, desde: null, fixo: true, botao: "Abrir", abrir: () => { AG.foco = a.g.id; trocarAba("agenda"); } });
       }
     }
+    if (["gestor", "producao"].includes(papel) && !eu.leitura) for (const e of episodiosSemGrav())   // (1.100.2) episódio dos próximos 14 dias sem gravação com data
+      out.push({ origem: "agenda", tom: diasAte(e.dia) <= 7 ? "critico" : "hoje", rotulo: "Gravação", titulo: `Episódio de ${dataBR(e.dia)} sem gravação marcada`,
+        texto: textoEpSemGrav(e), desde: null, fixo: true, botao: "Agendar gravação", abrir: () => agendarEpisodio(e) });
     if (["gestor", "producao"].includes(papel)) for (const p of pedidosAguardando())   // (1.98.0) pedidos de gravação das outras áreas
       out.push({ origem: "agenda", tom: horasUteis(p.criado) > 24 ? "atrasado" : "hoje", rotulo: "Pedido", titulo: "Pedido de gravação: " + p.titulo,
         texto: `${quemPediu(p)} · datas: ${(p.opcoes || []).map(opcaoTxt).join(", ")}`, desde: p.criado, fixo: true, botao: "Ver", abrir: () => { trocarAba("agenda"); setTimeout(() => verPedido(p), 80); } });
@@ -2411,6 +2415,50 @@
     p.sort((a, b) => a.dia.localeCompare(b.dia));
     return p.find((x) => x.dia >= hojeSP()) || p[p.length - 1] || null;
   }
+  // (1.100.2) o que a produção precisa ler na linha, sem abrir a gravação
+  function resumoGrav(g) {
+    const pz = prazoGrav(g), pb = (g.plano_b || "").trim();
+    return [g.convidado ? `${g.convidado} ${g.convidado_ok ? "✓ confirmado" : "a confirmar"}` : precisaConvidado(g) ? "convidado a definir" : null,
+      g.responsavel ? "com " + g.responsavel : "sem responsável",
+      pz ? `próximo prazo: ${pz.rotulo.toLowerCase()} ${dataBR(pz.dia)} (${quando(diasAte(pz.dia))})` : null,
+      g.publicacao ? (g.yt_agendado ? "YouTube agendado ✓" : `YouTube: agendar até ${dataBR(somaDia(g.publicacao, -3))} às 11h (72 h)`) : null,
+      "plano B: " + (pb ? (pb.length > 80 ? pb.slice(0, 79) + "…" : pb) : "—"),
+      (g.roteiros || []).length ? g.roteiros.join(", ") : null].filter(Boolean).join(" · ");
+  }
+  // (1.100.2) episódios do CW Cast dos próximos 14 dias sem gravação com data
+  const episodiosSemGrav = () => {
+    if (!castDb || !window.castEpisodiosSemGravacao) return [];
+    const hoje = hojeSP();
+    return window.castEpisodiosSemGravacao(hoje, somaDia(hoje, 14)) || [];
+  };
+  const textoEpSemGrav = (e) => [e.convidado ? `${e.convidado} ${e.convidado_ok ? "✓ confirmado" : "a confirmar"}` : "convidado a definir",
+    e.dono ? "com " + e.dono : "sem responsável", `publica ${diaCurto(e.dia)} (${quando(diasAte(e.dia))})`].join(" · ");
+  function agendarEpisodio(e) {   // marca a data no card de gravação do CW Cast; a Agenda e o Google recebem em seguida
+    const campo = (rotulo, el) => h("label", {}, rotulo, el);
+    const dia = h("input", { type: "date", min: hojeSP(), max: e.dia });
+    const hora = h("input", { type: "time", step: 900 });
+    const dur = h("select", {}, [[60, "1 h"], [90, "1 h 30"], [120, "2 h"], [180, "3 h"], [240, "4 h"]].map(([v, n]) => h("option", { value: v }, n)));
+    dur.value = "120";
+    const lista = h("datalist", { id: "ag-nomes-ep" }, nomesEquipe().map((n) => h("option", { value: n })));
+    const resp = h("input", { list: "ag-nomes-ep", value: e.dono || "", placeholder: "Quem cuida da gravação (obrigatório)" });
+    const msg = h("div", { class: "aviso erro", hidden: true });
+    const salvar = h("button", { class: "botao amarelo", onclick: () => {
+      const falta = !dia.value ? "Escolha a data." : !resp.value.trim() ? "Escolha o responsável: a gravação precisa de um dono." : "";
+      if (falta) { msg.hidden = false; msg.textContent = falta; return; }
+      const ok = window.castMarcarGravacao && window.castMarcarGravacao(e.id, { dia: dia.value, hora: hora.value || null, duracao: Number(dur.value), responsavel: resp.value.trim() });
+      if (!ok) { msg.hidden = false; msg.textContent = "Não consegui marcar no CW Cast (sem conexão ou sem permissão). Recarregue a página e tente de novo."; return; }
+      $("#detalhe").close();
+      AG.semGravChave = null;
+      if (aba === "agenda") desenharAgenda(); else if (aba === "inicio") desenharInicio();
+    } }, "Agendar gravação");
+    encher($("#detalhe-corpo"), h("h2", {}, `Gravação do episódio de ${dataBR(e.dia)}`),
+      h("p", { class: "nota", style: "margin:0" }, `${textoEpSemGrav(e)}. A data vai para o card de gravação do CW Cast e, em seguida, para a Agenda e o Google.`),
+      h("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px" },
+        campo("Data", dia), campo("Hora (vazio = dia inteiro)", hora), campo("Duração", dur), campo("Responsável", resp), lista),
+      msg, h("div", { class: "acoes" }, salvar, h("button", { class: "botao leve", onclick: () => $("#detalhe").close() }, "Cancelar")));
+    $("#detalhe").showModal();
+    setTimeout(() => dia.focus(), 50);
+  }
   // gravação dos próximos 7 dias sem responsável ou sem convidado confirmado (vai para o Início e a Vigilância)
   function avisosAgenda() {
     const hoje = hojeSP(), ate = somaDia(hoje, 7);
@@ -2569,7 +2617,8 @@
       g.sync_erro ? ["Fora do Google", "tom-critico"] : null].filter(Boolean);
     return h("button", { class: "ag-ev tipo-" + g.tipo + (g.cancelado ? " cancelada" : "") + (gravFeita(g) ? " feita" : ""), title: tituloGrav(g), onclick: () => verGravacao(g) },
       h("span", { class: "ag-hora" }, g.dia_todo ? "dia todo" : horaSP(g.inicio)), h("b", {}, compacto ? g.titulo || "(sem título)" : tituloGrav(g)),
-      !compacto && g.responsavel ? h("span", { class: "nota" }, g.responsavel + (g.convidado ? " · " + g.convidado : "")) : null,
+      !compacto && !g.cancelado && !gravFeita(g) ? h("span", { class: "nota ag-resumo" }, resumoGrav(g))
+        : !compacto && g.responsavel ? h("span", { class: "nota" }, g.responsavel + (g.convidado ? " · " + g.convidado : "")) : null,
       compacto ? (tags.length ? h("span", { class: "ag-ponto " + tags[0][1], title: tags.map((t) => t[0]).join(" · ") }) : null)
         : tags.length ? h("span", { class: "chips" }, tags.map(([t, c]) => h("span", { class: "chip " + c }, t))) : null);
   }
@@ -2628,8 +2677,11 @@
     const atrasadas = AG.linhas.filter(gravAtrasada).sort((a, b) => a.inicio.localeCompare(b.inicio));
     const semDono = AG.linhas.filter((g) => gravAtiva(g) && !g.responsavel && !gravAtrasada(g));
     const canceladas = AG.linhas.filter((g) => g.cancelado && Date.now() - new Date(g.cancelado) < 14 * 864e5);
+    const semGrav = episodiosSemGrav();
+    AG.semGravChave = JSON.stringify(semGrav.map((e) => e.id));
+    const precisa = atrasadas.length + semDono.length + semGrav.length;
     const linhaTopo = (g, tom, rot, texto) => h("div", { class: "alerta" }, h("span", { class: "chip " + tom }, rot),
-      h("span", { class: "texto" }, h("b", {}, tituloGrav(g)), h("div", { class: "nota" }, texto)),
+      h("span", { class: "texto" }, h("b", {}, tituloGrav(g)), h("div", { class: "nota" }, texto), h("div", { class: "nota ag-resumo" }, resumoGrav(g))),
       pode && rot === "Atrasada" ? h("button", { onclick: () => marcarGravada(g) }, "Gravado") : null,
       pode ? h("button", { onclick: () => agendarGravacao({ g }) }, rot === "Atrasada" ? "Remarcar" : "Completar") : h("button", { onclick: () => verGravacao(g) }, "Abrir"));
     const coluna = (d) => h("div", { class: "ag-dia" + (d === hoje ? " hoje" : "") + (mes && d.slice(5, 7) !== AG.ref.slice(5, 7) ? " fora" : "") },
@@ -2654,10 +2706,13 @@
       h("p", { class: "nota", style: "margin:0 0 12px" }, statusGoogle(), botoesGoogle(), eu.leitura ? null : " · ",
         eu.leitura ? null : h("a", { href: "#pedir-gravacao", onclick: (ev) => { ev.preventDefault(); copiar(linkPedido(), ev.target); } , title: "Mande este link para as outras áreas pedirem gravação" }, "Copiar o link para as outras áreas pedirem gravação")),
       blocoPedidos(),
-      atrasadas.length || semDono.length ? h("div", { class: "card", style: "margin-bottom:14px" },
-        h("h3", { class: "grupo", style: "margin:0 0 4px" }, `Precisa de alguém (${atrasadas.length + semDono.length})`),
+      precisa ? h("div", { class: "card", style: "margin-bottom:14px" },
+        h("h3", { class: "grupo", style: "margin:0 0 4px" }, `Precisa de alguém (${precisa})`),
         h("div", { class: "alertas" },
-          atrasadas.map((g) => linhaTopo(g, "tom-aviso", "Atrasada", `era ${diaCurto(diaSP(g.inicio))} · ${horarioGrav(g)} · gravou? Marque. Não gravou? Remarque.`)),
+          semGrav.map((e) => h("div", { class: "alerta" }, h("span", { class: "chip tom-critico" }, "Sem gravação"),
+            h("span", { class: "texto" }, h("b", {}, `Episódio de ${dataBR(e.dia)} sem gravação marcada`), h("div", { class: "nota" }, textoEpSemGrav(e))),
+            pode ? h("button", { onclick: () => agendarEpisodio(e) }, "Agendar gravação") : null)),
+          atrasadas.map((g) => linhaTopo(g, "tom-aviso", "Atrasada", `era ${diaCurto(diaSP(g.inicio))} · ${horarioGrav(g)} · ${pode ? "gravou? Marque. Não gravou? Remarque." : "aguardando a produção marcar se gravou"}`)),
           semDono.map((g) => linhaTopo(g, "tom-critico", "Sem dono", `${diaCurto(diaSP(g.inicio))} · ${horarioGrav(g)} · ${g.origem === "google" ? "criada direto no Google" : "falta o responsável"}`)))) : null,
       h("div", { class: "ag-grade" + (mes ? " mes" : "") },
         mes ? ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"].map((n) => h("div", { class: "ag-sem-cab" }, n)) : null,
@@ -2808,6 +2863,7 @@
     window.iniciarCast({ db: castDb, rpc: (fn, p) => db.rpc(fn, p), user: { can: () => Promise.resolve(podeEditar) }, ajustarCard: ajustarCardCast, cortesNoDia: (d) => CORTES_CAST.dia ? (CORTES_CAST.dia[d] || { postados: 0, programados: 0 }) : null,
       aoMudarSecao: (secao, contadores) => {
         if (aba === "inicio") { clearTimeout(INI.timerCast); INI.timerCast = setTimeout(() => { if (aba === "inicio") desenharInicio(); }, 400); }   // (1.96.0) dados do CW Cast chegaram
+        if (aba === "agenda" && AG.linhas) { clearTimeout(AG.timerSemGrav); AG.timerSemGrav = setTimeout(() => { if (aba === "agenda" && JSON.stringify(episodiosSemGrav().map((e) => e.id)) !== AG.semGravChave) desenharAgenda(); }, 400); }   // (1.100.2) episódios sem gravação
         clearTimeout(AG.castTimer); AG.castTimer = setTimeout(enviarCastParaAgenda, 1500);   // (1.97.0) gravações do CW Cast vão para a Agenda
         castSecao = secao;
         const mudou = JSON.stringify(contadores || {}) !== JSON.stringify(castCont);

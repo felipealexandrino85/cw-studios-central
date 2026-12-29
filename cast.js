@@ -31,9 +31,11 @@ window.iniciarCast = function (CTX) {
     edicao: [["", "Não iniciada", "", "pendente"], ["mesa", "Na mesa de edição", "Na mesa de edição", "andamento"], ["revisao", "Em revisão", "Em revisão", "andamento"], ["pronto", "Editado", "Editado", "concluido"]]
   };
   var stageOf = function (type, key) { return (STAGES[type] || []).filter(function (s) { return s[0] === (key || ""); })[0]; };
-  var HOL = { "2026-10-12": "Nsa. Sra. Aparecida", "2026-11-02": "Finados", "2026-11-15": "Proclamação da República", "2026-11-20": "Consciência Negra", "2026-12-25": "Natal" };
+  var HOL = { "2026-10-12": "Nsa. Sra. Aparecida", "2026-11-02": "Finados", "2026-11-15": "Proclamação da República", "2026-11-20": "Consciência Negra", "2026-12-25": "Natal",
+    "2027-01-01": "Confraternização Universal", "2027-03-26": "Sexta-feira Santa", "2027-04-21": "Tiradentes", "2027-05-01": "Dia do Trabalho", "2027-05-27": "Corpus Christi" };
   var OFF = { gravacao: -21, edicao: -10, aprovacao: -4, agendamento: -7, capa: -5, teaser: -2 };
-  var START = "2026-10-01", END = "2026-12-31", MONTHS = ["2026-10", "2026-11", "2026-12"];
+  var START = "2026-10-01", END = "2027-06-30", MONTHS = [];   // (central 1.100.2) o calendário ia só até 31/12/2026
+  for (var mm = START.slice(0, 7); mm <= END.slice(0, 7); mm = (+mm.slice(5) === 12 ? (+mm.slice(0, 4) + 1) + "-01" : mm.slice(0, 5) + String(+mm.slice(5) + 1).padStart(2, "0"))) MONTHS.push(mm);
   var MNAME = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
   var DNAME = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
   var EPISODES = [
@@ -1480,6 +1482,29 @@ window.iniciarCast = function (CTX) {
           duracao: c.duracao || null, responsavel: own(c), convidado: c.guest || "", convidado_ok: c.gs === "confirmado", plano_b: c.sub || "",
           publicacao: pub && pub.date ? pub.date : null, yt_agendado: pub ? !!pub.scheduled : null, concluido: c.status === "concluido" };
       });
+  };
+  /* (central 1.100.2) Agenda: episódios sem gravação marcada (só a data sugerida que já passou, ou nenhuma) e marcar a gravação no card */
+  var gravDoEp = function (cs, p) { return cs.filter(function (c) { return c.type === "gravacao_podcast" && c.ep === p.id && !c.arquivado; }); };
+  window.castEpisodiosSemGravacao = function (de, ate) {
+    if (!dbOk) return null;
+    TODAY = hojeSP();
+    var cs = cards();
+    return cs.filter(function (p) { return p.type === "publicacao" && !p.arquivado && p.date && p.date >= de && p.date <= ate && !publicado(p); })
+      .filter(function (p) {
+        var ed = getCard("ep-" + p.date + "-edicao");
+        if (ed && ed.status && ed.status !== "pendente") return false;   // já está na edição: foi gravado
+        return !gravDoEp(cs, p).some(function (g) { return g.status === "concluido" || (g.date && (!g.sug || g.date >= TODAY)); });
+      })
+      .map(function (p) { return { id: p.id, dia: p.date, titulo: epName(p), convidado: p.guest || "", convidado_ok: p.gs === "confirmado", dono: own(p) }; });
+  };
+  window.castMarcarGravacao = function (pubId, x) {
+    if (!dbOk || !canWrite) return false;
+    var p = byId(pubId); if (!p) return false;
+    var g = gravDoEp(cards(), p)[0], patch = { date: x.dia, hora: x.hora || null, duracao: x.duracao || null, owner: x.responsavel || "", sug: false };
+    if (g) touch(g.id, patch);
+    else { var id = "ep-" + p.date + "-gravacao"; touch(id, Object.assign(mk({ id: id, type: "gravacao_podcast", title: "Gravação: " + epName(p), ep: pubId, guest: p.guest || "", gs: p.gs || "" }), patch)); }
+    renderPanel(); render();
+    return true;
   };
   window.castEquipe = function () { return team.names.slice(); };
   window.castAbrir = function (x) { st.tab = x.tab || "painel"; st.panel = undefined; render(); if (x.dia) openPanel(x.dia); };
