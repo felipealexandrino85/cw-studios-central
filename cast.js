@@ -1472,30 +1472,39 @@ window.iniciarCast = function (CTX) {
         yt: { org: yo, subs: ys, dias: yn, ate: add(fim, -2) }, gravacoes: grav } };
   };
   /* (central 1.97.0) Agenda: as gravações do CW Cast (podcast e Giro) de uma janela de datas; a Central copia para a Agenda e o Google */
+  /* (central 1.100.4) gravação de episódio só vai para a Agenda com data de verdade: data sugerida (sug) sem responsável nem hora fica
+     de fora e o episódio aparece uma vez só, como "sem gravação marcada" (a Agenda grava responsável e hora no card, mas não tira o sug) */
+  var gravMarcada = function (g) { return g.status === "concluido" || (!!g.date && (!g.sug || !!g.owner || !!g.hora)); };
+  var gravDoEp = function (cs, p) { return cs.filter(function (c) { return c.type === "gravacao_podcast" && c.ep === p.id && !c.arquivado; }); };
   window.castGravacoes = function (de, ate) {
     if (!dbOk) return null;
     TODAY = hojeSP();
-    return cards().filter(function (c) { return (c.type === "gravacao_podcast" || c.type === "gravacao_giro") && c.date && c.date >= de && c.date <= ate; })
+    return cards().filter(function (c) { return (c.type === "gravacao_podcast" || c.type === "gravacao_giro") && !c.arquivado && c.date && c.date >= de && c.date <= ate
+        && (c.type !== "gravacao_podcast" || gravMarcada(c)); })
       .map(function (c) {
         var pub = c.type === "gravacao_podcast" && c.ep ? byId(c.ep) : null;
-        return { id: c.id, tipo: c.type === "gravacao_giro" ? "giro" : "podcast", titulo: c.title.replace(/^Gravação:\s*/, ""), dia: c.date, hora: c.hora || null,
+        var titulo = pub && pub.date ? "Episódio de " + dm(pub.date) + (pub.guest ? " · " + pub.guest : "") : c.title.replace(/^Gravação:\s*/, "");
+        return { id: c.id, tipo: c.type === "gravacao_giro" ? "giro" : "podcast", titulo: titulo, dia: c.date, hora: c.hora || null,
           duracao: c.duracao || null, responsavel: own(c), convidado: c.guest || "", convidado_ok: c.gs === "confirmado", plano_b: c.sub || "",
           publicacao: pub && pub.date ? pub.date : null, yt_agendado: pub ? !!pub.scheduled : null, concluido: c.status === "concluido" };
       });
   };
-  /* (central 1.100.2) Agenda: episódios sem gravação marcada (só a data sugerida que já passou, ou nenhuma) e marcar a gravação no card */
-  var gravDoEp = function (cs, p) { return cs.filter(function (c) { return c.type === "gravacao_podcast" && c.ep === p.id && !c.arquivado; }); };
+  /* episódios que ainda não publicaram e não têm gravação marcada; "prazo" = data sugerida da gravação (ou 21 dias antes).
+     Entra quem tem o prazo até "ate" (o que já passou também) */
   window.castEpisodiosSemGravacao = function (de, ate) {
     if (!dbOk) return null;
     TODAY = hojeSP();
     var cs = cards();
-    return cs.filter(function (p) { return p.type === "publicacao" && !p.arquivado && p.date && p.date >= de && p.date <= ate && !publicado(p); })
-      .filter(function (p) {
+    return cs.filter(function (p) { return p.type === "publicacao" && !p.arquivado && p.date && p.date >= de && !publicado(p); })
+      .map(function (p) {
         var ed = getCard("ep-" + p.date + "-edicao");
-        if (ed && ed.status && ed.status !== "pendente") return false;   // já está na edição: foi gravado
-        return !gravDoEp(cs, p).some(function (g) { return g.status === "concluido" || (g.date && (!g.sug || g.date >= TODAY)); });
+        if (ed && ed.status && ed.status !== "pendente") return null;   // já está na edição: foi gravado
+        var gs = gravDoEp(cs, p);
+        if (gs.some(gravMarcada)) return null;
+        var sug = gs.filter(function (g) { return g.date; }).map(function (g) { return g.date; }).sort()[0] || prevBiz(add(p.date, OFF.gravacao));
+        return { id: p.id, dia: p.date, prazo: sug, titulo: epName(p), convidado: p.guest || "", convidado_ok: p.gs === "confirmado", dono: own(p) };
       })
-      .map(function (p) { return { id: p.id, dia: p.date, titulo: epName(p), convidado: p.guest || "", convidado_ok: p.gs === "confirmado", dono: own(p) }; });
+      .filter(function (x) { return x && x.prazo <= ate; });
   };
   window.castMarcarGravacao = function (pubId, x) {
     if (!dbOk || !canWrite) return false;
