@@ -777,25 +777,44 @@ window.iniciarCast = function (CTX) {
     return add(TODAY, -1);
   }
   function rmChart(k, fim) {
-    var dias = [], i;
-    for (i = 29; i >= 0; i--) { var d = add(fim, -i); dias.push({ d: d, v: igDia(d)[k] }); }
-    var vals = dias.map(function (x) { return x.v; }).filter(function (v) { return v != null && !isNaN(v); });
-    if (!vals.length) return '<div class="empty-note">Ainda sem dados de ' + esc(RMN[k].toLowerCase()) + '. O robô começa a trazer este número na próxima leitura.</div>';
-    var max = Math.max.apply(null, vals.concat([1])), min = Math.min.apply(null, vals.concat([0])), W = 700, H = 220, L = 46, R = 8, T = 16, B = 26, n = dias.length, step = (W - L - R) / n, bw = Math.max(4, step * 0.66);
-    var y = function (v) { return T + (H - T - B) * (1 - (v - min) / Math.max(max - min, 1)); }, s = '<svg viewBox="0 0 700 220" role="img" aria-label="' + esc(RMN[k]) + ' por dia, últimos 30 dias" class="segchart">';
+    var dias = [];
+    for (var i = 29; i >= 0; i--) { var d = add(fim, -i); dias.push({ d: d, v: igDia(d)[k] }); }
+    return barras(dias, RMN[k], "Ainda sem dados de " + RMN[k].toLowerCase() + ". O robô começa a trazer este número na próxima leitura.");
+  }
+  /* (central 1.106.0) barras de 30 dias: v e, se vier, v2 empilhado por cima (outra rede ou outra origem) */
+  function barras(dias, nome, vazio, nome2) {
+    // positivos empilham para cima a partir do zero e negativos para baixo (saldo de seguidores pode ser negativo)
+    var num = function (v) { return v == null || v === "" || isNaN(v) ? null : Number(v); };
+    var pilha = dias.map(function (x) {
+      var a = num(x.v), b = nome2 ? num(x.v2) : null, pos = 0, neg = 0, seg = [];
+      [[a, "1"], [b, "2"]].forEach(function (q) { if (q[0] == null) return; if (q[0] >= 0) { seg.push([pos, pos + q[0], q[1]]); pos += q[0]; } else { seg.push([neg, neg + q[0], q[1]]); neg += q[0]; } });
+      return { d: x.d, a: a, b: b, seg: seg, tot: a == null && b == null ? null : (a || 0) + (b || 0), pos: pos, neg: neg };
+    });
+    var vals = pilha.filter(function (x) { return x.tot != null; });
+    if (!vals.length) return '<div class="empty-note">' + esc(vazio) + "</div>";
+    var max = Math.max.apply(null, vals.map(function (x) { return x.pos; }).concat([1])), min = Math.min.apply(null, vals.map(function (x) { return x.neg; }).concat([0]));
+    var W = 700, H = 220, L = 46, R = 8, T = 16, B = 26, n = dias.length, step = (W - L - R) / n, bw = Math.max(4, step * 0.66);
+    var y = function (v) { return T + (H - T - B) * (1 - (v - min) / Math.max(max - min, 1)); }, s = '<svg viewBox="0 0 700 220" role="img" aria-label="' + esc(nome + (nome2 ? " e " + nome2 : "")) + ' por dia, últimos 30 dias" class="segchart">';
     [min, (min + max) / 2, max].forEach(function (v) { s += '<line class="cg" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/><text class="ct" x="' + (L - 6) + '" y="' + (y(v) + 3) + '" text-anchor="end">' + fN(Math.round(v)) + "</text>"; });
-    var media = vals.reduce(function (a, b) { return a + b; }, 0) / vals.length;
-    dias.forEach(function (x, j) {
+    var media = vals.reduce(function (a, x) { return a + x.tot; }, 0) / vals.length;
+    pilha.forEach(function (x, j) {
       var cx = L + step * j + step / 2;
-      if (x.v != null && !isNaN(x.v)) { var y0 = y(Math.max(min, 0)), y1 = y(x.v); s += '<rect class="' + (x.v >= media ? "cb-ok" : "cb-mid") + '" x="' + (cx - bw / 2) + '" y="' + Math.min(y0, y1) + '" width="' + bw + '" height="' + Math.max(Math.abs(y0 - y1), 1) + '" rx="3"><title>' + dm(x.d) + ": " + fN(x.v) + "</title></rect>"; }
+      if (x.tot != null) {
+        var dica = dm(x.d) + ": " + (nome2 ? esc(nome) + " " + fN(x.a) + " · " + esc(nome2) + " " + fN(x.b) : fN(x.tot));
+        x.seg.forEach(function (g) {
+          var cls = nome2 ? (g[2] === "1" ? "cb-ok" : "cb-yt") : x.tot >= media ? "cb-ok" : "cb-mid", y0 = y(g[0]), y1 = y(g[1]);
+          s += '<rect class="' + cls + '" x="' + (cx - bw / 2) + '" y="' + Math.min(y0, y1) + '" width="' + bw + '" height="' + Math.max(Math.abs(y0 - y1), 1) + '" rx="3"><title>' + dica + "</title></rect>";
+        });
+      }
       if (j % 5 === 4 || j === n - 1) s += '<text class="ct" x="' + cx + '" y="' + (H - 8) + '" text-anchor="middle">' + dm(x.d) + "</text>";
     });
+    if (min < 0) s += '<line class="cg" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(0) + '" y2="' + y(0) + '" style="stroke-width:1.5"/>';
     s += '<line class="cl" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(media) + '" y2="' + y(media) + '"/><text class="clt" x="' + (W - R) + '" y="' + (y(media) - 6) + '" text-anchor="end">média ' + fD(media) + "/dia</text></svg>";
     return s;
   }
-  function viewResultados() {
+  function viewIgNum() {   // (central 1.106.0) era a Visão geral; o YouTube ganhou subaba própria
     var fim = ultimoDia(), ini7 = add(fim, -6), ant7 = add(fim, -13), x = igDia(fim), k = st.rm || "views";
-    var html = '<p class="hint" style="margin-top:0">Instagram do @cw.cast. Os números entram sozinhos todo dia de manhã; o dia de hoje aparece amanhã, já fechado. Metas e projeção do trimestre na aba ' + go("meta", "Metas") + ".</p>";
+    var html = '<p class="hint" style="margin-top:0">Instagram do @cw.cast. Os números entram sozinhos todo dia de manhã; o dia de hoje aparece amanhã, já fechado. Metas e projeção do trimestre na aba ' + go("meta", "Metas") + "; o que funciona post a post em " + go("instagram", "IG: o que funciona") + ".</p>";
     html += '<div class="kpis">' + RM.map(function (m) {
       var a = somaDias(m[0], ini7, fim), b = somaDias(m[0], ant7, add(ini7, -1)), v = x[m[0]];
       return '<button class="kpi kbtn' + (k === m[0] ? " on" : "") + '" data-act="rm" data-m="' + m[0] + '"><span>' + esc(m[1]) + "</span><b>" + (m[0] === "ganho" ? sgn(v) : fN(v)) + "</b><small>em " + dm(fim) + "</small>" +
@@ -809,11 +828,120 @@ window.iniciarCast = function (CTX) {
       rows += "<tr><td>" + DNAME[toD(d).getUTCDay()] + " " + dm(d) + "</td><td>" + fN(z.views) + "</td><td>" + sgn(z.ganho) + "</td><td>" + fN(z.salvamentos) + "</td><td>" + fN(z.comentarios) + "</td><td>" + fN(z.compart) + "</td></tr>";
     }
     html += '<section class="card"><div class="cardhead"><h3>Dia a dia</h3></div><div class="tablewrap flat"><table class="hist"><thead><tr><th>Dia</th>' + RM.map(function (m) { return "<th>" + esc(m[1]) + "</th>"; }).join("") + "</tr></thead><tbody>" + rows + "</tbody></table></div></section>";
-    var yo = 0, ys = 0, yn = 0;
-    for (var j = 0; j < 7; j++) { var yy = S.yt_diario.get(add(fim, -j - 2)); if (yy) { yo += Number(yy.org) || 0; ys += Number(yy.subs) || 0; yn++; } }
-    html += '<section class="card"><div class="cardhead"><h3>YouTube</h3><span class="quiet">7 dias até ' + dm(add(fim, -2)) + " (o YouTube fecha com 2 dias de atraso)</span></div>" +
-      (yn ? '<div class="trio"><div><span>Views orgânicas</span><b>' + fN(yo) + "</b></div><div><span>Inscritos</span><b>" + sgn(ys) + "</b></div><div><span>Detalhe</span><b>" + go("metricas", "Métricas detalhadas") + "</b></div></div>" : '<div class="empty-note">Sem leitura do YouTube nesses dias.</div>') + "</section>";
     return '<div class="stack">' + html + "</div>";
+  }
+
+  /* ========== (central 1.106.0) YOUTUBE: leitura diária do canal (org, ads, horas, ganhos, perdidos, subs), fecha com 2 a 3 dias de atraso ========== */
+  var YM = [["org", "Views orgânicas"], ["ads", "Views de anúncio"], ["subs", "Inscritos (saldo)"], ["horas", "Horas assistidas"]];
+  var YMN = {}; YM.forEach(function (x) { YMN[x[0]] = x[1]; });
+  function ytDia(d) {
+    var y = S.yt_diario.get(d), o = {};
+    if (!y) return o;
+    ["org", "ads", "horas", "subs", "ganhos", "perdidos"].forEach(function (k) { if (y[k] != null && y[k] !== "" && !isNaN(Number(y[k]))) o[k] = Number(y[k]); });
+    return o;
+  }
+  function ytSoma(k, de, ate) { var s = 0, n = 0; for (var d = de; d <= ate; d = add(d, 1)) { var v = ytDia(d)[k]; if (v != null) { s += v; n++; } } return { s: s, n: n }; }
+  function ytUltimo() { for (var k = 1; k <= 10; k++) { var d = add(TODAY, -k), x = ytDia(d); if (x.org != null || x.subs != null) return d; } return add(TODAY, -3); }
+  var fmtY = function (k, v) { return k === "subs" ? sgn(v) : k === "horas" ? fD(v) : fN(v); };
+  var pctAds = function (o, a) { return o + a > 0 ? Math.round(a / (o + a) * 100) : null; };
+  function viewYt() {
+    var fim = ytUltimo(), ini7 = add(fim, -6), ant7 = add(fim, -13), x = ytDia(fim), k = st.ym || "org";
+    var html = '<p class="hint" style="margin-top:0">YouTube do CW Cast. Os números entram sozinhos todo dia; o YouTube fecha com 2 a 3 dias de atraso, por isso o último dia aqui é ' + dm(fim) + ".</p>";
+    html += '<div class="kpis">' + YM.map(function (m) {
+      var a = ytSoma(m[0], ini7, fim), b = ytSoma(m[0], ant7, add(ini7, -1));
+      return '<button class="kpi kbtn' + (k === m[0] ? " on" : "") + '" data-act="ym" data-m="' + m[0] + '"><span>' + esc(m[1]) + "</span><b>" + fmtY(m[0], x[m[0]]) + "</b><small>em " + dm(fim) + "</small>" +
+        "<small>7 dias: " + (a.n ? fmtY(m[0], a.s) : "—") + "</small>" + (a.n && b.n ? dlt(a.s, b.s) : "") + "</button>";
+    }).join("") + "</div>";
+    var dias = []; for (var i = 29; i >= 0; i--) { var d = add(fim, -i); dias.push({ d: d, v: ytDia(d)[k] }); }
+    html += '<section class="card"><div class="cardhead"><h3>' + esc(YMN[k]) + ' por dia</h3><span class="quiet">últimos 30 dias · toque num número acima para trocar</span></div>' + barras(dias, YMN[k], "Sem leitura do YouTube nesses dias.") + "</section>";
+    var g7 = ytSoma("ganhos", ini7, fim), p7 = ytSoma("perdidos", ini7, fim), s7 = ytSoma("subs", ini7, fim), g30 = ytSoma("ganhos", add(fim, -29), fim), p30 = ytSoma("perdidos", add(fim, -29), fim), s30 = ytSoma("subs", add(fim, -29), fim);
+    var o7 = ytSoma("org", ini7, fim), a7 = ytSoma("ads", ini7, fim), o30 = ytSoma("org", add(fim, -29), fim), a30 = ytSoma("ads", add(fim, -29), fim), pa7 = pctAds(o7.s, a7.s), pa30 = pctAds(o30.s, a30.s);
+    html += '<div class="cols">' +
+      '<section class="card"><div class="cardhead"><h3>Inscritos</h3><span class="quiet">ganhos, perdidos e saldo</span></div>' +
+        '<div class="trio"><div><span>Ganhos 7 dias</span><b>' + (g7.n ? "+" + fN(g7.s) : "—") + "</b></div><div><span>Perdidos 7 dias</span><b>" + (p7.n ? "−" + fN(p7.s) : "—") + "</b></div><div><span>Saldo 7 dias</span><b>" + (s7.n ? sgn(s7.s) : "—") + "</b></div></div>" +
+        '<div class="trio"><div><span>Ganhos 30 dias</span><b>' + (g30.n ? "+" + fN(g30.s) : "—") + "</b></div><div><span>Perdidos 30 dias</span><b>" + (p30.n ? "−" + fN(p30.s) : "—") + "</b></div><div><span>Saldo 30 dias</span><b>" + (s30.n ? sgn(s30.s) : "—") + "</b></div></div></section>" +
+      '<section class="card"><div class="cardhead"><h3>De onde vêm as views</h3><span class="quiet">orgânico × anúncio</span></div>' +
+        '<div class="trio"><div><span>Orgânicas 7 dias</span><b>' + (o7.n ? fN(o7.s) : "—") + "</b></div><div><span>Anúncio 7 dias</span><b>" + (a7.n ? fN(a7.s) : "—") + "</b></div><div><span>Anúncio no total</span><b>" + (pa7 == null ? "—" : pa7 + "%") + "</b></div></div>" +
+        '<p class="hint" style="margin:6px 0 0">Nos últimos 30 dias, ' + (pa30 == null ? "sem dado" : pa30 + "% das views vieram de anúncio") + ". Views de anúncio são pagas; as orgânicas mostram se o conteúdo se sustenta sozinho.</p></section></div>";
+    var rows = "";
+    for (var j = 0; j < 14; j++) { var dj = add(fim, -j), z = ytDia(dj); rows += "<tr><td>" + DNAME[toD(dj).getUTCDay()] + " " + dm(dj) + "</td><td>" + fN(z.org) + "</td><td>" + fN(z.ads) + "</td><td>" + fD(z.horas) + "</td><td>" + (z.ganhos != null ? "+" + fN(z.ganhos) : "—") + "</td><td>" + (z.perdidos != null ? "−" + fN(z.perdidos) : "—") + "</td><td>" + sgn(z.subs) + "</td></tr>"; }
+    html += '<section class="card"><div class="cardhead"><h3>Dia a dia</h3></div><div class="tablewrap flat"><table class="hist"><thead><tr><th>Dia</th><th>Orgânicas</th><th>Anúncio</th><th>Horas</th><th>Inscritos ganhos</th><th>Perdidos</th><th>Saldo</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
+      '<p class="hint" style="margin-top:6px">' + (studio() ? "Desempenho por episódio (CTR da capa, retenção) em " + go("eps", "Episódios") + "." : "Números por vídeo (CTR da capa, retenção, inscritos por episódio) entram numa próxima etapa.") + "</p></section>";
+    return '<div class="stack">' + html + "</div>";
+  }
+
+  /* ========== (central 1.106.0) VISÃO GERAL: Instagram e YouTube juntos, a semana fechada de cada um ========== */
+  function igInter(de, ate) { var s = 0, n = 0; for (var d = de; d <= ate; d = add(d, 1)) { var i = S.ig_diario.get(d); if (i && i.interacoes != null && !isNaN(Number(i.interacoes))) { s += Number(i.interacoes); n++; } } return { s: s, n: n }; }
+  function viewGeral() {
+    var fi = ultimoDia(), fy = ytUltimo(), i7 = add(fi, -6), ia = add(fi, -13), y7 = add(fy, -6), ya = add(fy, -13);
+    var ivw = somaDias("views", i7, fi), ivwA = somaDias("views", ia, add(i7, -1)), ig = somaDias("ganho", i7, fi), igA = somaDias("ganho", ia, add(i7, -1)), it = igInter(i7, fi), itA = igInter(ia, add(i7, -1));
+    var yo = ytSoma("org", y7, fy), yoA = ytSoma("org", ya, add(y7, -1)), yad = ytSoma("ads", y7, fy), ys = ytSoma("subs", y7, fy), ysA = ytSoma("subs", ya, add(y7, -1)), yh = ytSoma("horas", y7, fy), yhA = ytSoma("horas", ya, add(y7, -1));
+    var ser = segSeries(), segTot = ser.length ? ser[ser.length - 1].total : null;
+    var k = function (l, v, d, sub) { return '<div class="kpi"><span>' + esc(l) + "</span><b>" + v + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + (d || "") + "</div>"; };
+    var soma2 = function (a, b) { return a.n || b.n ? a.s + b.s : null; };
+    var html = '<p class="hint" style="margin-top:0">As duas redes do CW Cast na última semana fechada: Instagram até ' + dm(fi) + ", YouTube até " + dm(fy) + " (o YouTube fecha com 2 a 3 dias de atraso). Comparação com os 7 dias anteriores.</p>";
+    html += '<div class="kpis">' +
+      k("Views orgânicas (IG + YT)", fN(soma2(ivw, yo)), dlt(soma2(ivw, yo), soma2(ivwA, yoA)), "7 dias") +
+      k("Seguidores + inscritos ganhos", sgn(soma2(ig, ys)), dlt(soma2(ig, ys), soma2(igA, ysA)), "7 dias") +
+      k("Interações no Instagram", it.n ? fN(it.s) : "—", it.n && itA.n ? dlt(it.s, itA.s) : "", "7 dias") +
+      k("Horas assistidas no YouTube", yh.n ? fD(yh.s) : "—", yh.n && yhA.n ? dlt(yh.s, yhA.s) : "", "7 dias") +
+      k("Seguidores no Instagram", fN(segTot), "", ser.length ? "em " + dm(ser[ser.length - 1].d) : "") + "</div>";
+    var pa = pctAds(yo.s, yad.s);
+    html += '<div class="cols">' +
+      '<section class="card"><div class="cardhead"><h3>Instagram</h3><span class="quiet">7 dias até ' + dm(fi) + "</span></div>" +
+        '<div class="trio"><div><span>Views</span><b>' + (ivw.n ? fN(ivw.s) : "—") + "</b>" + (ivw.n && ivwA.n ? dlt(ivw.s, ivwA.s) : "") + "</div><div><span>Seguidores ganhos</span><b>" + (ig.n ? sgn(ig.s) : "—") + "</b>" + (ig.n && igA.n ? dlt(ig.s, igA.s) : "") + "</div><div><span>Interações</span><b>" + (it.n ? fN(it.s) : "—") + "</b>" + (it.n && itA.n ? dlt(it.s, itA.s) : "") + "</div></div>" +
+        '<p class="hint" style="margin:6px 0 0">' + go("ig", "Ver o Instagram dia a dia") + " · " + go("instagram", "o que funciona") + "</p></section>" +
+      '<section class="card"><div class="cardhead"><h3>YouTube</h3><span class="quiet">7 dias até ' + dm(fy) + "</span></div>" +
+        '<div class="trio"><div><span>Views orgânicas</span><b>' + (yo.n ? fN(yo.s) : "—") + "</b>" + (yo.n && yoA.n ? dlt(yo.s, yoA.s) : "") + "</div><div><span>Inscritos (saldo)</span><b>" + (ys.n ? sgn(ys.s) : "—") + "</b>" + (ys.n && ysA.n ? dlt(ys.s, ysA.s) : "") + "</div><div><span>Views de anúncio</span><b>" + (yad.n ? fN(yad.s) : "—") + "</b>" + (pa == null ? "" : "<small>" + pa + "% do total</small>") + "</div></div>" +
+        '<p class="hint" style="margin:6px 0 0">' + go("yt", "Ver o YouTube dia a dia") + "</p></section></div>";
+    var dias = []; for (var i = 29; i >= 0; i--) { var d = add(fi, -i), gi = igDia(d).ganho, gy = ytDia(d).subs; dias.push({ d: d, v: gi, v2: gy }); }
+    html += '<section class="card"><div class="cardhead"><h3>Novos seguidores por dia</h3><span class="quiet">últimos 30 dias · Instagram + inscritos do YouTube</span></div>' + barras(dias, "Instagram", "Ainda sem leitura de seguidores.", "YouTube") +
+      '<div class="legend2"><span><i class="lg ok"></i>Instagram</span><span><i class="lg yt"></i>YouTube</span></div></section>';
+    var r = igMeta(), pj = projecao(r), stt = projStatus(pj, r);
+    var alertas = geralAlertas(fi, fy, ivw, ivwA, ys, pa, stt);
+    html += '<div class="cols">' +
+      '<section class="card"><div class="cardhead"><h3>Meta de seguidores</h3><span class="pill ' + stt + '">' + (SL[stt] || "Sem dado") + "</span></div>" +
+        '<div class="big"><b>' + sgn(r.ganhos) + "</b><span>de " + fN(r.m.meta) + " até " + br(r.m.fim) + "</span></div>" +
+        '<div class="trio"><div><span>Faltam</span><b>' + fN(r.faltam) + "</b></div><div><span>Precisa por dia</span><b>" + (r.dia == null ? "—" : fN(Math.ceil(r.dia))) + "</b></div><div><span>Projeção no fim</span><b>" + (pj ? "+" + fN(Math.round(pj.final)) : "—") + "</b></div></div>" +
+        '<p class="hint" style="margin:6px 0 0">' + go("meta", "Todas as metas") + "</p></section>" +
+      '<section class="card"><div class="cardhead"><h3>O que pede atenção</h3></div>' + (alertas.length ? alertas.join("") : '<div class="empty-note">Nada fora do normal nesta semana.</div>') + "</section></div>";
+    html += geralDestaque();
+    return '<div class="stack">' + html + "</div>";
+  }
+  function geralPosts() {   // posts do @cw.cast que a tela "o que funciona" já carrega (cw_ig_painel)
+    if (IG.conta !== "cwcast") return null;
+    igCarregar(false);
+    return IG.data && IG.data.posts ? IG.data.posts.map(igPost) : null;
+  }
+  function geralAlertas(fi, fy, ivw, ivwA, ys, pa, stt) {
+    var L = [], linha = function (tom, t, txt) { return '<div class="irow"><span class="tag ' + tom + '">' + esc(t) + '</span><div class="itxt"><b>' + esc(txt[0]) + "</b><span>" + esc(txt[1]) + "</span></div></div>"; };
+    var ps = geralPosts();
+    if (ps && ps.length) {
+      var agora = Date.now(), dia = 864e5, maduros = ps.filter(function (p) { return agora - p.ms >= 2 * dia && agora - p.ms <= 30 * dia; }), mv = med(maduros.map(function (p) { return p.v; }));
+      ps.filter(function (p) { return agora - p.ms < 2 * dia && mv && p.v >= mv * 1.5; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 2).forEach(function (p) {
+        L.push(linha("ok", "Em alta", [p.nome.length > 80 ? p.nome.slice(0, 80) + "…" : p.nome, fN(p.v) + " views em menos de 2 dias (a mediana dos posts é " + fN(Math.round(mv)) + "). Hora de responder os comentários e pensar em repostar o tema."]));
+      });
+    }
+    if (ps && ps.length) {
+      var ult = ps.reduce(function (m, p) { return p.ms > m ? p.ms : m; }, 0), dd = Math.floor((Date.now() - ult) / 864e5);
+      if (dd >= 3) L.push(linha(dd >= 7 ? "bad" : "warn", "Sem post", ["O último post do @cw.cast que o robô leu tem " + dd + " dias", "Foi em " + dm(spQuando(new Date(ult).toISOString()).dia) + ". Se houve post depois disso, a leitura do robô parou: avise o dev."]));
+    }
+    if (ivw.n >= 5 && ivwA.n >= 5 && ivw.s < ivwA.s * 0.8) L.push(linha("warn", "Caiu", ["Views do Instagram caíram " + Math.round((1 - ivw.s / ivwA.s) * 100) + "% na semana", "Compare os posts da semana em “o que funciona”."]));
+    if (ys.n >= 3 && ys.s < 0) L.push(linha("bad", "YouTube", ["O canal perdeu mais inscritos do que ganhou", "Saldo de " + sgn(ys.s) + " nos 7 dias até " + dm(fy) + "."]));
+    if (pa != null && pa >= 80) L.push(linha("warn", "Anúncio", [pa + "% das views do YouTube vieram de anúncio", "O orgânico ainda é pequeno: o que entra pago não se sustenta quando o anúncio para."]));
+    if (stt === "bad") L.push(linha("bad", "Meta", ["Meta de seguidores fora do ritmo", "No ritmo de agora, não chega até o fim do período."]));
+    return L;
+  }
+  function geralDestaque() {
+    var ps = geralPosts(); if (!ps) return "";
+    var agora = Date.now(), dia = 864e5, janela = 7, sem = ps.filter(function (p) { return agora - p.ms <= 7 * dia; });
+    if (!sem.length) { janela = 14; sem = ps.filter(function (p) { return agora - p.ms <= 14 * dia; }); }
+    if (!sem.length) return "";
+    sem.sort(function (a, b) { return b.v - a.v; });
+    var p = sem[0], lk = p.x && p.x.link;
+    return '<section class="card"><div class="cardhead"><h3>Melhor post ' + (janela === 7 ? "da semana" : "dos últimos 14 dias") + ' no Instagram</h3><span class="quiet">publicado em ' + dm(spQuando(p.x.data).dia) + " · " + go("instagram", "ver todos") + "</span></div>" +
+      '<div class="irow"><span class="tag ok">' + mil(p.v) + ' views</span><div class="itxt"><b>' + (lk ? '<a href="' + esc(lk) + '" target="_blank" rel="noopener">' + esc(p.nome) + "</a>" : esc(p.nome)) + "</b><span>" +
+      (p.seg != null ? sgn(p.seg) + " seguidores vieram dele · " : "") + (p.cm != null ? pf.format(p.cm) + " compartilhamentos a cada mil views" : "") + "</span></div></div></section>";
   }
 
   /* ----- metas do trimestre: seguidores (config/meta) + views, salvamentos, comentários e compartilhamentos (config/metas) ----- */
@@ -855,7 +983,7 @@ window.iniciarCast = function (CTX) {
   }
 
   function viewFor() {
-    var m = { resultados: viewResultados, painel: viewPainel, mes: viewMonth, "30": viewNext30, conf: viewConf, meta: viewMeta, eps: viewEps, metricas: viewMetricas, instagram: viewInstagram, riscos: viewRiscos, melhorias: viewMelhorias, reuniao: viewReuniao, alertas: viewAlerts, equipe: viewTeam };
+    var m = { resultados: viewGeral, ig: viewIgNum, yt: viewYt, painel: viewPainel, mes: viewMonth, "30": viewNext30, conf: viewConf, meta: viewMeta, eps: viewEps, metricas: viewMetricas, instagram: viewInstagram, riscos: viewRiscos, melhorias: viewMelhorias, reuniao: viewReuniao, alertas: viewAlerts, equipe: viewTeam };
     if (st.tab === "eps" && !studio()) st.tab = "resultados";
     var body = (m[st.tab] || viewPainel)(), subs = subsDe(GRUPO[st.tab]);
     if (subs.length > 1) body = '<div class="seg" role="tablist" aria-label="Divisões">' + subs.map(function (x) { return '<button data-tab="' + x[0] + '"' + (st.tab === x[0] ? ' class="on"' : "") + ">" + esc(x[1]) + "</button>"; }).join("") + "</div>" + body;
@@ -1004,15 +1132,17 @@ window.iniciarCast = function (CTX) {
   };
   /* (1.84.1) 5 partes; o que era aba separada virou divisão no topo da parte */
   var NAV = [["CW Cast", [["painel", "Hoje"], ["mes", "Calendário"], ["resultados", "Resultados"], ["reuniao", "Reunião"], ["equipe", "Configurar"]]]];
-  var GRUPO = { painel: "painel", alertas: "painel", mes: "mes", "30": "mes", conf: "mes", resultados: "resultados", meta: "resultados", metricas: "resultados", instagram: "resultados", eps: "resultados",
+  var GRUPO = { painel: "painel", alertas: "painel", mes: "mes", "30": "mes", conf: "mes", resultados: "resultados", ig: "resultados", yt: "resultados", meta: "resultados", metricas: "resultados", instagram: "resultados", eps: "resultados",
     reuniao: "reuniao", riscos: "reuniao", melhorias: "reuniao", equipe: "equipe" };
   function subsDe(g) {
     return ({ painel: [["painel", "O que fazer"], ["alertas", "Prazos e responsáveis"]], mes: [["mes", "Mês"], ["30", "Próximos 30 dias"], ["conf", "Conferência"]],
-      resultados: [["resultados", "Visão geral"], ["meta", "Metas"], ["metricas", "Semana a semana"], ["instagram", "Instagram: o que funciona"]].concat(studio() ? [["eps", "Episódios"]] : []),
+      resultados: [["resultados", "Visão geral"], ["ig", "Instagram"], ["instagram", "IG: o que funciona"], ["yt", "YouTube"]].concat(studio() ? [["eps", "Episódios"]] : [], [["meta", "Metas"], ["metricas", "Semana a semana"]]),
       reuniao: [["reuniao", "Relatório"], ["riscos", "Riscos"], ["melhorias", "Melhorias"]] })[g] || [];
   }
   var PAGES = {
-    resultados: ["Resultados do @cw.cast", "Views, seguidores ganhos, salvamentos, comentários e compartilhamentos, dia a dia"],
+    resultados: ["Resultados do CW Cast", "Instagram e YouTube juntos: a semana, a tendência e o que pede atenção"],
+    ig: ["Instagram do @cw.cast", "Views, seguidores ganhos, salvamentos, comentários e compartilhamentos, dia a dia"],
+    yt: ["YouTube do CW Cast", "Views orgânicas e de anúncio, inscritos e horas assistidas, dia a dia"],
     painel: ["Hoje", function () { var mo = mondayOf(TODAY); return br(TODAY) + " · tudo o que pede ação, numa lista só · semana de " + dm(mo) + " a " + dm(add(mo, 6)); }],
     mes: ["Calendário", "Gravações, edições, aprovações e publicações do trimestre"], "30": ["Calendário", "Gravações, edições, aprovações e publicações do trimestre"],
     conf: ["Conferência dos episódios", "Três checagens por episódio, com prazo antes da publicação"], alertas: ["Prazos e responsáveis", "Agendamentos, aprovações, convidados e itens sem responsável"],
@@ -1283,8 +1413,8 @@ window.iniciarCast = function (CTX) {
       IG.carregando = false;
       if (r && r.error) IG.erro = /cw_ig_painel|function/i.test(r.error.message || "") ? "O banco ainda não tem a parte do Instagram (falta aplicar o SQL 1.88.0)." : r.error.message;
       else IG.data = r ? r.data : null;
-      if (st.tab === "instagram") renderMain();
-    }, function (e) { IG.carregando = false; IG.erro = String(e && e.message || e); if (st.tab === "instagram") renderMain(); });
+      if (st.tab === "instagram" || st.tab === "resultados") renderMain();
+    }, function (e) { IG.carregando = false; IG.erro = String(e && e.message || e); if (st.tab === "instagram" || st.tab === "resultados") renderMain(); });
   }
   function igAcao(fn, p, ok) {
     Promise.resolve(CTX.rpc(fn, p)).then(function (r) {
@@ -1428,6 +1558,7 @@ window.iniciarCast = function (CTX) {
     if (a === "new-sem" && canWrite) { var id3 = newId("w"); gPut("metricas", id3, { fim: TODAY, periodo_ig: "", periodo_yt: "", fonte: "", ig: {}, yt: {}, melhores: "", piores: "", analise: "" }); renderMain(); return true; }
     if (a === "del-g") { if (!canWrite) return true; if (d.sure) { gDel(d.col, d.id); renderTabs(); renderMain(); } else { d.sure = "1"; t.textContent = "Confirmar exclusão"; } return true; }
     if (a === "rm") { st.rm = d.m; renderMain(); return true; }
+    if (a === "ym") { st.ym = d.m; renderMain(); return true; }
     if (a === "definir-conf") { var cs = document.getElementById(fid("conf", d.id, "resp")); if (cs) cs.focus(); return true; }
     if (a === "reg-seg" && canWrite) {
       var box = t.closest(".entry"), dt = box.querySelector('input[type="date"]').value || TODAY, tv = String(box.querySelector('input[type="text"],input[type="number"]').value || "").replace(/\D/g, "");
