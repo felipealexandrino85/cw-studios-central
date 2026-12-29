@@ -9,9 +9,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap">
 <!-- a versão no endereço obriga o navegador a baixar o módulo novo a cada publicação (suba junto com cada mudança) -->
 <link rel="stylesheet" href="cast.css?v=2026-12-28b">
-<script src="cast.js?v=2026-12-29d"></script>
+<script src="cast.js?v=2026-12-29e"></script>
 <script src="roteiros.js?v=2026-12-29a"></script>
-<script src="okrs.js?v=2026-12-29a"></script>
+<script src="okrs.js?v=2026-12-29b"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
@@ -131,6 +131,43 @@
   .hero > .cabeca { flex: 1 1 360px; }
   .hero > .numeros { flex: 1 1 520px; max-width: 660px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hero > .numeros .numero b { font-size: 24px; }
+  /* (1.103.0) painel da gestão no Início */
+  #aba-inicio.painel .hero > .numeros:empty { display: none; }
+  #aba-inicio.painel #ini-blocos { gap: 16px !important; }
+  .pn-h2 { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-family: var(--font-display); font-weight: 900; font-size: 17px; color: var(--brand-deep); }
+  .card > .pn-h2:first-child, .card > .pn-h3:first-child { margin: 0 0 6px; }
+  .pn-h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-family: var(--font-display); font-weight: 900; font-size: 15px; color: var(--brand-deep); }
+  .pn-link { margin-left: auto; border: 0; background: none; padding: 0; font: 800 13px var(--font-body); color: var(--brand); cursor: pointer; white-space: nowrap; }
+  .pn-link:hover { text-decoration: underline; }
+  .pn-g4, .pn-g3, .pn-g2 { display: grid; gap: 14px; }
+  .pn-g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .pn-g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pn-g2 { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
+  @media (max-width: 1280px) { .pn-g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pn-g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 900px) { .pn-g2, .pn-g3, .pn-g4 { grid-template-columns: minmax(0, 1fr); } }
+  .pn-kpi > small { display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: 12.5px; color: var(--text-dim); }
+  .pn-kpi > b { display: block; margin-top: 6px; font-family: var(--font-display); font-size: 28px; font-weight: 900; line-height: 1.1; color: var(--brand-deep); font-variant-numeric: tabular-nums; }
+  .pn-kpi .nota { margin-top: 2px; }
+  .pn-var { display: block; margin-top: 2px; font-weight: 800; font-size: 12.5px; color: var(--text-dim); } .pn-var.up { color: var(--ok-tx); } .pn-var.down { color: var(--critico-tx); }
+  .pn-rede { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; color: #fff; font: 900 10.5px var(--font-body); flex: none; }
+  .pn-rede.ig { background: linear-gradient(135deg, #F58529, #DD2A7B, #8134AF); } .pn-rede.yt { background: #E62117; }
+  .pn-spark { display: block; width: 100%; height: 34px; margin: 10px 0 4px; } .pn-spark polyline { fill: none; stroke: var(--brand); stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .pn-barra { position: relative; display: block; height: 10px; border-radius: 6px; background: #EFE8F4; overflow: hidden; }
+  .pn-barra i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: var(--brand); } .pn-barra u { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--brand-deep); }
+  .pn-resumo { margin: 4px 0 6px; }
+  .pn-okr { display: grid; grid-template-columns: minmax(0, 1fr) 120px 48px 110px; gap: 12px; align-items: center; width: 100%; padding: 11px 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+  .pn-okr:hover b { color: var(--brand); } .pn-okr > span:first-child b { display: block; font-size: 14.5px; } .pn-okr small { display: block; color: var(--text-faint); font-size: 12px; }
+  .pn-okr .chip { justify-self: start; } .pn-pct { text-align: right; font-variant-numeric: tabular-nums; }
+  .pn-lista { display: grid; }
+  .pn-li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); } .pn-li:first-child { border-top: 0; }
+  .pn-li .t { flex: 1; min-width: 0; } .pn-li .t b { display: block; font-size: 14px; } .pn-li .t small { display: block; color: var(--text-faint); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .pn-li .pn-link { margin-left: 0; }
+  .pn-av { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; flex: none; background: var(--amber); color: var(--brand-deep); font: 900 11px var(--font-display); } .pn-av.pub { background: #E7D5FB; }
+  .pn-linhas { margin-top: 10px; display: grid; gap: 4px; }
+  .pn-linha { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 28px; gap: 10px; align-items: center; font-size: 13.5px; } .pn-linha .pn-barra { height: 8px; } .pn-linha b { text-align: right; }
+  .pn-dia { display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 10px; width: 100%; padding: 9px 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+  .card > .pn-h3 + .pn-dia { border-top: 0; }
+  .pn-dia .d { display: block; text-align: center; background: var(--surface-2, #F7F2FA); border-radius: 10px; padding: 5px 0; font: 900 18px var(--font-display); color: var(--brand-deep); line-height: 1.1; }
+  .pn-dia .d small { display: block; font: 800 10px var(--font-body); text-transform: uppercase; color: var(--text-faint); }
+  .pn-dia b { display: block; font-size: 14px; } .pn-dia > span:last-child small { color: var(--text-faint); font-size: 12.5px; }
   .cabeca { display: grid; gap: 6px; }
   .kicker { margin: 0; font-size: 11.5px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--brand-deep); }
   .cabeca h1 { font-size: clamp(26px, 3vw, 34px); font-weight: 900; line-height: 1.15; letter-spacing: -.2px; color: var(--brand-deep); }
@@ -1791,6 +1828,9 @@
       const pedidos = [];
       if (!AG.linhas || Date.now() - AG.ts > 60000) pedidos.push(carregarAgenda());   // (1.97.0) avisos e números das gravações
       if (!VIG.dados || Date.now() - VIG.ts > 60000) pedidos.push(carregarVig().catch((e) => console.error(e)));
+      if (!INI.okrTs || Date.now() - INI.okrTs > 120000) pedidos.push(Promise.all([db.from("okr_objetivos").select("*").limit(500), db.from("okr_krs").select("*").limit(3000),   // (1.103.0) painel
+        db.from("okr_checkins").select("kr_id,dia,valor").order("dia").limit(20000)]).then((r) => { const e = r[0].error || r[1].error || r[2].error;
+        INI.okrErro = e ? e.message : null; if (!e) INI.okr = { objetivos: r[0].data || [], krs: r[1].data || [], checkins: r[2].data || [] }; INI.okrTs = Date.now(); }));
       if (!INI.rot || Date.now() - INI.rotTs > 120000) pedidos.push(db.from("roteiros").select("chave,titulo,canal,estado,aprovado_em,gravado_em,excluido_em")
         .eq("no_jira", true).eq("estado", "aprovado").is("gravado_em", null).is("excluido_em", null).limit(2000)
         .then(({ data }) => { INI.rot = data || []; INI.rotTs = Date.now(); }));
@@ -1982,15 +2022,142 @@
             h("a", { class: "chip tom-ok", href: r.link, target: "_blank", rel: "noopener" }, (REDES.find(([id]) => id === k) || [0, k])[1])))))),
       noAr && noAr.length > 12 ? h("p", { class: "nota" }, `E mais ${noAr.length - 12}.`) : null);
   }
+  // ---------------------------------------------------------------- (central 1.103.0) Início da gestão: painel com redes sociais, OKRs, o que pede você e o time
+  const saudacao = () => { const hh = +new Intl.DateTimeFormat("en-US", { timeZone: FUSO_SP, hour: "numeric", hourCycle: "h23" }).format(new Date()); return hh < 12 ? "Bom dia" : hh < 18 ? "Boa tarde" : "Boa noite"; };
+  const dataLonga = () => { const s = new Date().toLocaleDateString("pt-BR", { timeZone: FUSO_SP, weekday: "long", day: "numeric", month: "long" }); return s.charAt(0).toUpperCase() + s.slice(1); };
+  const fMil = (v) => v == null || isNaN(v) ? "—" : Math.abs(v) >= 100000 ? (v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mil" : fNum(v);
+  function miniGrafico(vals) {
+    const ok = (vals || []).map((v, i) => [i, v]).filter(([, v]) => v != null);
+    if (ok.length < 2) return null;
+    const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), mn = Math.min(...ok.map(([, v]) => v)), mx = Math.max(...ok.map(([, v]) => v)), n = vals.length - 1;
+    svg.setAttribute("viewBox", "0 0 200 34"); svg.setAttribute("class", "pn-spark"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("preserveAspectRatio", "none");
+    const pl = document.createElementNS(NS, "polyline");
+    pl.setAttribute("points", ok.map(([i, v]) => `${(i / n * 200).toFixed(1)},${(30 - (mx === mn ? 0.5 : (v - mn) / (mx - mn)) * 26).toFixed(1)}`).join(" "));
+    svg.append(pl);
+    return svg;
+  }
+  function variacao(c, p) {
+    if (c == null || p == null || !p) return null;
+    const d = (c - p) / Math.abs(p) * 100;
+    return h("span", { class: "pn-var " + (d >= 0 ? "up" : "down") }, `${d >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(d))}% vs. semana anterior`);
+  }
+  const selo = (rede) => h("span", { class: "pn-rede " + rede }, rede === "yt" ? "YT" : "IG");
+  const kpiRede = (rede, titulo, valor, linha, serie, nota, extra) => h("div", { class: "card pn-kpi" }, h("small", {}, selo(rede), titulo), h("b", {}, valor), linha, extra || miniGrafico(serie), nota ? h("div", { class: "nota" }, nota) : null);
+  const ST_OKR = { batido: ["Batido ✓", "tom-ok"], ok: ["No ritmo", "tom-ok"], aviso: ["Atenção", "tom-aviso"], fora: ["Fora do ritmo", "tom-critico"], sem: ["Sem check-in", "tom-neutro"] };
+  const pctTxt = (v) => v == null || isNaN(v) ? "—" : Math.round(v * 100) + "%";
+  function cartaoOkrs() {
+    const lista = INI.okr && window.okrResumo ? window.okrResumo(INI.okr) : null, ir = () => trocarAba("okrs");
+    const cab = h("h2", { class: "pn-h2" }, "OKRs em andamento", abasDe(visao.papel).includes("okrs") ? h("button", { class: "pn-link", onclick: ir }, "Abrir OKRs →") : null);
+    if (!lista) return h("div", { class: "card" }, cab, h("p", { class: "nota" }, INI.okrErro ? "Não consegui ler os OKRs." : "Carregando…"));
+    if (!lista.length) return h("div", { class: "card" }, cab, nadaPendente("Nenhum OKR em andamento. Crie o primeiro na aba OKRs."));
+    const todos = lista.flatMap((o) => o.krsStatus), c = (s) => todos.filter((x) => x === s).length, atr = lista.reduce((a, o) => a + o.atrasados, 0);
+    return h("div", { class: "card" }, cab,
+      h("div", { class: "chips pn-resumo" }, c("ok") + c("batido") ? h("span", { class: "chip tom-ok" }, `${c("ok") + c("batido")} no ritmo`) : null,
+        c("aviso") ? h("span", { class: "chip tom-aviso" }, `${c("aviso")} em atenção`) : null, c("fora") ? h("span", { class: "chip tom-critico" }, `${c("fora")} fora do ritmo`) : null,
+        c("sem") ? h("span", { class: "chip tom-neutro" }, `${c("sem")} sem check-in`) : null, atr ? h("span", { class: "chip tom-neutro" }, `${atr} check-in atrasado${atr > 1 ? "s" : ""}`) : null),
+      lista.slice(0, 5).map((o) => h("button", { class: "pn-okr", onclick: ir },
+        h("span", {}, h("b", {}, o.titulo), h("small", {}, [`${o.krs} KR${o.krs === 1 ? "" : "s"}`, o.dono, `até ${dataBR(o.fim)}`].filter(Boolean).join(" · "))),
+        h("span", { class: "pn-barra", role: "img", "aria-label": `andou ${pctTxt(o.pAtual)}; esperado até hoje ${pctTxt(o.pEsperado)}` },
+          h("i", { style: `width:${Math.min(100, Math.max(0, (o.pAtual || 0) * 100))}%` }), h("u", { style: `left:${Math.min(100, (o.pEsperado || 0) * 100)}%` })),
+        h("b", { class: "pn-pct" }, pctTxt(o.pAtual)), h("span", { class: "chip " + ST_OKR[o.status][1] }, ST_OKR[o.status][0]))),
+      h("p", { class: "nota", style: "margin:8px 0 0" }, "A barra mostra quanto andou; o traço, o esperado até hoje."));
+  }
+  function cartaoPrecisa(itens, pronto) {
+    const ativos = itens.filter((x) => !paradoIni(x)), crit = ativos.filter((x) => x.tom === "critico").length, atr = ativos.filter((x) => x.tom === "atrasado").length;
+    return h("div", { class: "card" }, h("h2", { class: "pn-h2" }, "Precisa de você", ativos.length > 5 ? h("button", { class: "pn-link", onclick: () => { INI.todas = !INI.todas; desenhar(); } }, INI.todas ? "Esconder a lista" : `Ver as ${ativos.length} →`) : null),
+      !pronto ? h("p", { class: "nota" }, "Carregando…") : !ativos.length ? nadaPendente() : [
+        h("div", { class: "chips pn-resumo" }, crit ? h("span", { class: "chip tom-critico" }, `${crit} crítico${crit > 1 ? "s" : ""}`) : null, atr ? h("span", { class: "chip tom-aviso" }, `${atr} atrasado${atr > 1 ? "s" : ""}`) : null,
+          ativos.length - crit - atr ? h("span", { class: "chip tom-neutro" }, `${ativos.length - crit - atr} para hoje`) : null),
+        h("div", { class: "pn-lista" }, ativos.slice(0, 5).map((x) => h("div", { class: "pn-li" }, h("span", { class: "chip " + TOM_CHIP[x.tom] }, x.rotulo),
+          h("span", { class: "t" }, h("b", {}, x.titulo), h("small", {}, [NOME_ORIGEM[x.origem], x.texto, x.desde ? ha(x.desde) : null].filter(Boolean).join(" · "))),
+          x.abrir ? h("button", { class: "pn-link", onclick: x.abrir }, x.botao || "Abrir") : null)))]);
+  }
+  function cartaoProducao() {
+    const V = VIG.dados, semana = Date.now() - 7 * 864e5;
+    const feitos = ((V && V.prod) || []).filter((c) => c.esteira_lotes && !c.esteira_lotes.teste_versao_id && c.estado !== "produzindo" && c.producao_seg > 0 && new Date(c.terminado || c.atualizado) > semana);
+    const por = {};
+    for (const c of feitos) { const k = nomeCanal(c.esteira_lotes.linha); por[k] = (por[k] || 0) + 1; }
+    const linhas = Object.entries(por).sort((a, b) => b[1] - a[1]), mx = Math.max(1, ...linhas.map(([, v]) => v)), med = medianaPos(feitos.map((c) => c.producao_seg));
+    const ag = podeAprovar() ? PUB.lista.filter((x) => x.estado === "aguardando").length : null;
+    return h("div", { class: "card" }, h("h2", { class: "pn-h3" }, "Produção em 7 dias", h("button", { class: "pn-link", onclick: () => trocarAba(abasDe(visao.papel).includes("relatorio") ? "relatorio" : "esteira") }, "Detalhes →")),
+      h("div", { class: "pn-kpi" }, h("b", {}, V ? `${feitos.length} corte${feitos.length === 1 ? "" : "s"}` : "—"),
+        h("div", { class: "nota" }, [med ? `mediana de ${duracao(med)} por corte` : null, ag ? `${ag} aguardando aprovação` : null].filter(Boolean).join(" · ") || (V ? "nenhum corte na semana" : "carregando…"))),
+      linhas.length ? h("div", { class: "pn-linhas" }, linhas.map(([k, v]) => h("div", { class: "pn-linha" }, h("span", {}, k), h("span", { class: "pn-barra" }, h("i", { style: `width:${v / mx * 100}%` })), h("b", {}, String(v))))) : null);
+  }
+  function cartaoProximos() {
+    const hoje = hojeSP(), ate = somaDia(hoje, 6);
+    const ev = (AG.linhas || []).filter((g) => gravAtiva(g) && diaSP(g.inicio) >= hoje && diaSP(g.inicio) <= ate)
+      .map((g) => ({ dia: diaSP(g.inicio), titulo: tituloGrav(g), sub: [g.dia_todo ? "dia inteiro" : horaSP(g.inicio), g.responsavel ? "com " + g.responsavel : null].filter(Boolean).join(" · "),
+        chip: !g.responsavel ? ["sem responsável", "tom-aviso"] : precisaConvidado(g) ? ["convidado a confirmar", "tom-aviso"] : null, abrir: () => { AG.foco = g.id; trocarAba("agenda"); } }))
+      .concat(episodiosSemGrav().filter((e) => e.prazo <= ate).map((e) => ({ dia: e.prazo < hoje ? hoje : e.prazo, titulo: `Episódio de ${dataBR(e.dia)}`, sub: e.prazo < hoje ? `gravar já (a data sugerida era ${dataBR(e.prazo)})` : "gravar até esta data",
+        chip: ["sem gravação marcada", "tom-critico"], abrir: () => trocarAba("agenda") })))
+      .sort((a, b) => a.dia.localeCompare(b.dia)).slice(0, 5);
+    return h("div", { class: "card" }, h("h2", { class: "pn-h3" }, "Próximos 7 dias", h("button", { class: "pn-link", onclick: () => trocarAba("agenda") }, "Agenda →")),
+      !AG.linhas ? h("p", { class: "nota" }, "Carregando…") : !ev.length ? nadaPendente("Nada marcado nos próximos 7 dias.") :
+      ev.map((x) => h("button", { class: "pn-dia", onclick: x.abrir }, h("span", { class: "d" }, x.dia.slice(8, 10), h("small", {}, SEMANA_CURTA[new Date(x.dia + "T12:00:00Z").getUTCDay()])),
+        h("span", {}, h("b", {}, x.titulo), h("small", {}, x.sub, x.chip ? [" · ", h("span", { class: "chip " + x.chip[1] }, x.chip[0])] : null)))));
+  }
+  function cartaoTime() {
+    const porEd = new Map();
+    for (const l of linhasAoVivo()) { const a = porEd.get(l.ed.slug); if (!a || (l.viva && !a.viva)) porEd.set(l.ed.slug, l); }
+    const eds = D.editores.filter((e) => e.ativo && !e.interno).map((e) => ({ e, l: porEd.get(e.slug), s: D.aovivo.find((x) => x.slug === e.slug) }))
+      .filter(({ l, s }) => (l && l.viva) || (s && Date.now() - new Date(s.atualizado) < 7 * 864e5))   // quem apareceu nos últimos 7 dias
+      .sort((a, b) => (b.l && b.l.viva ? 2 : b.s && online(b.s) ? 1 : 0) - (a.l && a.l.viva ? 2 : a.s && online(a.s) ? 1 : 0)).slice(0, 5);
+    const ag = podeAprovar() ? PUB.lista.filter((x) => x.estado === "aguardando").length : 0;
+    return h("div", { class: "card" }, h("h2", { class: "pn-h3" }, "Time agora", h("button", { class: "pn-link", onclick: () => trocarAba("aovivo") }, "Ao vivo →")),
+      !eds.length && !ag ? h("p", { class: "nota" }, "Ninguém do time apareceu nos últimos 7 dias.") : null,
+      h("div", { class: "pn-lista" }, eds.map(({ e, l, s }) => {
+        const af = l && l.t.agora_faz, recente = af && minutosDesde(af.ts) <= 10;
+        const est = l && l.viva ? (recente ? ["Editando", "tom-ok"] : ["Parado", "tom-aviso"]) : s && online(s) ? ["Online", "tom-neutro"] : ["Offline", "tom-neutro"];
+        return h("div", { class: "pn-li" }, h("span", { class: "pn-av" }, iniciais(e.nome)),
+          h("span", { class: "t" }, h("b", {}, e.nome.split(" ")[0]), h("small", {}, l && l.viva ? `${l.t.titulo || "sem título"}${af ? " · " + ha(af.ts) : ""}` : s ? `visto ${ha(s.atualizado)}` : "sem registro")),
+          h("span", { class: "chip " + est[1] }, est[0]));
+      }), ag ? h("div", { class: "pn-li" }, h("span", { class: "pn-av pub" }, "✓"), h("span", { class: "t" }, h("b", {}, "Publicação"), h("small", {}, `${ag} vídeo${ag > 1 ? "s" : ""} aguardando aprovação`)),
+        h("button", { class: "pn-link", onclick: () => trocarAba("publicacao") }, "Revisar")) : null));
+  }
+  function painelGestor(itens, pronto) {
+    const cr = castDb && window.castResumo ? window.castResumo() : null, nu = cr && cr.numeros, se = (nu && nu.serie) || {};
+    const temRes = abasDe(visao.papel).includes("relatorio");
+    const meta = nu && nu.meta, pctMeta = meta && meta.meta ? Math.max(0, Math.min(100, (meta.ganhos || 0) / meta.meta * 100)) : 0;
+    return [
+      h("h2", { class: "pn-h2" }, "Redes sociais", temRes ? h("button", { class: "pn-link", onclick: () => trocarAba("relatorio") }, "Ver Resultados →") : null),
+      h("div", { class: "pn-g4" },
+        kpiRede("ig", "Seguidores @cw.cast", nu ? sNum(nu.ganho.s) : "—", nu ? variacao(nu.ganho.s, nu.ganhoAnt.s) : null, se.ganho, nu ? `em 7 dias, até ${dataBR(nu.fim)} · semana anterior ${sNum(nu.ganhoAnt.s)}` : "carregando o CW Cast…"),
+        kpiRede("ig", "Views no Instagram", nu ? fMil(nu.views.s) : "—", nu ? variacao(nu.views.s, nu.viewsAnt.s) : null, se.views, nu ? `em 7 dias · semana anterior ${fMil(nu.viewsAnt.s)}` : null),
+        kpiRede("yt", "Views orgânicas no YouTube", nu && nu.yt.dias ? fNum(nu.yt.org) : "—", null, se.yt, nu ? `em 7 dias · data de corte ${dataBR(nu.yt.ate)} (o YouTube atrasa 2 dias)` : null),
+        kpiRede("ig", "Meta de seguidores", meta && meta.ganhos != null ? sNum(meta.ganhos) : "—",
+          meta ? h("span", { class: "pn-var " + (meta.faltam === 0 ? "up" : "") }, meta.faltam === 0 ? `Meta de +${fNum(meta.meta)} batida ✓` : `faltam ${fNum(meta.faltam)} para +${fNum(meta.meta)}`) : null, null,
+          meta && meta.proj != null ? `projeção em ${dataBR(meta.fimMeta)}: ${sNum(meta.proj)} (${fNum(meta.pct)}% da meta)` : null,
+          h("span", { class: "pn-barra", style: "margin:12px 0 4px" }, h("i", { style: `width:${pctMeta}%` })))),
+      h("div", { class: "pn-g2" }, cartaoOkrs(), cartaoPrecisa(itens, pronto)),
+      INI.todas && pronto ? h("div", { id: "ini-todas" }) : null,
+      h("h2", { class: "pn-h2" }, "Gestão do time"),
+      h("div", { class: "pn-g3" }, cartaoProducao(), cartaoProximos(), cartaoTime())];
+  }
   function desenharInicio() {
     const papel = visao.papel === "producao" ? "producao" : "gestor";
+    $("#aba-inicio").classList.toggle("painel", papel === "gestor" && !eu.soVe);
     if (eu.soVe) return desenharInicioLeitura();
+    if (papel !== "gestor") { $("#aba-inicio h1").textContent = "Para você hoje"; $("#aba-inicio .js-ola").textContent = `Bem-vindo de volta, ${(nomePessoa(eu.email) || "").split(" ")[0]}`; }
     const pronto = VIG.dados && INI.rot;
     if ((!pronto || Date.now() - VIG.ts > 60000 || Date.now() - INI.rotTs > 120000) && !INI.carregando && Date.now() - INI.tentou >= 15000)
       carregarInicio(papel).then(() => { if (aba === "inicio") desenharInicio(); });
     const itens = pronto ? pendencias(papel) : [];
     const crit = itens.filter((x) => !paradoIni(x) && x.tom === "critico").length, ativos = itens.filter((x) => !paradoIni(x)).length;
     $("#ini-sub").textContent = !pronto ? "Carregando o que pede você…" : ativos ? `${ativos} ${ativos === 1 ? "coisa pede" : "coisas pedem"} você hoje.${crit ? " Comece pelas críticas." : ""}` : "Nada pendente agora.";
+    if (papel === "gestor") {   // (1.103.0) painel
+      const nome = primeiroNome(eu.agente || (eu.editor && eu.editor.nome) || eu.email.split("@")[0].replace(/[._-]+/g, " "));
+      $("#aba-inicio .js-ola").textContent = dataLonga();
+      $("#aba-inicio h1").textContent = `${saudacao()}, ${nome.charAt(0).toUpperCase() + nome.slice(1)}`;
+      $("#ini-sub").textContent = !pronto ? "Carregando o painel…" : crit ? `${crit} ${crit === 1 ? "alerta crítico" : "alertas críticos"} e ${ativos - crit} ${ativos - crit === 1 ? "pendência" : "pendências"} do time.` : ativos ? `${ativos} ${ativos === 1 ? "pendência" : "pendências"} do time, nenhuma crítica.` : "Nada pendente agora. Tudo andando.";
+      encher($("#ini-numeros"));
+      encher($("#ini-pend"));
+      INI.n = ativos;   // número do Início no menu
+      encher($("#ini-blocos"), painelGestor(itens, pronto));
+      if (INI.todas && pronto && $("#ini-todas")) blocoPendencias($("#ini-todas"), itens);
+      setTimeout(() => atualizarContador("inicio"), 0);
+      return;
+    }
     encher($("#ini-numeros"), numerosInicio(papel));
     setTimeout(() => atualizarContador("inicio"), 0);
     if (pronto) blocoPendencias($("#ini-pend"), itens); else encher($("#ini-pend"), h("div", { class: "vazio" }, "Carregando…"));

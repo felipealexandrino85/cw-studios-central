@@ -1469,7 +1469,11 @@ window.iniciarCast = function (CTX) {
     return { total: totalHoje(), itens: itens, hoje: TODAY,
       numeros: { episodios: { mes: epm.length, publicados: epm.filter(publicado).length, proximo: prox ? prox.date : null }, fim: fim, ganho: somaDias("ganho", ini7, fim), ganhoAnt: somaDias("ganho", ant7, add(ini7, -1)), views: somaDias("views", ini7, fim), viewsAnt: somaDias("views", ant7, add(ini7, -1)),
         meta: { ganhos: r.ganhos, meta: r.m.meta, faltam: r.faltam, fimMeta: r.m.fim, proj: pj ? pj.final : null, pct: pj ? pj.pct : null },
-        yt: { org: yo, subs: ys, dias: yn, ate: add(fim, -2) }, gravacoes: grav } };
+        yt: { org: yo, subs: ys, dias: yn, ate: add(fim, -2) }, gravacoes: grav,
+        serie: (function () {   // (central 1.103.0) 14 dias para os mini gráficos do painel da gestão
+          var o = { ganho: [], views: [], yt: [] };
+          for (var q = 13; q >= 0; q--) { var dq = add(fim, -q), x = igDia(dq), yq = S.yt_diario.get(add(fim, -q - 2)); o.ganho.push(x.ganho != null ? x.ganho : null); o.views.push(x.views != null ? x.views : null); o.yt.push(yq ? Number(yq.org) || 0 : null); }
+          return o; })() } };
   };
   /* (central 1.97.0) Agenda: as gravações do CW Cast (podcast e Giro) de uma janela de datas; a Central copia para a Agenda e o Google */
   /* (central 1.100.4) gravação de episódio só vai para a Agenda com data de verdade: data sugerida (sug) sem responsável nem hora fica

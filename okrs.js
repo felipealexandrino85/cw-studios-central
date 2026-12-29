@@ -3,13 +3,10 @@
    Previsão: o ritmo por semana dos últimos 28 dias de check-in (ou desde o início, se o período começou há menos tempo),
    projetado até o fim do período. Mostra onde o KR chega, quando bate o alvo e quanto precisa por semana.
    Chamado pela Central com CTX = { db, h, encher, email, podeEditar, podeCheckin }. */
-window.iniciarOkrs = function (CTX) {
+(function () {
   "use strict";
-  var h = CTX.h, encher = CTX.encher, db = CTX.db;
-  var ROOT = document.getElementById("okr-root");
   var JANELA = 28;   // dias usados para medir o ritmo
-  var F = window.__okrFiltro || (window.__okrFiltro = { aba: "ativos", aberto: {} });
-  var dados = window.__okrDados || null;
+  var dados = null, h, encher, db, ROOT, F, CTX;
 
   // ----- datas (dia no fuso de São Paulo, como o resto da Central)
   function hoje() { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()); }
@@ -106,6 +103,25 @@ window.iniciarOkrs = function (CTX) {
     q.status = !rs.length || q.pProj == null ? "sem" : q.pAtual >= 1 ? "batido" : q.pProj >= 1 ? "ok" : q.pProj >= 0.85 ? "aviso" : "fora";
     return q;
   }
+  // (central 1.103.0) resumo para o painel da gestão no Início: objetivos em andamento, com o mesmo cálculo da aba
+  window.okrResumo = function (d) {
+    var antes = dados; dados = d;
+    try {
+      var hj = hoje();
+      return (d.objetivos || []).filter(function (o) { return !o.arquivado && o.fim >= hj && o.inicio <= hj; })
+        .sort(function (a, b) { return a.ordem - b.ordem || a.id - b.id; }).map(function (o) {
+          var q = contaObj(o);
+          return { id: o.id, titulo: o.titulo, dono: o.dono, inicio: o.inicio, fim: o.fim, krs: q.rs.length, pAtual: q.pAtual, pEsperado: q.pEsperado, pProj: q.pProj, status: q.status,
+            krsStatus: q.rs.map(function (r) { return r.status; }), atrasados: q.rs.filter(function (r) { return r.atrasado; }).length,
+            meus: q.rs.filter(function (r) { return r.kr.dono_email; }).map(function (r) { return { kr: r.kr.titulo, email: r.kr.dono_email, atrasado: r.atrasado, ult: r.semCheckin ? null : r.ult.d, obj: o.titulo }; }) };
+        });
+    } finally { dados = antes; }
+  };
+  window.iniciarOkrs = function (ctx) {
+  CTX = ctx; h = CTX.h; encher = CTX.encher; db = CTX.db;
+  ROOT = document.getElementById("okr-root");
+  F = window.__okrFiltro || (window.__okrFiltro = { aba: "ativos", aberto: {} });
+  dados = window.__okrDados || null;
   var ST = { batido: ["Batido ✓", "tom-ok"], ok: ["No ritmo", "tom-ok"], aviso: ["Atenção", "tom-aviso"], fora: ["Fora do ritmo", "tom-critico"], sem: ["Sem check-in", "tom-neutro"] };
   function chip(st) { return h("span", { class: "chip " + ST[st][1] }, ST[st][0]); }
 
@@ -362,4 +378,5 @@ window.iniciarOkrs = function (CTX) {
   if (!dados) encher(ROOT, h("p", { class: "nota" }, "Carregando os OKRs…"));
   else desenhar();
   return puxar();
-};
+  };
+})();
