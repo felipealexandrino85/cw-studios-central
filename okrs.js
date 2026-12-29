@@ -108,7 +108,7 @@
     var antes = dados; dados = d;
     try {
       var hj = hoje();
-      return (d.objetivos || []).filter(function (o) { return !o.arquivado && o.fim >= hj && o.inicio <= hj; })
+      return (d.objetivos || []).filter(function (o) { return !o.arquivado && o.fim >= hj; })   // igual à aba: inclui os que ainda vão começar
         .sort(function (a, b) { return a.ordem - b.ordem || a.id - b.id; }).map(function (o) {
           var q = contaObj(o);
           return { id: o.id, titulo: o.titulo, dono: o.dono, inicio: o.inicio, fim: o.fim, krs: q.rs.length, pAtual: q.pAtual, pEsperado: q.pEsperado, pProj: q.pProj, status: q.status,
@@ -208,17 +208,21 @@
     var base = h("input", { type: "text", inputmode: "decimal", required: true, value: kr ? String(kr.base).replace(".", ",") : "" });
     var alvo = h("input", { type: "text", inputmode: "decimal", required: true, value: kr ? String(kr.alvo).replace(".", ",") : "" });
     var peso = h("input", { type: "text", inputmode: "decimal", value: kr ? String(kr.peso).replace(".", ",") : "1" });
-    var dono = h("input", { type: "text", maxlength: "80", value: kr ? kr.dono || "" : "", placeholder: "Quem faz o check-in" });
+    var pessoas = (CTX.pessoas || []).slice(), atual = kr && kr.dono_email ? kr.dono_email : "";   // (1.104.0) dono = pessoa do time: o check-in aparece em "Minhas atividades" dela
+    if (atual && !pessoas.some(function (p) { return p.email === atual; })) pessoas.push({ email: atual, nome: kr.dono || atual });
+    var dono = h("select", {}, h("option", { value: "" }, kr && kr.dono && !atual ? "— " + kr.dono + " (sem pessoa ligada) —" : "— sem dono —"),
+      pessoas.map(function (p) { return h("option", { value: p.email, selected: p.email === atual }, p.nome + " · " + p.email.split("@")[0]); }));
     dialogo(kr ? "Editar resultado-chave" : "Novo resultado-chave", o.titulo,
       [campo("Resultado-chave", titulo, true), campo("Valor no início", base, false, "em " + dmA(o.inicio)), campo("Alvo", alvo, false, "até " + dmA(o.fim)),
-       campo("Unidade", unidade), campo("Peso", peso, false, "conta mais no objetivo; 1 = normal"), campo("Dono", dono, true)],
+       campo("Unidade", unidade), campo("Peso", peso, false, "conta mais no objetivo; 1 = normal"), campo("Dono", dono, true, "quem faz o check-in; vê o lembrete em Minhas atividades")],
       kr ? "Salvar" : "Adicionar KR", function () {
         var b = lerNum(base.value), a = lerNum(alvo.value), p = lerNum(peso.value || "1");
         if (!titulo.value.trim()) return "Escreva o resultado-chave.";
         if (b == null || a == null) return "Preencha o valor no início e o alvo com números.";
         if (a === b) return "O alvo precisa ser diferente do valor no início.";
         if (p == null || p <= 0) return "O peso precisa ser maior que zero.";
-        var linha = { titulo: titulo.value.trim(), unidade: unidade.value.trim() || null, base: b, alvo: a, peso: p, dono: dono.value.trim() || null, atualizado: new Date().toISOString() };
+        var pd = pessoas.filter(function (x) { return x.email === dono.value; })[0];
+        var linha = { titulo: titulo.value.trim(), unidade: unidade.value.trim() || null, base: b, alvo: a, peso: p, dono: pd ? pd.nome : (dono.value === "" && kr && kr.dono && !atual ? kr.dono : null), dono_email: pd ? pd.email : null, atualizado: new Date().toISOString() };
         var q = kr ? db.from("okr_krs").update(linha).eq("id", kr.id)
           : db.from("okr_krs").insert(Object.assign({ objetivo_id: o.id, ordem: (dados.krs || []).filter(function (k) { return k.objetivo_id === o.id; }).length }, linha));
         return q.then(erroDe);
@@ -372,6 +376,7 @@
     ]).then(function (r) {
       var e = r[0].error || r[1].error || r[2].error;
       dados = window.__okrDados = e ? { erro: e.message } : { objetivos: r[0].data || [], krs: r[1].data || [], checkins: r[2].data || [] };
+      window.__okrMudou = Date.now();   // (1.104.0) o Início lê os OKRs de novo
       desenhar();
     });
   }

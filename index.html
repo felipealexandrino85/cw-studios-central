@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="cast.css?v=2026-12-28b">
 <script src="cast.js?v=2026-12-29e"></script>
 <script src="roteiros.js?v=2026-12-29a"></script>
-<script src="okrs.js?v=2026-12-29b"></script>
+<script src="okrs.js?v=2026-12-29c"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
@@ -167,7 +167,14 @@
   .card > .pn-h3 + .pn-dia { border-top: 0; }
   .pn-dia .d { display: block; text-align: center; background: var(--surface-2, #F7F2FA); border-radius: 10px; padding: 5px 0; font: 900 18px var(--font-display); color: var(--brand-deep); line-height: 1.1; }
   .pn-dia .d small { display: block; font: 800 10px var(--font-body); text-transform: uppercase; color: var(--text-faint); }
-  .pn-dia b { display: block; font-size: 14px; } .pn-dia > span:last-child small { color: var(--text-faint); font-size: 12.5px; }
+  .pn-dia b { display: block; font-size: 14px; }
+  #aba-meudia .hero > .numeros:empty { display: none; }
+  .pn-tarefa { display: flex; gap: 10px; align-items: flex-start; padding: 11px 0; border-top: 1px solid var(--line); } .pn-tarefa:first-child { border-top: 0; }
+  .pn-tarefa .t { flex: 1; min-width: 0; } .pn-tarefa .t b { display: block; font-size: 14px; } .pn-tarefa .t small { display: block; color: var(--text-faint); font-size: 12.5px; }
+  .pn-tarefa > .chip { min-width: 64px; text-align: center; }
+  .pn-agora { display: flex; gap: 14px; align-items: center; background: linear-gradient(90deg, #fff, #F7F0FF); }
+  .pn-agora img { width: 52px; height: auto; } .pn-agora b { display: block; } .pn-agora small { display: block; color: var(--text-faint); font-size: 12.5px; }
+  .pn-etapas { display: flex; gap: 4px; margin-top: 8px; } .pn-etapas i { flex: 1; height: 6px; border-radius: 4px; background: #EFE8F4; } .pn-etapas i.f { background: var(--brand); } .pn-etapas i.a { background: var(--amber); } .pn-dia > span:last-child small { color: var(--text-faint); font-size: 12.5px; }
   .cabeca { display: grid; gap: 6px; }
   .kicker { margin: 0; font-size: 11.5px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--brand-deep); }
   .cabeca h1 { font-size: clamp(26px, 3vw, 34px); font-weight: 900; line-height: 1.15; letter-spacing: -.2px; color: var(--brand-deep); }
@@ -1828,9 +1835,8 @@
       const pedidos = [];
       if (!AG.linhas || Date.now() - AG.ts > 60000) pedidos.push(carregarAgenda());   // (1.97.0) avisos e números das gravações
       if (!VIG.dados || Date.now() - VIG.ts > 60000) pedidos.push(carregarVig().catch((e) => console.error(e)));
-      if (!INI.okrTs || Date.now() - INI.okrTs > 120000) pedidos.push(Promise.all([db.from("okr_objetivos").select("*").limit(500), db.from("okr_krs").select("*").limit(3000),   // (1.103.0) painel
-        db.from("okr_checkins").select("kr_id,dia,valor").order("dia").limit(20000)]).then((r) => { const e = r[0].error || r[1].error || r[2].error;
-        INI.okrErro = e ? e.message : null; if (!e) INI.okr = { objetivos: r[0].data || [], krs: r[1].data || [], checkins: r[2].data || [] }; INI.okrTs = Date.now(); }));
+      pedidos.push(carregarOkrIni());   // (1.103.0) painel e atividades
+      if ((window.__okrMudou || 0) > (INI.okrTs || 0)) INI.okrTs = 0;
       if (!INI.rot || Date.now() - INI.rotTs > 120000) pedidos.push(db.from("roteiros").select("chave,titulo,canal,estado,aprovado_em,gravado_em,excluido_em")
         .eq("no_jira", true).eq("estado", "aprovado").is("gravado_em", null).is("excluido_em", null).limit(2000)
         .then(({ data }) => { INI.rot = data || []; INI.rotTs = Date.now(); }));
@@ -2136,9 +2142,8 @@
   }
   function desenharInicio() {
     const papel = visao.papel === "producao" ? "producao" : "gestor";
-    $("#aba-inicio").classList.toggle("painel", papel === "gestor" && !eu.soVe);
+    $("#aba-inicio").classList.toggle("painel", !eu.soVe);
     if (eu.soVe) return desenharInicioLeitura();
-    if (papel !== "gestor") { $("#aba-inicio h1").textContent = "Para você hoje"; $("#aba-inicio .js-ola").textContent = `Bem-vindo de volta, ${(nomePessoa(eu.email) || "").split(" ")[0]}`; }
     const pronto = VIG.dados && INI.rot;
     if ((!pronto || Date.now() - VIG.ts > 60000 || Date.now() - INI.rotTs > 120000) && !INI.carregando && Date.now() - INI.tentou >= 15000)
       carregarInicio(papel).then(() => { if (aba === "inicio") desenharInicio(); });
@@ -2155,6 +2160,18 @@
       INI.n = ativos;   // número do Início no menu
       encher($("#ini-blocos"), painelGestor(itens, pronto));
       if (INI.todas && pronto && $("#ini-todas")) blocoPendencias($("#ini-todas"), itens);
+      setTimeout(() => atualizarContador("inicio"), 0);
+      return;
+    }
+    if (papel === "producao") {   // (1.104.0) minhas atividades
+      carregarOkrIni().then((novo) => { if (novo && aba === "inicio") desenhar(); });
+      const AT = atividadesProducao(), tela = telaAtividades("producao", AT);
+      $("#aba-inicio .js-ola").textContent = dataLonga();
+      $("#aba-inicio h1").textContent = `${saudacao()}, ${AT.nome ? AT.nome.charAt(0).toUpperCase() + AT.nome.slice(1) : ""}`;
+      $("#ini-sub").textContent = pronto ? tela.sub : "Carregando suas atividades…";
+      INI.n = AT.tarefas.length;
+      encher($("#ini-numeros")); encher($("#ini-pend"));
+      encher($("#ini-blocos"), tela.corpo);
       setTimeout(() => atualizarContador("inicio"), 0);
       return;
     }
@@ -2572,7 +2589,9 @@
   function abrirOkrs() {
     if (!window.iniciarOkrs) { encher($("#okr-root"), h("div", { class: "aviso erro" }, "Não consegui carregar o módulo de OKRs. Recarregue a página.")); return; }
     const pode = (papeis) => !eu.leitura && papeis.includes(eu.papel) && papeis.includes(visao.papel);   // "Ver como: produção" mostra o check-in, como na Agenda
-    window.iniciarOkrs({ db, h, encher, email: (eu.email || "").toLowerCase(), podeEditar: pode(["gestor"]), podeCheckin: pode(["gestor", "producao"]) });
+    const emails = [...new Set([...(D.gestores || []), ...(D.producao || []), ...D.editores.filter((e) => e.ativo && e.email && !e.interno).map((e) => e.email)].map((m) => String(m).toLowerCase()).filter((m) => /@cardapioweb\.com$/.test(m)))];
+    const pessoas = emails.map((m) => ({ email: m, nome: nomePessoa(m) })).sort((a, b) => a.nome.localeCompare(b.nome));   // (1.104.0) dono do KR
+    window.iniciarOkrs({ db, h, encher, email: (eu.email || "").toLowerCase(), pessoas, podeEditar: pode(["gestor"]), podeCheckin: pode(["gestor", "producao"]) });
   }
   // ---------------------------------------------------------------- Agenda de gravações (central 1.97.0, Fase 4)
   // Uma gravação = um evento na agenda do Google "CW Studios · Gravações" (a função agenda-sync leva e traz a cada 5 min).
@@ -8335,7 +8354,103 @@ O token é pessoal: não compartilhe.`;
 
   // ---------------------------------------------------------------- editor
   const minhasEntregas = () => eu.papel === "editor" ? D.entregas : D.edicoes.filter((x) => x.editor_slug === visao.editor);  // prévia da gestão usa edicoes
-  function desenharMeuDia() {   // (1.96.0) Início do editor: 3 números, "Para você hoje" e só as listas que têm itens
+  // ---------------------------------------------------------------- (central 1.104.0) Início do time: minhas atividades (editor e produção)
+  function carregarOkrIni() {   // OKRs para o painel e para o check-in de quem é dono do KR
+    if (INI.okrTs && Date.now() - INI.okrTs < 120000 && !((window.__okrMudou || 0) > INI.okrTs)) return Promise.resolve(false);   // mudou na aba OKRs: lê de novo
+    if (INI.okrLendo) return INI.okrLendo.then(() => false);
+    INI.okrTs = Date.now();
+    const p = Promise.all([db.from("okr_objetivos").select("*").limit(500), db.from("okr_krs").select("*").limit(3000), db.from("okr_checkins").select("kr_id,dia,valor").order("dia").limit(20000)])
+      .then((r) => { const e = r[0].error || r[1].error || r[2].error; INI.okrErro = e ? e.message : null; if (!e) INI.okr = { objetivos: r[0].data || [], krs: r[1].data || [], checkins: r[2].data || [] }; return true; })
+      .catch((e) => { console.error(e); return false; }).finally(() => { INI.okrLendo = null; });
+    INI.okrLendo = p;
+    return p;
+  }
+  function okrsMeus(email) {   // KRs em que a pessoa é dona e que pedem check-in (nenhum ou mais de 7 dias)
+    if (!INI.okr || !window.okrResumo || !email) return [];
+    return window.okrResumo(INI.okr).flatMap((o) => o.meus).filter((k) => k.email === email && (k.atrasado || !k.ult || diasDesde(diaISO(k.ult)) > 7));
+  }
+  const tarefa = (x) => h("div", { class: "pn-tarefa" }, h("span", { class: "chip " + (x.chipTom || TOM_CHIP[x.tom] || "tom-neutro") }, x.rotulo),
+    h("span", { class: "t" }, h("b", {}, x.titulo), h("small", {}, [x.origem ? NOME_ORIGEM[x.origem] : null, x.texto, x.desde ? ha(x.desde) : null].filter(Boolean).join(" · "))),
+    x.abrir ? h("button", { class: "pn-link", onclick: x.abrir }, x.botao || "Abrir") : null);
+  const diaLinha = (dia, titulo, sub, abrir) => h(abrir ? "button" : "div", { class: "pn-dia", onclick: abrir || null },
+    h("span", { class: "d" }, dia.slice(8, 10), h("small", {}, SEMANA_CURTA[new Date(dia + "T12:00:00Z").getUTCDay()])), h("span", {}, h("b", {}, titulo), h("small", {}, sub)));
+  function faixaEditando(l) {   // o vídeo aberto agora, com a barra de etapas
+    const etapas = l.p.etapas || ETAPAS, i = etapas.findIndex(([e]) => e === l.t.etapa), af = l.t.agora_faz;
+    return h("div", { class: "card pn-agora" }, h("img", { src: "mascote.png", alt: "" }),
+      h("div", { style: "flex:1;min-width:0" }, h("b", {}, `${af && minutosDesde(af.ts) > 30 ? `Aberto, parado ${ha(af.ts)}` : "Editando agora"}: ${l.t.titulo || "vídeo sem título"}`),
+        h("small", {}, [l.t.jira, i >= 0 ? etapas[i][1] : null, af ? ha(af.ts) : null].filter(Boolean).join(" · ")),
+        h("div", { class: "pn-etapas", role: "img", "aria-label": i >= 0 ? `etapa ${i + 1} de ${etapas.length}` : "" }, etapas.map((_, k) => h("i", { class: k < i ? "f" : k === i ? "a" : "" })))),
+      h("button", { class: "pn-link", onclick: () => trocarAba("aovivo") }, "Ver passos"));
+  }
+  function telaAtividades(papel, cfgT) {   // cfgT: { nome, email, kpis, tarefas, semana, entregues, entreguesTitulo, agora, extra }
+    const n = cfgT.tarefas.length, urg = cfgT.tarefas.filter((x) => x.tom === "critico" || x.tom === "atrasado").length;
+    return {
+      sub: n ? `Você tem ${n} ${n === 1 ? "atividade" : "atividades"}.${urg ? ` Comece pel${urg === 1 ? "a" : "as"} ${urg === 1 ? "atrasada" : urg + " atrasadas"}.` : ""}` : "Nada pendente agora.",
+      corpo: [
+        h("div", { class: "pn-g4" }, cfgT.kpis.map(([rot, val, nota, extra]) => h("div", { class: "card pn-kpi" }, h("small", {}, rot), h("b", {}, val), extra || null, nota ? h("div", { class: "nota" }, nota) : null))),
+        cfgT.agora,
+        h("div", { class: "pn-g2" },
+          h("div", { class: "card" }, h("h2", { class: "pn-h2" }, "Minhas atividades"),
+            n ? h("div", { class: "pn-lista" }, cfgT.tarefas.slice(0, INI.todasAtiv ? 200 : 8).map(tarefa)) : nadaPendente(),
+            n > 8 ? h("button", { class: "pn-link", style: "margin-top:8px", onclick: () => { INI.todasAtiv = !INI.todasAtiv; desenhar(); } }, INI.todasAtiv ? "Mostrar menos" : `Ver todas (${n})`) : null),
+          h("div", { class: "card" }, h("h2", { class: "pn-h2" }, "Minha semana"),
+            cfgT.semana.length ? cfgT.semana : h("p", { class: "nota" }, "Nada marcado para você nos próximos 7 dias."),
+            h("h2", { class: "pn-h3", style: "margin-top:16px" }, cfgT.entreguesTitulo),
+            cfgT.entregues && cfgT.entregues.length ? h("div", { class: "pn-lista" }, cfgT.entregues) : h("p", { class: "nota" }, cfgT.entregues ? "Nada nesta semana ainda." : "Carregando…"))),
+        cfgT.extra]
+    };
+  }
+  function atividadesEditor(slug) {
+    const ed = D.editores.find((e) => e.slug === slug), email = ((ed || {}).email || "").toLowerCase(), hoje = hojeSP(), ate = somaDia(hoje, 6);
+    const semana = Date.now() - 7 * 864e5, ent = minhasEntregas().filter((x) => x.status === "entregue" && x.fechado_em);
+    const sem = ent.filter((x) => new Date(x.fechado_em) > semana), ant = ent.filter((x) => new Date(x.fechado_em) <= semana && new Date(x.fechado_em) > semana - 7 * 864e5);
+    const t30 = media(ent.filter((x) => new Date(x.fechado_em) > Date.now() - 30 * 864e5).map((x) => x.segundos_ativos).filter(Boolean));
+    const ajustes = D.demandas.filter((d) => d.editor_slug === slug && d.status === "refazer").length;
+    const meusCards = D.jira.filter((c) => c.status_categoria !== "done" && editorDoCard(c) && editorDoCard(c).slug === slug)
+      .sort((a, b) => (a.prazo || "9").localeCompare(b.prazo || "9") || a.status_ordem - b.status_ordem);
+    const tarefas = (INI.caixa ? pendencias("editor") : []).filter((x) => !paradoIni(x))
+      .concat(meusCards.map((c) => ({ tom: c.prazo && c.prazo < hoje ? "atrasado" : c.prazo === hoje ? "hoje" : "outro", rotulo: c.prazo ? (c.prazo < hoje ? "Atrasado" : c.prazo === hoje ? "Hoje" : dataBR(c.prazo)) : "Sprint",
+        chipTom: c.prazo && c.prazo < hoje ? "tom-critico" : c.prazo === hoje ? "tom-aviso" : "tom-neutro", titulo: c.titulo, texto: [c.chave, c.status].filter(Boolean).join(" · "), botao: "Abrir", abrir: () => abrirJira(c.chave) })))
+      .concat(okrsMeus(email).map((k) => ({ tom: "hoje", rotulo: "OKR", chipTom: "tom-neutro", titulo: `Check-in do KR “${k.kr}”`, texto: `${k.obj} · ${k.ult ? "último check-in " + dataBR(k.ult) : "ainda sem check-in"}`, botao: "Abrir", abrir: () => trocarAba("okrs") })));
+    const ordem = { critico: 0, atrasado: 1, hoje: 2, outro: 3 };
+    tarefas.sort((a, b) => ordem[a.tom] - ordem[b.tom]);
+    const grav = (AG.linhas || []).filter((g) => gravAtiva(g) && email && (g.video_makers || []).includes(email) && diaSP(g.inicio) >= hoje && diaSP(g.inicio) <= ate)
+      .map((g) => ({ dia: diaSP(g.inicio), titulo: tituloGrav(g), sub: `você está na gravação · ${g.dia_todo ? "dia inteiro" : horaSP(g.inicio)}`, abrir: () => { AG.foco = g.id; trocarAba("agenda"); } }))
+      .concat(meusCards.filter((c) => c.prazo && c.prazo >= hoje && c.prazo <= ate).map((c) => ({ dia: c.prazo, titulo: `Entrega “${c.titulo}”`, sub: `prazo do card ${c.chave}`, abrir: () => abrirJira(c.chave) })))
+      .sort((a, b) => a.dia.localeCompare(b.dia));
+    const viva = linhasAoVivo().find((l) => l.ed.slug === slug && l.viva);
+    return { nome: ed ? ed.nome.split(" ")[0] : "", tarefas,
+      kpis: [["Para fazer", String(tarefas.length), `${tarefas.filter((x) => x.tom === "hoje" && x.rotulo === "Hoje").length} vencem hoje`],
+        ["Ajustes pedidos", String(ajustes), ajustes ? "comece por eles" : "nenhum ajuste aberto"],
+        ["Entregues em 7 dias", String(sem.length), null, ant.length || sem.length ? h("span", { class: "pn-var " + (sem.length >= ant.length ? "up" : "down") }, sem.length === ant.length ? "igual à semana anterior" : `${sem.length > ant.length ? "▲" : "▼"} ${Math.abs(sem.length - ant.length)} vs. semana anterior`) : null],
+        ["Tempo médio por vídeo", t30 ? duracao(t30) : "—", "tempo ativo nos últimos 30 dias"]],
+      agora: viva ? faixaEditando(viva) : null,
+      semana: grav.map((x) => diaLinha(x.dia, x.titulo, x.sub, x.abrir)),
+      entreguesTitulo: "Entregues nesta semana",
+      entregues: sem.sort((a, b) => b.fechado_em.localeCompare(a.fechado_em)).slice(0, 5).map((x) => h("div", { class: "pn-li" }, h("span", { class: "chip tom-ok" }, "Entregue"),
+        h("span", { class: "t" }, h("b", {}, x.titulo || x.id), h("small", {}, [ha(x.fechado_em), x.voltas ? `${x.voltas} ${x.voltas === 1 ? "ajuste" : "ajustes"}` : "de primeira"].join(" · "))))) };
+  }
+  function atividadesProducao() {
+    const email = (eu.email || "").toLowerCase(), hoje = hojeSP(), ate = somaDia(hoje, 6), cr = castDb && window.castResumo ? window.castResumo() : null;
+    const tarefas = (VIG.dados && INI.rot ? pendencias("producao") : []).filter((x) => !paradoIni(x))
+      .concat(okrsMeus(email).map((k) => ({ tom: "hoje", rotulo: "OKR", chipTom: "tom-neutro", titulo: `Check-in do KR “${k.kr}”`, texto: `${k.obj} · ${k.ult ? "último check-in " + dataBR(k.ult) : "ainda sem check-in"}`, botao: "Abrir", abrir: () => trocarAba("okrs") })));
+    const disp = (INI.rot || []).filter((r) => diasDesde(r.aprovado_em) <= ROT_ATRASO).length;
+    const grav = (AG.linhas || []).filter((g) => gravAtiva(g) && diaSP(g.inicio) >= hoje && diaSP(g.inicio) <= ate);
+    const semana = grav.map((g) => ({ dia: diaSP(g.inicio), titulo: tituloGrav(g), sub: [g.dia_todo ? "dia inteiro" : horaSP(g.inicio), g.responsavel ? "com " + g.responsavel : "sem responsável"].join(" · "), abrir: () => { AG.foco = g.id; trocarAba("agenda"); } }))
+      .concat(episodiosSemGrav().filter((e) => e.prazo <= ate).map((e) => ({ dia: e.prazo < hoje ? hoje : e.prazo, titulo: `Episódio de ${dataBR(e.dia)} sem gravação`, sub: e.prazo < hoje ? `a data sugerida era ${dataBR(e.prazo)}` : "gravar até esta data", abrir: () => agendarEpisodio(e) })))
+      .sort((a, b) => a.dia.localeCompare(b.dia)).slice(0, 6);
+    if ((!INI.noArTs || Date.now() - INI.noArTs > 120000) && !INI.noArCarregando) { INI.noArCarregando = true; carregarNoAr().catch((e) => console.error(e)).finally(() => { INI.noArCarregando = false; if (aba === "inicio") desenhar(); }); }
+    return { nome: (nomePessoa(email) || "").split(" ")[0], tarefas,
+      kpis: [["Para fazer", String(tarefas.length), `${tarefas.filter((x) => x.tom === "critico" || x.tom === "atrasado").length} atrasadas`],
+        ["Pendências do CW Cast", cr ? String(cr.total) : "—", "em CW Cast › Hoje"],
+        ["Roteiros para gravar", INI.rot ? String(disp) : "—", "aprovados nos últimos 14 dias"],
+        ["Gravações em 7 dias", AG.linhas ? String(grav.length) : "—", grav.filter((g) => !g.responsavel).length ? `${grav.filter((g) => !g.responsavel).length} sem responsável` : null]],
+      agora: null,
+      semana: semana.map((x) => diaLinha(x.dia, x.titulo, x.sub, x.abrir)),
+      entreguesTitulo: "No ar nos últimos 7 dias",
+      entregues: INI.noAr ? INI.noAr.slice(0, 5).map((x) => h("div", { class: "pn-li" }, h("span", { class: "chip tom-ok" }, canalNoAr(x)), h("span", { class: "t" }, h("b", {}, x.titulo || x.episodio || "Corte"), h("small", {}, ha(x.quando))))) : null };
+  }
+  function desenharMeuDia() {   // (1.96.0) Início do editor; (1.104.0) vira "Minhas atividades"
     const slug = visao.editor, ed = D.editores.find((e) => e.slug === slug);
     $("#md-titulo").textContent = visao.papel === eu.papel ? "Para você hoje" : `O dia de ${ed ? ed.nome.split(" ")[0] : "o editor"}`;
     if ((!INI.caixa || Date.now() - INI.caixaTs > 30000) && !INI.carregando && Date.now() - INI.tentou >= 15000) carregarInicio("editor").then(() => { if (aba === "meudia") desenharMeuDia(); });
@@ -8346,23 +8461,25 @@ O token é pessoal: não compartilhe.`;
     const semanaXs = minhasEntregas().filter((x) => x.status === "entregue" && x.fechado_em && new Date(x.fechado_em) > semana);
     const meusCards = D.jira.filter((c) => c.status_categoria !== "done" && editorDoCard(c) && editorDoCard(c).slug === slug)
       .sort((a, b) => a.status_ordem - b.status_ordem || (a.prazo || "9").localeCompare(b.prazo || "9"));
-    encher($("#md-numeros"), [[meusCards.length, "meus cards na sprint"], [minhas("refazer").length, "ajustes pedidos"], [semanaXs.length, "entregues em 7 dias"]].map(numero));
+    carregarOkrIni().then((novo) => { if (novo && aba === "meudia") desenharMeuDia(); });
+    const AT = atividadesEditor(slug), tela = telaAtividades("editor", AT);
+    $("#aba-meudia .js-ola").textContent = dataLonga();
+    $("#md-titulo").textContent = `${saudacao()}, ${AT.nome || "editor"}`;
+    $("#aba-meudia .cabeca .sub").textContent = visao.papel === eu.papel ? tela.sub : `Visto como ${AT.nome}: ${tela.sub.charAt(0).toLowerCase() + tela.sub.slice(1)}`;
+    encher($("#md-numeros"));
+    void semanaXs; void meusCards;
     const dica = (d) => h("div", { class: "dica" }, "Diga ao Claude: ", h("code", {}, `pega a ${codigo(d)}`));
     const grupo = (titulo, itens, render) => itens.length ? [h("h3", { class: "grupo" }, `${titulo} (${itens.length})`), h("div", { class: "grade-cartoes" }, itens.map(render))] : null;
     const edAtual = D.editores.find((e) => e.slug === slug), pend = h("div");
     if ((!AG.linhas || Date.now() - AG.ts > 120000) && !AG.carregando) carregarAgenda().then(() => { if (aba === "meudia" && AG.linhas) desenharMeuDia(); });   // (1.98.0)
     const meuEmail = ((edAtual || {}).email || "").toLowerCase(), hojeG = hojeSP();
     const minhasGrav = (AG.linhas || []).filter((g) => gravAtiva(g) && meuEmail && (g.video_makers || []).includes(meuEmail) && diaSP(g.inicio) >= hojeG && diaSP(g.inicio) <= somaDia(hojeG, 14));
-    blocoPendencias(pend, INI.caixa ? pendencias("editor") : []);
+    void pend; void minhasGrav; void meuEmail;
+    INI.n = AT.tarefas.length;
     setTimeout(() => atualizarContador("meudia"), 0);
-    encher($("#md-conteudo"), pend,
-      minhasGrav.length ? [h("h3", { class: "grupo" }, `Suas gravações (${minhasGrav.length})`), h("div", { class: "alertas" }, minhasGrav.map((g) => h("div", { class: "alerta" },
-        h("span", { class: "chip tom-neutro" }, diaCurto(diaSP(g.inicio)) + (g.dia_todo ? "" : " " + horaSP(g.inicio))),
-        h("span", { class: "texto" }, h("b", {}, tituloGrav(g)), h("div", { class: "nota" }, [g.responsavel ? "responsável: " + g.responsavel : null, g.convidado].filter(Boolean).join(" · "))),
-        h("button", { onclick: () => { AG.foco = g.id; trocarAba("agenda"); } }, "Abrir"))))] : null,
-      grupo("Seus cards da sprint", meusCards, (c) => cartaoJira(c, h("div", { class: "dica" }, "Diga ao Claude: ", h("code", {}, `vamos fazer o ${c.chave}`)))),
-      edAtual && !edAtual.jira_id && !meusCards.length ? h("p", { class: "nota" }, "A gestão ainda não ligou você à sua conta do Jira.") : null,
-      meusAbertos.length ? [h("h3", { class: "grupo" }, `Editando (${meusAbertos.length})`), h("div", { class: "aovivo" }, meusAbertos.map(blocoEdicao))] : null,
+    encher($("#md-conteudo"), tela.corpo,
+      edAtual && !edAtual.jira_id && !D.jira.some((c) => editorDoCard(c) && editorDoCard(c).slug === slug) ? h("p", { class: "nota" }, "A gestão ainda não ligou você à sua conta do Jira.") : null,
+      meusAbertos.length ? h("details", {}, h("summary", { class: "pn-h3", style: "cursor:pointer" }, `Passo a passo das edições abertas (${meusAbertos.length})`), h("div", { class: "aovivo", style: "margin-top:10px" }, meusAbertos.map(blocoEdicao))) : null,
       grupo("Disponíveis na fila", disponiveis.slice(0, 9), (d) => cartao(d, dica(d))),
       grupo("Esperando aprovação de quem pediu", minhas("em_revisao"), (d) => cartao(d)),
       D.regras.filter((r) => r.ativa !== false).length ? h("details", {}, h("summary", {}, `Regras do time (${D.regras.filter((r) => r.ativa !== false).length}) · seu Claude já recebe estas regras`),
