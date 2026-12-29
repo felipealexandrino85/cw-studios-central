@@ -1462,8 +1462,10 @@ window.iniciarCast = function (CTX) {
     for (var j = 0; j < 7; j++) { var yy = S.yt_diario.get(add(fim, -j - 2)); if (yy) { yo += Number(yy.org) || 0; ys += Number(yy.subs) || 0; yn++; } }
     var mo = mondayOf(TODAY), grav = cards().filter(function (c) { return (c.type === "gravacao_podcast" || c.type === "gravacao_giro") && c.date && c.date >= mo && c.date <= add(mo, 6); })
       .sort(function (a, b) { return a.date < b.date ? -1 : 1; }).map(function (c) { return { dia: c.date, titulo: c.title, status: c.status }; });
+    var mes = TODAY.slice(0, 7), epm = cards().filter(function (c) { return c.type === "publicacao" && !c.arquivado && c.date && c.date.slice(0, 7) === mes; }),
+      prox = epm.filter(function (c) { return c.date >= TODAY && !publicado(c); }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0];
     return { total: totalHoje(), itens: itens, hoje: TODAY,
-      numeros: { fim: fim, ganho: somaDias("ganho", ini7, fim), ganhoAnt: somaDias("ganho", ant7, add(ini7, -1)), views: somaDias("views", ini7, fim), viewsAnt: somaDias("views", ant7, add(ini7, -1)),
+      numeros: { episodios: { mes: epm.length, publicados: epm.filter(publicado).length, proximo: prox ? prox.date : null }, fim: fim, ganho: somaDias("ganho", ini7, fim), ganhoAnt: somaDias("ganho", ant7, add(ini7, -1)), views: somaDias("views", ini7, fim), viewsAnt: somaDias("views", ant7, add(ini7, -1)),
         meta: { ganhos: r.ganhos, meta: r.m.meta, faltam: r.faltam, fimMeta: r.m.fim, proj: pj ? pj.final : null, pct: pj ? pj.pct : null },
         yt: { org: yo, subs: ys, dias: yn, ate: add(fim, -2) }, gravacoes: grav } };
   };

@@ -9,8 +9,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap">
 <!-- a versão no endereço obriga o navegador a baixar o módulo novo a cada publicação (suba junto com cada mudança) -->
 <link rel="stylesheet" href="cast.css?v=2026-12-28b">
-<script src="cast.js?v=2026-12-28g"></script>
-<script src="roteiros.js?v=2026-12-28g"></script>
+<script src="cast.js?v=2026-12-29a"></script>
+<script src="roteiros.js?v=2026-12-29a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
@@ -562,6 +562,7 @@
   .capa-op { position: relative; }
   .capa-ver { position: absolute; right: 6px; bottom: 6px; background: rgba(43, 26, 61, .72); color: #fff; font-size: 12px; padding: 2px 8px; border-radius: 999px; text-decoration: none; }
   /* (1.99.1) quem é de outra área: a página é só o formulário de pedir gravação */
+  body.so-ve .busca, body.so-ve #btn-pedir, body.so-ve #ver-como { display: none !important; }
   body.so-form #sidebar, body.so-form .nav-scrim, body.so-form .busca, body.so-form .topbar-burger, body.so-form #ver-como, body.so-form #btn-pedir { display: none !important; }
   body.so-form .topbar-brand { display: block; height: 34px; }
   body.so-form main { max-width: 820px; }
@@ -1056,16 +1057,17 @@
     gestor: ["inicio", "roteiros", "agenda", "vigilancia", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "relatorio", "agentes", "conhecimento", "ferramentas", "padrao", "gestao", "permissoes", "conexoes", "servidor"],
     producao: ["inicio", "roteiros", "agenda", "vigilancia", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "agentes"],
     editor: ["meudia", "roteiros", "agenda", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "entregas", "agentes", "ferramentas"],
+    leitura: ["inicio", "roteiros", "agenda", "cast", "relatorio"],   // (1.100.0) Fase 5: só vê
     solicitante: ["pedir-gravacao"],   // (1.99.1) quem é de outra área vê só o formulário de pedir gravação e os pedidos dele
   };
   const EXTRAS = { gestor: ["sala", "pedir-gravacao"], producao: ["sala", "pedir-gravacao"], editor: ["sala", "pedir-gravacao"], solicitante: [] };   // abas sem item no menu
   const INICIAL = { gestor: "inicio", producao: "inicio", editor: "meudia", solicitante: "pedir-gravacao" };   // (1.96.0) a produção ganhou um Início próprio
   const SECAO = Object.fromEntries(ITENS_MENU.map(([id, , sec]) => [id, sec]));
   // permissões extras (aba Permissões): o que a gestão liberou para esta pessoa além do papel dela
-  const tenho = (x) => eu.papel === "gestor" || (eu.extras || []).includes(x);
+  const tenho = (x) => !eu.soVe && (eu.papel === "gestor" || (eu.extras || []).includes(x));
   const ABAS_EXTRA = { operacao: CORTES, estilos: CORTES, publicacao: ["publicacao"], contas: ["publicacao", "conexoes"], servidor: ["servidor"], conta_claude: ["servidor", "conexoes"] };
   function menuDe(papel) {
-    const tem = new Set(VE[papel] || []);
+    const tem = new Set((eu.soVe && papel === eu.papel ? VE.leitura : VE[papel]) || []);
     if (eu.leitura) for (const id of AJUSTES) tem.delete(id);   // agente de leitura: sem Ajustes
     if (papel === eu.papel && papel !== "gestor") for (const x of eu.extras || []) for (const id of ABAS_EXTRA[x] || []) tem.add(id);   // prévia de outro papel: sem as extras
     if (papel === "solicitante") return [["Time", [["pedir-gravacao", "Pedir gravação"]]]];   // (1.99.1) sem a Sala; a página vira só o formulário
@@ -1078,7 +1080,7 @@
     }
     return secoes;
   }
-  const abasDe = (papel) => menuDe(papel).flatMap(([, itens]) => itens.map(([id]) => id)).concat(EXTRAS[papel] || []);
+  const abasDe = (papel) => menuDe(papel).flatMap(([, itens]) => itens.map(([id]) => id)).concat(eu.soVe ? [] : EXTRAS[papel] || []);
   // abas parecidas viram um item só no menu; dentro da aba aparecem as divisões no topo
   const GRUPOS_MENU = [["g-cortes", "Cortes", CORTES],
                        ["g-ajustes", "Ajustes", AJUSTES]];
@@ -1237,16 +1239,19 @@
     eu = data;
     // (1.93.0) agente do OpenBot: vê como a gestão, só que sem Ajustes; o banco barra qualquer escrita
     if (eu.papel === "agente") { eu.leitura = true; eu.papel = "gestor"; eu.extras = []; }
+    // (1.100.0) Fase 5: pessoa de outra área que só vê. Mesma visão do agente, com menu curto e Início-resumo
+    if (eu.papel === "leitura") { eu.leitura = true; eu.soVe = true; eu.papel = "gestor"; eu.extras = []; }
     visao = { papel: eu.papel, editor: eu.editor && eu.editor.slug };
     const nome = eu.leitura && eu.agente ? eu.agente : eu.editor ? eu.editor.nome : eu.email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
     $("#quem-nome").textContent = nome;
-    $("#quem-papel").textContent = eu.leitura ? "Agente (só leitura)" : { gestor: "Gestão", producao: "Produção", editor: "Editor", solicitante: "Pedidos" }[eu.papel] || "";
+    $("#quem-papel").textContent = eu.soVe ? "Só vê" : eu.leitura ? "Agente (só leitura)" : { gestor: "Gestão", producao: "Produção", editor: "Editor", solicitante: "Pedidos" }[eu.papel] || "";
     $("#sb-avatar").textContent = nome.split(" ").filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
     const primeiro = nome.split(" ")[0];
     for (const el of document.querySelectorAll(".js-ola")) el.textContent = `Bem-vindo de volta, ${primeiro}`;
     for (const el of document.querySelectorAll(".js-ola-curto")) el.textContent = `Olá, ${primeiro}`;
     document.body.classList.add("logado");
     document.body.classList.toggle("so-form", eu.papel === "solicitante" && !eu.leitura);   // (1.99.1) outras áreas: sem menu e sem busca
+    document.body.classList.toggle("so-ve", !!eu.soVe);   // (1.100.0) Leitura: sem busca e sem botões de pedir
     $("#sidebar").hidden = false; $("#topbar").hidden = false; $("#tela-entrar").hidden = true;
     const nomeSalvo = localGet("cw-nome"); if (nomeSalvo) $("#p-nome").value = nomeSalvo;
     // (1.84.2) o menu e a página não esperam mais de 12 s pelos dados: com o banco lento a Central ficava em branco
@@ -1400,7 +1405,7 @@
   }
   function contador(id) {
     const g = GRUPOS_MENU.find(([k]) => k === id);
-    const n = g ? g[2].reduce((t, m) => t + contadorN(m), 0) : contadorN(id);
+    const n = eu.soVe ? 0 : g ? g[2].reduce((t, m) => t + contadorN(m), 0) : contadorN(id);   // (1.100.0) quem só vê não tem pendência
     return n ? h("em", { class: "sb-count" }, n) : null;
   }
   function contadorN(id) {
@@ -1906,8 +1911,50 @@
       h("span", { class: "texto" }, h("b", {}, tituloGrav(x)), h("div", { class: "nota" }, [x.responsavel || "sem dono", x.convidado ? x.convidado + (x.convidado_ok ? " ✓" : " (a confirmar)") : null].filter(Boolean).join(" · "))),
       h("button", { onclick: () => { AG.foco = x.id; trocarAba("agenda"); } }, "Abrir"))))];
   }
+  // (1.100.0) Fase 5: Início de quem só vê. Números do CW Cast, o que foi ao ar em 7 dias e as próximas gravações; nada para agir
+  async function carregarNoAr() {
+    const { data, error } = await db.from("publicacoes").select("id,programa,editor_slug,titulo,episodio,resultados,atualizado,destino")
+      .eq("estado", "postado").gte("atualizado", new Date(Date.now() - 8 * 864e5).toISOString()).order("atualizado", { ascending: false }).limit(300);
+    if (error) throw error;
+    INI.noAr = (data || []).map((x) => ({ ...x, quando: Object.values(x.resultados || {}).filter((v) => v && v.estado === "postado" && v.ts).map((v) => v.ts).sort()[0] || x.atualizado }))
+      .filter((x) => Date.now() - new Date(x.quando) <= 7 * 864e5).sort((a, b) => String(b.quando).localeCompare(String(a.quando)));
+    INI.noArTs = Date.now();
+  }
+  const canalNoAr = (x) => (eReelPub(x) ? "Reels" : (PROG_PUB.find(([id]) => id === progPub(x)) || [0, "CW Cast"])[1]).replace(/\s*\(.*\)$/, "");
+  function desenharInicioLeitura() {
+    if ((!INI.noArTs || Date.now() - INI.noArTs > 120000) && !INI.carregando && Date.now() - INI.tentou >= 15000) {
+      INI.tentou = Date.now();
+      if (!castDb && window.iniciarCast) abrirCast();
+      INI.carregando = Promise.all([carregarNoAr().then(() => { if (aba === "inicio") desenharInicioLeitura(); }), !AG.linhas || Date.now() - AG.ts > 60000 ? carregarAgenda() : null])
+        .catch((e) => console.error(e)).finally(() => { INI.carregando = null; if (aba === "inicio") desenharInicioLeitura(); });
+    }
+    const cr = castDb && window.castResumo ? window.castResumo() : null, ep = cr && cr.numeros.episodios, noAr = INI.noAr;
+    const n = (v, t, extra) => h("div", { class: "numero" }, h("b", {}, v), h("small", {}, t), extra ? h("small", {}, extra) : null);
+    const porCanal = {};
+    for (const x of noAr || []) { const k = canalNoAr(x); porCanal[k] = (porCanal[k] || 0) + 1; }
+    const mes = new Date().toLocaleDateString("pt-BR", { month: "long", timeZone: FUSO_SP });
+    $("#aba-inicio h1").textContent = "Resumo do CW Studios";
+    $("#ini-sub").textContent = "O que foi ao ar e o que vem aí. Esta visão é só para acompanhar: nada aqui muda a operação.";
+    encher($("#ini-numeros"),
+      n(ep ? String(ep.mes) : "—", `episódios do CW Cast em ${mes}`, ep ? `${ep.publicados} já ${ep.publicados === 1 ? "publicado" : "publicados"}${ep.proximo ? ` · próximo em ${dataBR(ep.proximo)}` : ""}` : "carregando o CW Cast…"),
+      n(noAr ? String(noAr.length) : "—", "cortes e vídeos publicados em 7 dias", noAr ? Object.entries(porCanal).map(([k, v]) => `${k} ${v}`).join(" · ") || "nenhum ainda" : null),
+      numerosInicio("gestor").slice(0, 2));
+    encher($("#ini-pend"));
+    const g = blocoGravacoes();
+    encher($("#ini-blocos"),
+      g || [h("h3", { class: "grupo" }, "Próximas gravações (7 dias)"), nadaPendente("Nenhuma gravação marcada nos próximos 7 dias.")],
+      h("h3", { class: "grupo" }, "No ar nos últimos 7 dias"),
+      !noAr ? h("div", { class: "vazio" }, "Carregando…") : !noAr.length ? nadaPendente("Nada publicado nos últimos 7 dias.")
+        : h("div", { class: "alertas" }, noAr.slice(0, 12).map((x) => h("div", { class: "alerta" },
+          h("span", { class: "chip tom-neutro" }, canalNoAr(x)),
+          h("span", { class: "texto" }, h("b", {}, x.titulo || x.episodio || "Corte"), h("div", { class: "nota" }, ha(x.quando))),
+          h("span", { class: "chips", style: "gap:6px" }, Object.entries(x.resultados || {}).filter(([, r]) => r && r.link).map(([k, r]) =>
+            h("a", { class: "chip tom-ok", href: r.link, target: "_blank", rel: "noopener" }, (REDES.find(([id]) => id === k) || [0, k])[1])))))),
+      noAr && noAr.length > 12 ? h("p", { class: "nota" }, `E mais ${noAr.length - 12}.`) : null);
+  }
   function desenharInicio() {
     const papel = visao.papel === "producao" ? "producao" : "gestor";
+    if (eu.soVe) return desenharInicioLeitura();
     const pronto = VIG.dados && INI.rot;
     if ((!pronto || Date.now() - VIG.ts > 60000 || Date.now() - INI.rotTs > 120000) && !INI.carregando && Date.now() - INI.tentou >= 15000)
       carregarInicio(papel).then(() => { if (aba === "inicio") desenharInicio(); });
@@ -2319,7 +2366,7 @@
   function abrirRoteiros() {
     if (!window.iniciarRoteiros) { encher($("#rot-root"), h("div", { class: "aviso erro" }, "Não consegui carregar o módulo de Roteiros. Recarregue a página.")); return; }
     if (!AG.linhas || Date.now() - AG.ts > 60000) carregarAgenda();   // (1.97.0) mostra a gravação marcada de cada roteiro
-    window.iniciarRoteiros({ db, h, encher, papel: eu.papel, agendar: agPodeEditar() ? (r, depois) => agendarGravacao({ roteiro: r }, depois) : null,
+    window.iniciarRoteiros({ db, h, encher, papel: eu.papel, leitura: !!eu.leitura, agendar: agPodeEditar() ? (r, depois) => agendarGravacao({ roteiro: r }, depois) : null,
       agendaDe: (chave) => (AG.linhas || []).find((g) => !g.cancelado && (g.roteiros || []).includes(chave)) || null,
       verGravacao: (g) => { AG.foco = g.id; trocarAba("agenda"); } });
   }
@@ -2594,8 +2641,8 @@
           if (error || (data && data.erro)) alert("Não sincronizou: " + ((data && data.erro) || error.message));
           VIG.ts = 0; await Promise.all([carregarVig().catch(() => {}), carregarAgenda(true)]); if (aba === "agenda") desenharAgenda(); } }, "Sincronizar agora") : null),
       AG.msg ? h("div", { class: "aviso" + (/^Não ligou/.test(AG.msg) ? " erro" : ""), style: "margin:0 0 10px" }, AG.msg) : null,
-      h("p", { class: "nota", style: "margin:0 0 12px" }, statusGoogle(), botoesGoogle(), " · ",
-        h("a", { href: "#pedir-gravacao", onclick: (ev) => { ev.preventDefault(); copiar(linkPedido(), ev.target); } , title: "Mande este link para as outras áreas pedirem gravação" }, "Copiar o link para as outras áreas pedirem gravação")),
+      h("p", { class: "nota", style: "margin:0 0 12px" }, statusGoogle(), botoesGoogle(), eu.leitura ? null : " · ",
+        eu.leitura ? null : h("a", { href: "#pedir-gravacao", onclick: (ev) => { ev.preventDefault(); copiar(linkPedido(), ev.target); } , title: "Mande este link para as outras áreas pedirem gravação" }, "Copiar o link para as outras áreas pedirem gravação")),
       blocoPedidos(),
       atrasadas.length || semDono.length ? h("div", { class: "card", style: "margin-bottom:14px" },
         h("h3", { class: "grupo", style: "margin:0 0 4px" }, `Precisa de alguém (${atrasadas.length + semDono.length})`),
@@ -2745,7 +2792,7 @@
     if (!window.iniciarCast) { encher($("#cast-main"), h("div", { class: "aviso erro" }, "Não consegui carregar o módulo do CW Cast. Recarregue a página.")); return; }
     if (castDb) { castDb.puxar(); return; }
     castDb = criarCastDb();
-    const podeEditar = ["gestor", "producao"].includes(eu.papel);
+    const podeEditar = ["gestor", "producao"].includes(eu.papel) && !eu.leitura;
     $("#cast-importar").hidden = true;   // importação do painel antigo já foi feita (1.84.1)
     carregarCortesCast().then(() => { if (castDb) castDb.puxar(); });
     window.iniciarCast({ db: castDb, rpc: (fn, p) => db.rpc(fn, p), user: { can: () => Promise.resolve(podeEditar) }, ajustarCard: ajustarCardCast, cortesNoDia: (d) => CORTES_CAST.dia ? (CORTES_CAST.dia[d] || { postados: 0, programados: 0 }) : null,
@@ -7868,7 +7915,7 @@
   }
 
   // ---------------------------------------------------------------- permissões (gestão): papel por pessoa + extras
-  const PAPEIS = [["gestor", "Gestão"], ["producao", "Produção"], ["editor", "Editor"], ["solicitante", "Só pede"], ["sem_acesso", "Sem acesso"]];
+  const PAPEIS = [["gestor", "Gestão"], ["producao", "Produção"], ["editor", "Editor"], ["leitura", "Só vê"], ["solicitante", "Só pede"], ["sem_acesso", "Sem acesso"]];
   const PERMS = [
     ["operacao", "Esteira e operação", "Ver a operação e usar a esteira: pedir cortes, aprovar prévias, pedir ajustes"],
     ["publicacao", "Publicação", "Aprovar, subir e agendar cortes na Publicação"],
@@ -7878,14 +7925,16 @@
     ["servidor", "Servidor", "Ver a aba Servidor: máquina, custos e roteamento"]];
   // o que cada papel já pode sem extra (✓ pode · – não pode · texto = parcial)
   const PODE_PAPEL = [
-    ["Pedir edição", "✓", "✓", "–", "✓"],
-    ["Esteira e operação", "✓", "✓", "✓", "–"],
-    ["Publicação (aprovar e postar)", "✓", "✓", "–", "–"],
-    ["Estilos de edição", "✓", "–", "pede melhoria", "–"],
-    ["Contas de postagem", "✓", "–", "–", "–"],
-    ["Conta Claude do servidor", "✓", "–", "só a dele", "–"],
-    ["Servidor", "✓", "–", "–", "–"],
-    ["Relatório, Pessoas e Permissões", "✓", "–", "–", "–"]];
+    ["Ver Roteiros, Agenda e CW Cast", "✓", "✓", "✓", "✓ só ver", "–"],
+    ["Pedir edição ou gravação", "✓", "✓", "só gravação", "–", "✓"],
+    ["Esteira e operação", "✓", "✓", "✓", "–", "–"],
+    ["Publicação (aprovar e postar)", "✓", "✓", "–", "–", "–"],
+    ["Estilos de edição", "✓", "–", "pede melhoria", "–", "–"],
+    ["Contas de postagem", "✓", "–", "–", "–", "–"],
+    ["Conta Claude do servidor", "✓", "–", "só a dele", "–", "–"],
+    ["Servidor", "✓", "–", "–", "–", "–"],
+    ["Resultados", "✓", "–", "–", "✓ só ver", "–"],
+    ["Pessoas e Permissões", "✓", "–", "–", "–", "–"]];
   const INCLUSO = { producao: ["operacao", "publicacao"], editor: ["operacao"] };   // o papel já dá: aparece marcado e travado
   const PERM = { lista: [], msg: "" };
   async function desenharPermissoes() {
@@ -7903,14 +7952,14 @@
         PAPEIS.map(([v, t]) => h("option", { value: v, selected: v === p.papel, disabled: v === "editor" && !(p.editor && p.editor.ativo) && p.papel !== "editor" }, t)));
       sel.onchange = () => {
         const novo = sel.value;
-        if (p.papel === "editor" && ["solicitante", "sem_acesso"].includes(novo)) {   // desativa o editor: o token do Claude dele para de valer
+        if (p.papel === "editor" && ["leitura", "solicitante", "sem_acesso"].includes(novo)) {   // desativa o editor: o token do Claude dele para de valer
           encher(conf, " O Claude desta pessoa desconecta da central. ", h("button", { class: "botao perigo peq", onclick: () => mudarPapel(p.email, novo) }, "Confirmar"),
             " ", h("button", { class: "botao leve peq", onclick: () => { sel.value = p.papel; conf.hidden = true; } }, "Cancelar"));
           conf.hidden = false; return;
         }
         mudarPapel(p.email, novo);
       };
-      const travado = p.papel === "gestor" || p.papel === "sem_acesso";
+      const travado = ["gestor", "sem_acesso", "leitura"].includes(p.papel);
       const extras = h("div", { class: "chips", style: "gap:6px" }, PERMS.map(([k, nome, desc]) => {
         const doPapel = (INCLUSO[p.papel] || []).includes(k), ligado = doPapel || (p.extras || []).includes(k);
         const cb = h("input", { type: "checkbox", checked: ligado || p.papel === "gestor", disabled: travado || doPapel, style: "width:16px;height:16px;margin:0" });
@@ -7926,7 +7975,7 @@
         h("td", { style: "min-width:0" }, h("b", {}, p.nome || p.email.split("@")[0]), p.eu ? h("span", { class: "chip tom-ok", style: "margin-left:6px" }, "você") : null,
           h("div", { class: "nota" }, p.email)),
         h("td", {}, sel, conf),
-        h("td", {}, p.papel === "gestor" ? h("span", { class: "nota" }, "Gestão já pode tudo.") : p.papel === "sem_acesso" ? h("span", { class: "nota" }, "Sem acesso: nada liberado.") : extras),
+        h("td", {}, p.papel === "gestor" ? h("span", { class: "nota" }, "Gestão já pode tudo.") : p.papel === "sem_acesso" ? h("span", { class: "nota" }, "Sem acesso: nada liberado.") : p.papel === "leitura" ? h("span", { class: "nota" }, "Só vê: nada além de ler.") : extras),
         h("td", { class: "n" }, p.ultimo_acesso ? ha(p.ultimo_acesso) : h("span", { class: "nota" }, "nunca entrou")));
     };
     const novoEmail = h("input", { type: "email", required: true, placeholder: "pessoa@cardapioweb.com", style: "flex:1 1 220px;width:auto", "aria-label": "E-mail da pessoa" });
@@ -7939,9 +7988,9 @@
       h("form", { class: "acoes", onsubmit: async (ev) => { ev.preventDefault(); const e = novoEmail.value.trim();
           if (!falhou((await db.rpc("cw_pessoa_papel", { p_email: e, p_papel: novoPapel.value })).error)) { novoEmail.value = ""; desenharPermissoes(); } } },
         novoEmail, novoPapel, h("button", { class: "botao peq" }, "Adicionar pessoa")),
-      h("p", { class: "nota", style: "margin:0" }, "Quem tem e-mail @cardapioweb.com já entra como “Só pede”. Adicione aqui para dar outro papel antes de a pessoa entrar, ou para bloquear (Sem acesso)."),
+      h("p", { class: "nota", style: "margin:0" }, "Quem tem e-mail @cardapioweb.com já entra como “Só pede”. Adicione aqui para dar outro papel antes de a pessoa entrar, ou para bloquear (Sem acesso). “Só vê” é para outras áreas acompanharem Roteiros, Agenda, CW Cast e Resultados sem mudar nada."),
       h("h3", { class: "grupo" }, "O que cada papel pode"),
-      h("div", { class: "tabela" }, h("table", {}, h("thead", {}, h("tr", {}, ["", "Gestão", "Produção", "Editor", "Só pede"].map((t) => h("th", {}, t)))),
+      h("div", { class: "tabela" }, h("table", {}, h("thead", {}, h("tr", {}, ["", "Gestão", "Produção", "Editor", "Só vê", "Só pede"].map((t) => h("th", {}, t)))),
         h("tbody", {}, PODE_PAPEL.map(([nome, ...v]) => h("tr", {}, h("td", {}, nome), v.map((x) => h("td", { style: "text-align:center" }, x))))))),
       h("p", { class: "nota", style: "margin:0" }, "“Sem acesso” não entra em nada. As permissões extras somam ao papel e valem na hora (a pessoa só precisa recarregar a página)."));
   }
