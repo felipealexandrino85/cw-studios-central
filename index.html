@@ -6749,13 +6749,14 @@
     if (VIG.carregando) return VIG.carregando;
     VIG.carregando = (async () => {
       const desde = new Date(Date.now() - 30 * 864e5).toISOString();
-      const [saude, caixa, prod, reels, mud] = await Promise.all([
+      const [saude, caixa, prod, reels, mud, redes] = await Promise.all([
         db.rpc("cw_vigilancia").then(async (r) => { await carregarAgenda(); return r; }), dadosCaixa(),
         db.from("esteira_cortes").select("id,lote_id,titulo,ordem,estado,etapa,producao_seg,consumo,iniciado,terminado,atualizado,esteira_lotes(id,linha,revisor,pedido_por,teste_versao_id,estado)")
           .in("estado", ["produzindo", "previa", "aprovado", "entregue"]).gte("atualizado", desde).order("id", { ascending: false }).limit(800),
         db.rpc("cw_reels", { p_dias: 14 }),
-        fetch("agentes.json?t=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null)]);
-      VIG.dados = { saude: saude.data || null, erroSaude: saude.error ? saude.error.message : null, caixa: caixa || [], prod: prod.data || [],
+        fetch("agentes.json?t=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        Promise.resolve(db.rpc("cw_saude_dados")).catch((e) => ({ error: e }))]);   // (1.107.0) última leitura de cada fonte das redes
+      VIG.dados = { saude: saude.data || null, erroSaude: saude.error ? saude.error.message : null, redes: redes && !redes.error ? redes.data : null, caixa: caixa || [], prod: prod.data || [],
         reels: Array.isArray(reels.data) ? reels.data : [], mud: mud && Array.isArray(mud.mudancas) ? mud.mudancas : [] };
       VIG.ts = Date.now();
       VIG.criticos = itensVig().filter((x) => x.tom === "critico").length + faixaVig().filter((p) => p.tom === "critico").length;
@@ -6765,6 +6766,31 @@
   function ultimaMudanca() {   // a última mudança do cw-agentes que chegou ao main (gravada pela publicação em agentes.json)
     const m = ((VIG.dados || {}).mud || []).slice().sort((a, b) => String(b.ts).localeCompare(String(a.ts)))[0];
     return m && m.ts ? m : null;
+  }
+  /* (1.107.0) números das redes: avisa quando uma fonte para de chegar (o robô lê todo dia por volta das 8h20) */
+  const CONTA_IG = { cwcast: "@cw.cast", canal2: "Zeca", dark: "Breu", nanquim: "Nanquim", glautin: "Glautin" };
+  function pecaRedes() {
+    const R = (VIG.dados || {}).redes;
+    if (!R) return null;
+    const hoje = diaBR(), horas = (iso) => (iso ? minutosDesde(iso) / 60 : Infinity), dias = (d) => (d ? Math.round((new Date(hoje) - new Date(d)) / 864e5) : Infinity);
+    const manha = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", hour: "numeric", hourCycle: "h23" }).format(new Date())) >= 10;
+    const probs = [], dm = (d) => d ? d.slice(8, 10) + "/" + d.slice(5, 7) : "nunca", rob = R.robo || {};
+    const sg = R.seguidores || {}, dSg = dias(sg.dia);
+    if (dSg >= 2 || (dSg === 1 && manha)) probs.push({ tom: dSg >= 2 ? "critico" : "aviso", t: "seguidores do Instagram sem leitura desde " + dm(sg.dia) });
+    const ig = R.ig_diario || {};
+    if (horas(ig.ts) > 30) probs.push({ tom: "critico", t: "números do dia do Instagram sem chegar desde " + horaBR(ig.ts) });
+    const yt = R.yt_diario || {}, dYt = dias(yt.dia);
+    if (dYt >= 5) probs.push({ tom: dYt >= 7 ? "critico" : "aviso", t: "YouTube parado no dia " + dm(yt.dia) + " (o normal é 2 a 3 dias de atraso)" });
+    (R.ig_posts || []).forEach((c) => {
+      if (horas(c.lido) > 30) probs.push({ tom: "critico", t: "posts de " + (CONTA_IG[c.conta] || c.conta) + " sem leitura desde " + horaBR(c.lido) +
+        (rob.posts_ig && rob.posts_ig.ok === false ? " (o robô disse: " + String(rob.posts_ig.erro || "").slice(0, 90) + ")" : "") });
+    });
+    if (horas(R.seo) > 30) probs.push({ tom: "aviso", t: "agente de SEO do YouTube sem relatório desde " + (R.seo ? horaBR(R.seo) : "nunca") });
+    if (dias(R.tiktok) > 10) probs.push({ tom: "aviso", t: "TikTok sem preencher desde " + dm(R.tiktok) + " (é à mão, na Semana a semana do CW Cast)" });
+    const tom = probs.some((x) => x.tom === "critico") ? "critico" : probs.length ? "aviso" : "ok";
+    const ult = [sg.ts, ig.ts, yt.ts].concat((R.ig_posts || []).map((c) => c.lido)).filter(Boolean).sort().pop();
+    return { nome: "Números das redes", tom, larga: true, ts: ult,
+      texto: probs.length ? probs.map((x) => x.t).join(" · ") : "seguidores, Instagram, posts e YouTube chegando em dia" };
   }
   function faixaVig() {
     const S = (VIG.dados || {}).saude;
@@ -6810,6 +6836,7 @@
       if (a.visto && a.convites === false) texto += " · sem convites";
       out.push({ nome: "Google Agenda", tom, texto, ts: a.ultimo_ok || a.visto });
     }
+    { const r = pecaRedes(); if (r) out.push(r); }
     const mu = ultimaMudanca();
     out.push({ nome: "Última mudança dos agentes (cw-agentes)", tom: "neutro", larga: true, ts: mu && mu.ts,
       texto: mu ? [mu.autor, mu.resumo].filter(Boolean).join(" · ") : "nenhuma registrada ainda" });
