@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap">
 <!-- a versão no endereço obriga o navegador a baixar o módulo novo a cada publicação (suba junto com cada mudança) -->
 <link rel="stylesheet" href="cast.css?v=2026-12-30a">
-<script src="cast.js?v=2026-12-30a"></script>
+<script src="cast.js?v=2026-12-30b"></script>
 <script src="roteiros.js?v=2026-12-29a"></script>
 <script src="okrs.js?v=2026-12-29c"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
@@ -951,7 +951,7 @@
   </section>
 
   <section id="aba-redes-ig" hidden>
-    <header class="cabeca"><p class="kicker">Redes sociais</p><h1>Instagram</h1><p class="sub">Escolha a conta. No @cw.cast tem o resumo com o YouTube, o dia a dia, os posts que funcionam e as metas.</p></header>
+    <header class="cabeca"><p class="kicker">Redes sociais</p><h1>Instagram</h1><p class="sub">Escolha a conta. No @cw.cast tem o resumo da semana, os posts que funcionam e as metas.</p></header>
     <div class="redes-slot"></div>
   </section>
   <section id="aba-redes-yt" hidden>
@@ -2147,8 +2147,8 @@
       h("h2", { class: "pn-h2" }, "Redes sociais", temRes ? h("button", { class: "pn-link", onclick: () => trocarAba("redes-ig") }, "Abrir Redes sociais →") : null),
       h("div", { class: "pn-g4" },
         kpiRede("ig", "Seguidores @cw.cast", nu ? sNum(nu.ganho.s) : "—", nu ? variacao(nu.ganho.s, nu.ganhoAnt.s) : null, se.ganho, nu ? `em 7 dias, até ${dataBR(nu.fim)} · semana anterior ${sNum(nu.ganhoAnt.s)}` : "carregando o CW Cast…"),
-        kpiRede("ig", "Views no Instagram", nu ? fMil(nu.views.s) : "—", nu ? variacao(nu.views.s, nu.viewsAnt.s) : null, se.views, nu ? `em 7 dias · semana anterior ${fMil(nu.viewsAnt.s)}` : null),
-        kpiRede("yt", "Views orgânicas no YouTube", nu && nu.yt.dias ? fNum(nu.yt.org) : "—", null, se.yt, nu ? `em 7 dias · data de corte ${dataBR(nu.yt.ate)} (o YouTube atrasa 2 dias)` : null),
+        kpiRede("ig", nu && nu.viewsOrg ? "Views orgânicas no Instagram" : "Views no Instagram", nu ? fMil(nu.views.s) : "—", nu ? variacao(nu.views.s, nu.viewsAnt.s) : null, se.views, nu ? `em 7 dias · semana anterior ${fMil(nu.viewsAnt.s)}${nu.viewsOrg ? "" : " · inclui anúncio"}` : null),
+        kpiRede("yt", "Views orgânicas no YouTube", nu && nu.yt.dias ? fNum(nu.yt.org) : "—", null, se.yt, nu ? `em 7 dias, até ${dataBR(nu.yt.ate)} (o YouTube fecha com 2 a 3 dias de atraso)` : null),
         kpiRede("ig", "Meta de seguidores", meta && meta.ganhos != null ? sNum(meta.ganhos) : "—",
           meta ? h("span", { class: "pn-var " + (meta.faltam === 0 ? "up" : "") }, meta.faltam === 0 ? `Meta de +${fNum(meta.meta)} batida ✓` : `faltam ${fNum(meta.faltam)} para +${fNum(meta.meta)}`) : null, null,
           meta && meta.proj != null ? `projeção em ${dataBR(meta.fimMeta)}: ${sNum(meta.proj)} (${fNum(meta.pct)}% da meta)` : null,
