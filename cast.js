@@ -893,7 +893,7 @@ window.iniciarCast = function (CTX) {
         '<p class="hint" style="margin:6px 0 0">' + go("ig", "Ver o Instagram dia a dia") + " · " + go("instagram", "o que funciona") + "</p></section>" +
       '<section class="card"><div class="cardhead"><h3>YouTube</h3><span class="quiet">7 dias até ' + dm(fy) + "</span></div>" +
         '<div class="trio"><div><span>Views orgânicas</span><b>' + (yo.n ? fN(yo.s) : "—") + "</b>" + (yo.n && yoA.n ? dlt(yo.s, yoA.s) : "") + "</div><div><span>Inscritos (saldo)</span><b>" + (ys.n ? sgn(ys.s) : "—") + "</b>" + (ys.n && ysA.n ? dlt(ys.s, ysA.s) : "") + "</div><div><span>Views de anúncio</span><b>" + (yad.n ? fN(yad.s) : "—") + "</b>" + (pa == null ? "" : "<small>" + pa + "% do total</small>") + "</div></div>" +
-        '<p class="hint" style="margin:6px 0 0">' + go("yt", "Ver o YouTube dia a dia") + "</p></section></div>";
+        '<p class="hint" style="margin:6px 0 0">' + (st.redes && CTX.abrirRede ? '<button class="link" data-act="rd-ir" data-v="yt">Ver o YouTube dia a dia</button>' : go("yt", "Ver o YouTube dia a dia")) + "</p></section></div>";
     var dias = []; for (var i = 29; i >= 0; i--) { var d = add(fi, -i), gi = igDia(d).ganho, gy = ytDia(d).subs; dias.push({ d: d, v: gi, v2: gy }); }
     html += '<section class="card"><div class="cardhead"><h3>Novos seguidores por dia</h3><span class="quiet">últimos 30 dias · Instagram + inscritos do YouTube</span></div>' + barras(dias, "Instagram", "Ainda sem leitura de seguidores.", "YouTube") +
       '<div class="legend2"><span><i class="lg ok"></i>Instagram</span><span><i class="lg yt"></i>YouTube</span></div></section>';
@@ -985,9 +985,32 @@ window.iniciarCast = function (CTX) {
   function viewFor() {
     var m = { resultados: viewGeral, ig: viewIgNum, yt: viewYt, painel: viewPainel, mes: viewMonth, "30": viewNext30, conf: viewConf, meta: viewMeta, eps: viewEps, metricas: viewMetricas, instagram: viewInstagram, riscos: viewRiscos, melhorias: viewMelhorias, reuniao: viewReuniao, alertas: viewAlerts, equipe: viewTeam };
     if (st.tab === "eps" && !studio()) st.tab = "resultados";
+    if (st.redes) return viewRedes(m);
     var body = (m[st.tab] || viewPainel)(), subs = subsDe(GRUPO[st.tab]);
     if (subs.length > 1) body = '<div class="seg" role="tablist" aria-label="Divisões">' + subs.map(function (x) { return '<button data-tab="' + x[0] + '"' + (st.tab === x[0] ? ' class="on"' : "") + ">" + esc(x[1]) + "</button>"; }).join("") + "</div>" + body;
     return body;
+  }
+  /* Redes sociais (central 1.108.0): a mesma tela de resultados, aberta pelo menu Instagram / YouTube, escolhendo a conta */
+  var RD = { ig: "cwcast", yt: "cwcast" };
+  var RD_IG = [["cwcast", "@cw.cast"], ["canal2", "Zeca · Canal 2"], ["dark", "Breu · Dark"], ["nanquim", "Nanquim"], ["glautin", "Glautin"]];
+  var RD_YT = [["cwcast", "CW Cast"], ["zeca", "Zeca"], ["breu", "Breu"], ["nanquim", "Nanquim"], ["cardapioweb", "Cardápio Web"]];
+  function rdSubs() {
+    if (st.redes === "ig") return RD.ig === "cwcast" ? [["resultados", "Visão geral"], ["ig", "Dia a dia"], ["instagram", "O que funciona"], ["meta", "Metas"], ["metricas", "Semana a semana"]] : RD.ig === "glautin" ? [] : [["instagram", "O que funciona"]];
+    return RD.yt === "cwcast" ? [["yt", "Dia a dia"]].concat(studio() ? [["eps", "Episódios"]] : []) : [];
+  }
+  function rdVazio() {
+    var t = st.redes === "ig" ? ["O robô ainda não lê o Instagram do Glautin.", "Na próxima etapa ele passa a ler os posts e os números do dia desse perfil também."]
+      : RD.yt === "cardapioweb" ? ["O canal oficial da Cardápio Web ainda não está conectado.", "Na próxima etapa quem administra o canal autoriza só a leitura dos números, sem poder postar."]
+      : ["Este canal está ligado só para postar.", "Na próxima etapa o robô passa a ler visualizações, horas assistidas e inscritos daqui também."];
+    return '<section class="card"><div class="empty-note"><b>' + esc(t[0]) + "</b><br>" + esc(t[1]) + "</div></section>";
+  }
+  function viewRedes(m) {
+    var lista = st.redes === "ig" ? RD_IG : RD_YT, atual = RD[st.redes], subs = rdSubs();
+    if (subs.length && !subs.some(function (x) { return x[0] === st.tab; })) st.tab = subs[0][0];
+    var html = '<div class="toolbar igbar">' + lista.map(function (c) { return '<button class="igp' + (c[0] === atual ? " on" : "") + '" data-act="rd-conta" data-v="' + c[0] + '">' + esc(c[1]) + "</button>"; }).join("") + "</div>";
+    if (subs.length > 1) html += '<div class="seg" role="tablist" aria-label="Divisões">' + subs.map(function (x) { return '<button data-tab="' + x[0] + '"' + (st.tab === x[0] ? ' class="on"' : "") + ">" + esc(x[1]) + "</button>"; }).join("") + "</div>";
+    if (st.redes === "ig" && atual !== "cwcast" && subs.length) html += '<div class="empty-note" style="margin-bottom:12px">Por enquanto esta conta mostra os posts. Seguidores e números do dia entram na próxima etapa.</div>';
+    return html + (subs.length ? (m[st.tab] || viewPainel)() : rdVazio());
   }
   var go = function (tab, label) { return '<button class="link" data-tab="' + tab + '">' + label + "</button>"; };
   var kpi = function (cls, n, label) { return '<div class="kpi ' + cls + '"><span>' + esc(label) + "</span><b>" + n + "</b></div>"; };
@@ -1131,7 +1154,7 @@ window.iniciarCast = function (CTX) {
     equipe: '<circle cx="9" cy="8" r="3.5"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M17 4.5a3.5 3.5 0 0 1 0 7M22 21v-1a5 5 0 0 0-3-4.6"/>'
   };
   /* (1.84.1) 5 partes; o que era aba separada virou divisão no topo da parte */
-  var NAV = [["CW Cast", [["painel", "Hoje"], ["mes", "Calendário"], ["resultados", "Resultados"], ["reuniao", "Reunião"], ["equipe", "Configurar"]]]];
+  var NAV = [["CW Cast", [["painel", "Hoje"], ["mes", "Calendário"], ["reuniao", "Reunião"], ["equipe", "Configurar"]]]];
   var GRUPO = { painel: "painel", alertas: "painel", mes: "mes", "30": "mes", conf: "mes", resultados: "resultados", ig: "resultados", yt: "resultados", meta: "resultados", metricas: "resultados", instagram: "resultados", eps: "resultados",
     reuniao: "reuniao", riscos: "reuniao", melhorias: "reuniao", equipe: "equipe" };
   function subsDe(g) {
@@ -1161,7 +1184,7 @@ window.iniciarCast = function (CTX) {
       }).join("") + "</div>";
     }).join("");
     pageHead();
-    if (CTX.aoMudarSecao) CTX.aoMudarSecao(act, B);
+    if (CTX.aoMudarSecao) CTX.aoMudarSecao(st.redes ? null : act, B);
   }
 
   function viewConf() {
@@ -1426,8 +1449,7 @@ window.iniciarCast = function (CTX) {
     igCarregar(false);
     var D = IG.data, contas = (D && D.contas && D.contas.length ? D.contas : ["cwcast"]);
     if (contas.indexOf(IG.conta) < 0) contas = [IG.conta].concat(contas);
-    var html = '<div class="toolbar igbar">' + contas.map(function (c) { return '<button class="igp' + (c === IG.conta ? " on" : "") + '" data-act="ig-conta" data-v="' + esc(c) + '">' + esc(IG_CONTA[c] || c) + "</button>"; }).join("") +
-      '<span class="igsep"></span>' + [14, 30, 90].map(function (n) { return '<button class="igp' + (n === IG.dias ? " on" : "") + '" data-act="ig-dias" data-v="' + n + '">' + (n === 14 ? "Últimos 14 dias" : n + " dias") + "</button>"; }).join("") + "</div>";
+    var html = '<div class="toolbar igbar">' + (st.redes ? "" : contas.map(function (c) { return '<button class="igp' + (c === IG.conta ? " on" : "") + '" data-act="ig-conta" data-v="' + esc(c) + '">' + esc(IG_CONTA[c] || c) + "</button>"; }).join("") + '<span class="igsep"></span>') + [14, 30, 90].map(function (n) { return '<button class="igp' + (n === IG.dias ? " on" : "") + '" data-act="ig-dias" data-v="' + n + '">' + (n === 14 ? "Últimos 14 dias" : n + " dias") + "</button>"; }).join("") + "</div>";
     if (IG.msg) html += '<div class="notice">' + esc(IG.msg) + "</div>";
     if (IG.erro) return html + '<div class="empty-note">' + esc(IG.erro) + "</div>";
     if (!D) return html + '<div class="empty-note">Carregando os posts…</div>';
@@ -1543,6 +1565,8 @@ window.iniciarCast = function (CTX) {
   /* ----- ações dos botões novos ----- */
   function gAct(t, a) {
     var d = t.dataset;
+    if (a === "rd-conta") { RD[st.redes] = d.v; if (st.redes === "ig" && d.v !== "glautin" && IG.conta !== d.v) { IG.conta = d.v; IG.data = null; IG.msg = ""; } renderMain(); return true; }
+    if (a === "rd-ir") { RD[d.v] = "cwcast"; CTX.abrirRede(d.v); return true; }
     if (a === "ig-conta") { IG.conta = d.v; IG.data = null; IG.msg = ""; renderMain(); return true; }
     if (a === "ig-dias") { IG.dias = Number(d.v) || 14; IG.msg = ""; renderMain(); return true; }
     if (a === "ig-lista") { IG.lista = !IG.lista; renderMain(); return true; }
@@ -1655,6 +1679,14 @@ window.iniciarCast = function (CTX) {
 
   /* navegação pelo menu lateral da Central */
   window.castPodeEditar = function (ok) { canWrite = !!ok; setSync(); renderPanel(); render(); };   /* (central 1.100.1) Ver como: Só vê */
+  window.castRedes = function (r) {
+    if ((r || null) === st.redes) return;
+    st.redes = r || null; st.panel = undefined;
+    if (r === "ig" && RD.ig !== "glautin" && IG.conta !== RD.ig) { IG.conta = RD.ig; IG.data = null; IG.msg = ""; }
+    if (!r && GRUPO[st.tab] === "resultados") st.tab = "painel";
+    if (!r && IG.conta !== "cwcast") { IG.conta = "cwcast"; IG.data = null; IG.msg = ""; }
+    renderPanel(); render();
+  };
   window.castIrPara = function (t) { st.tab = t; st.panel = undefined; renderPanel(); render(); };
 
   /* ---------- inicialização ---------- */

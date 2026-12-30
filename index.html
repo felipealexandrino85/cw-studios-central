@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap">
 <!-- a versão no endereço obriga o navegador a baixar o módulo novo a cada publicação (suba junto com cada mudança) -->
-<link rel="stylesheet" href="cast.css?v=2026-12-29f">
-<script src="cast.js?v=2026-12-29f"></script>
+<link rel="stylesheet" href="cast.css?v=2026-12-30a">
+<script src="cast.js?v=2026-12-30a"></script>
 <script src="roteiros.js?v=2026-12-29a"></script>
 <script src="okrs.js?v=2026-12-29c"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
@@ -950,9 +950,18 @@
     <div id="agenda-corpo"></div>
   </section>
 
+  <section id="aba-redes-ig" hidden>
+    <header class="cabeca"><p class="kicker">Redes sociais</p><h1>Instagram</h1><p class="sub">Escolha a conta. No @cw.cast tem o resumo com o YouTube, o dia a dia, os posts que funcionam e as metas.</p></header>
+    <div class="redes-slot"></div>
+  </section>
+  <section id="aba-redes-yt" hidden>
+    <header class="cabeca"><p class="kicker">Redes sociais</p><h1>YouTube</h1><p class="sub">Escolha o canal. Os números do YouTube chegam com 2 a 3 dias de atraso.</p></header>
+    <div class="redes-slot"></div>
+  </section>
+
   <section id="aba-cast" hidden>
     <div class="cast-topo">
-      <header class="cabeca"><p class="kicker">Programas</p><h1 id="cast-ptitle">Painel</h1><p class="sub" id="cast-psub"></p></header>
+      <header class="cabeca"><p class="kicker">Planejar</p><h1 id="cast-ptitle">Painel</h1><p class="sub" id="cast-psub"></p></header>
       <div class="cast-sync" id="cast-sync"></div>
     </div>
     <div id="cast-root"><nav class="nav" id="cast-tabs" aria-label="Seções do CW Cast"></nav><div id="cast-notice"></div><div id="cast-banner"></div><div id="cast-main"></div><div id="cast-overlay"></div></div>
@@ -1101,13 +1110,13 @@
   const ETAPAS = [["preparo", "Preparo"], ["transcricao", "Transcrição"], ["corte", "Corte e seleção"], ["montagem", "Montagem"],
     ["motion", "Legenda e motion"], ["render", "Render"], ["acabamento", "Acabamento (Premiere)"], ["revisao", "Revisão"], ["entrega", "Entrega"]];
   // menu lateral (central 1.90.0, rebranding fase 1): o mesmo para todos os papéis, no caminho do conteúdo
-  // Planejar › Produzir › Publicar › Programas › Medir, com Ajustes no fim. Cada papel vê só as abas que já podia ver.
+  // Planejar › Produzir › Publicar › Redes sociais › Medir, com Ajustes no fim. Cada papel vê só as abas que já podia ver.
   const ITENS_MENU = [["inicio", "Início", ""], ["meudia", "Início", ""],
-    ["roteiros", "Roteiros", "Planejar"], ["agenda", "Agenda", "Planejar"],
+    ["roteiros", "Roteiros", "Planejar"], ["agenda", "Agenda", "Planejar"], ["cast", "CW Cast", "Planejar"],
     ["vigilancia", "Vigilância", "Produzir"], ["demandas", "Demandas", "Produzir"], ["esteira", "CW Cast (Titeu)", "Produzir"], ["canal2", "Canal 2 (Zeca)", "Produzir"], ["dark", "Canal dark (Breu)", "Produzir"],
     ["nanquim", "Reflexivo (Nanquim)", "Produzir"], ["glautin", "Perfil Glauton (Glautin)", "Produzir"], ["reels", "Reels (FabI.Ano)", "Produzir"], ["aovivo", "Ao vivo", "Produzir"],
     ["publicacao", "Publicação", "Publicar"],
-    ["cast", "CW Cast", "Programas"],
+    ["redes-ig", "Instagram", "Redes sociais"], ["redes-yt", "YouTube", "Redes sociais"],   // (1.108.0) antes "Programas"
     ["relatorio", "Resultados", "Medir"], ["entregas", "Resultados", "Medir"], ["okrs", "OKRs", "Medir"],
     ["agentes", "Oficina", "Ajustes"], ["conhecimento", "Conhecimento", "Ajustes"], ["ferramentas", "Ferramentas", "Ajustes"], ["padrao", "Padrão do time", "Ajustes"],
     ["gestao", "Pessoas", "Ajustes"], ["permissoes", "Permissões", "Ajustes"], ["conexoes", "Conexões", "Ajustes"], ["servidor", "Servidor", "Ajustes"],
@@ -1115,10 +1124,10 @@
   const CORTES = ["esteira", "canal2", "dark", "nanquim", "glautin", "reels"];
   const AJUSTES = ["agentes", "conhecimento", "ferramentas", "padrao", "gestao", "permissoes", "conexoes", "servidor"];
   const VE = {   // o que cada papel vê (igual a antes de 1.90.0); a Sala saiu do menu e abre pelo "Modo TV" de Ao vivo
-    gestor: ["inicio", "roteiros", "agenda", "vigilancia", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "relatorio", "okrs", "agentes", "conhecimento", "ferramentas", "padrao", "gestao", "permissoes", "conexoes", "servidor"],
-    producao: ["inicio", "roteiros", "agenda", "vigilancia", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "okrs", "agentes"],
-    editor: ["meudia", "roteiros", "agenda", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "entregas", "okrs", "agentes", "ferramentas"],
-    leitura: ["inicio", "roteiros", "agenda", "cast", "relatorio", "okrs"],   // (1.100.0) Fase 5: só vê
+    gestor: ["inicio", "roteiros", "agenda", "vigilancia", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "redes-ig", "redes-yt", "relatorio", "okrs", "agentes", "conhecimento", "ferramentas", "padrao", "gestao", "permissoes", "conexoes", "servidor"],
+    producao: ["inicio", "roteiros", "agenda", "vigilancia", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "redes-ig", "redes-yt", "okrs", "agentes"],
+    editor: ["meudia", "roteiros", "agenda", "demandas", ...CORTES, "aovivo", "publicacao", "cast", "redes-ig", "redes-yt", "entregas", "okrs", "agentes", "ferramentas"],
+    leitura: ["inicio", "roteiros", "agenda", "cast", "redes-ig", "redes-yt", "relatorio", "okrs"],   // (1.100.0) Fase 5: só vê
     solicitante: ["pedir-gravacao"],   // (1.99.1) quem é de outra área vê só o formulário de pedir gravação e os pedidos dele
   };
   const EXTRAS = { gestor: ["sala", "pedir-gravacao"], producao: ["sala", "pedir-gravacao"], editor: ["sala", "pedir-gravacao"], solicitante: [] };   // abas sem item no menu
@@ -1191,6 +1200,8 @@
     entregas: "M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4 12 14l-3-3",
     pedidos: "M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z",
     pedir: "M12 8v8M8 12h8M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
+    "redes-ig": "M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM17.5 6.5h.01",
+    "redes-yt": "M22.5 7.2a2.8 2.8 0 0 0-2-2C18.7 4.7 12 4.7 12 4.7s-6.7 0-8.5.5a2.8 2.8 0 0 0-2 2A29 29 0 0 0 1 12a29 29 0 0 0 .5 4.8 2.8 2.8 0 0 0 2 2c1.8.5 8.5.5 8.5.5s6.7 0 8.5-.5a2.8 2.8 0 0 0 2-2A29 29 0 0 0 23 12a29 29 0 0 0-.5-4.8zM10 15.2V8.8l5.5 3.2-5.5 3.2z",
     cast: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8",
     roteiros: "M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h6",
     okrs: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4",
@@ -1455,7 +1466,7 @@
   }
 
   // seções do CW Cast em abas no topo da tela, como Cortes e Ajustes (1.90.0; antes abriam por baixo do item no menu lateral)
-  const CAST_SECOES = [["painel", "Hoje"], ["mes", "Calendário"], ["resultados", "Resultados"], ["reuniao", "Reunião"], ["equipe", "Configurar"]];
+  const CAST_SECOES = [["painel", "Hoje"], ["mes", "Calendário"], ["reuniao", "Reunião"], ["equipe", "Configurar"]];   // (1.108.0) Resultados virou Redes sociais
   let castSecao = "painel", castCont = {};
   function subnavCast() {
     const sec = $("#aba-cast");
@@ -1597,7 +1608,7 @@
 
   function desenhar() {
     if (["kit", "padrao"].includes(aba) && !RECARGA.kit) { const a0 = aba; carregar().then(() => { if (aba === a0 && RECARGA.kit) desenhar(); }); }   // (1.84.2) o kit (pesado) só desce quando a aba dele abre
-    ({ sala: desenharSala, ferramentas: desenharFerramentas, biblioteca: desenharBiblioteca, publicacao: desenharPublicacao, escritorio: desenharEscritorio, kit: () => { subnavAgentes("kit"); desenharKit(); }, servidor: desenharServidor, vigilancia: desenharVigilancia, conexoes: desenharConexoes, conhecimento: desenharConhecimento, agentes: desenharAgentes, esteira: desenharEsteira, canal2: desenharEsteira, dark: desenharEsteira, nanquim: desenharEsteira, glautin: desenharEsteira, reels: desenharEsteira, inicio: desenharInicio, aovivo: () => { desenharAoVivo(); carregarTiteu().then(() => { if (aba === "aovivo") desenharAoVivo(); }); }, demandas: desenharDemandas, relatorio: desenharRelatorio, padrao: () => { subnavAgentes("padrao"); desenharPadrao(); }, gestao: desenharGestao, permissoes: desenharPermissoes, cast: abrirCast, roteiros: abrirRoteiros, okrs: abrirOkrs, agenda: desenharAgenda, "pedir-gravacao": desenharPedirGravacao,
+    ({ sala: desenharSala, ferramentas: desenharFerramentas, biblioteca: desenharBiblioteca, publicacao: desenharPublicacao, escritorio: desenharEscritorio, kit: () => { subnavAgentes("kit"); desenharKit(); }, servidor: desenharServidor, vigilancia: desenharVigilancia, conexoes: desenharConexoes, conhecimento: desenharConhecimento, agentes: desenharAgentes, esteira: desenharEsteira, canal2: desenharEsteira, dark: desenharEsteira, nanquim: desenharEsteira, glautin: desenharEsteira, reels: desenharEsteira, inicio: desenharInicio, aovivo: () => { desenharAoVivo(); carregarTiteu().then(() => { if (aba === "aovivo") desenharAoVivo(); }); }, demandas: desenharDemandas, relatorio: desenharRelatorio, padrao: () => { subnavAgentes("padrao"); desenharPadrao(); }, gestao: desenharGestao, permissoes: desenharPermissoes, cast: () => { if ($("#cast-root").parentNode !== $("#aba-cast")) $("#aba-cast .cast-topo").after($("#cast-root")); if (window.castRedes) window.castRedes(null); abrirCast(); }, "redes-ig": () => abrirRedes("ig"), "redes-yt": () => abrirRedes("yt"), roteiros: abrirRoteiros, okrs: abrirOkrs, agenda: desenharAgenda, "pedir-gravacao": desenharPedirGravacao,
        meudia: desenharMeuDia, entregas: desenharEntregas, pedidos: desenharPedidos }[aba] || (() => {}))();
   }
 
@@ -2130,10 +2141,10 @@
   }
   function painelGestor(itens, pronto) {
     const cr = castDb && window.castResumo ? window.castResumo() : null, nu = cr && cr.numeros, se = (nu && nu.serie) || {};
-    const temRes = abasDe(visao.papel).includes("relatorio");
+    const temRes = abasDe(visao.papel).includes("redes-ig");
     const meta = nu && nu.meta, pctMeta = meta && meta.meta ? Math.max(0, Math.min(100, (meta.ganhos || 0) / meta.meta * 100)) : 0;
     return [
-      h("h2", { class: "pn-h2" }, "Redes sociais", temRes ? h("button", { class: "pn-link", onclick: () => trocarAba("relatorio") }, "Ver Resultados →") : null),
+      h("h2", { class: "pn-h2" }, "Redes sociais", temRes ? h("button", { class: "pn-link", onclick: () => trocarAba("redes-ig") }, "Abrir Redes sociais →") : null),
       h("div", { class: "pn-g4" },
         kpiRede("ig", "Seguidores @cw.cast", nu ? sNum(nu.ganho.s) : "—", nu ? variacao(nu.ganho.s, nu.ganhoAnt.s) : null, se.ganho, nu ? `em 7 dias, até ${dataBR(nu.fim)} · semana anterior ${sNum(nu.ganhoAnt.s)}` : "carregando o CW Cast…"),
         kpiRede("ig", "Views no Instagram", nu ? fMil(nu.views.s) : "—", nu ? variacao(nu.views.s, nu.viewsAnt.s) : null, se.views, nu ? `em 7 dias · semana anterior ${fMil(nu.viewsAnt.s)}` : null),
@@ -3078,12 +3089,12 @@
     const podeEditar = ["gestor", "producao"].includes(eu.papel) && !eu.leitura;
     $("#cast-importar").hidden = true;   // importação do painel antigo já foi feita (1.84.1)
     carregarCortesCast().then(() => { if (castDb) castDb.puxar(); });
-    window.iniciarCast({ db: castDb, rpc: (fn, p) => db.rpc(fn, p), user: { can: () => Promise.resolve(podeEditar) }, ajustarCard: ajustarCardCast, cortesNoDia: (d) => CORTES_CAST.dia ? (CORTES_CAST.dia[d] || { postados: 0, programados: 0 }) : null,
+    window.iniciarCast({ db: castDb, rpc: (fn, p) => db.rpc(fn, p), abrirRede: (r) => trocarAba("redes-" + r), user: { can: () => Promise.resolve(podeEditar) }, ajustarCard: ajustarCardCast, cortesNoDia: (d) => CORTES_CAST.dia ? (CORTES_CAST.dia[d] || { postados: 0, programados: 0 }) : null,
       aoMudarSecao: (secao, contadores) => {
         if (aba === "inicio") { clearTimeout(INI.timerCast); INI.timerCast = setTimeout(() => { if (aba === "inicio") desenharInicio(); }, 400); }   // (1.96.0) dados do CW Cast chegaram
         if (aba === "agenda" && AG.linhas) { clearTimeout(AG.timerSemGrav); AG.timerSemGrav = setTimeout(() => { if (aba === "agenda" && JSON.stringify(episodiosSemGrav().map((e) => e.id)) !== AG.semGravChave) desenharAgenda(); }, 400); }   // (1.100.2) episódios sem gravação
         clearTimeout(AG.castTimer); AG.castTimer = setTimeout(enviarCastParaAgenda, 1500);   // (1.97.0) gravações do CW Cast vão para a Agenda
-        castSecao = secao;
+        if (secao) castSecao = secao;   // nas Redes sociais o módulo não muda a seção do CW Cast
         const mudou = JSON.stringify(contadores || {}) !== JSON.stringify(castCont);
         castCont = contadores || {};
         subnavCast();
@@ -3091,8 +3102,15 @@
       } });
     if (castSecao !== "painel") irParaSecaoCast(castSecao);
     castDb.puxar();
-    setInterval(() => { if (aba === "cast" && !document.hidden) castDb.puxar(); }, 20000);
+    setInterval(() => { if (["cast", "redes-ig", "redes-yt"].includes(aba) && !document.hidden) castDb.puxar(); }, 20000);
     setInterval(() => { if (aba === "cast" && !document.hidden) carregarCortesCast(); }, 300000);
+  }
+  // Redes sociais (1.108.0): a tela do módulo do CW Cast muda de lugar e mostra só Instagram ou YouTube
+  function abrirRedes(rede) {
+    const slot = $("#aba-redes-" + rede + " .redes-slot");
+    if ($("#cast-root").parentNode !== slot) slot.append($("#cast-root"));
+    abrirCast();
+    if (window.castRedes) window.castRedes(rede);
   }
   // cortes do CW Cast por dia, da Publicação: postado (hora do primeiro post) ou programado (agendado_para)
   const CORTES_CAST = { dia: null };
