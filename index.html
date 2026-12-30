@@ -6786,7 +6786,7 @@
         (rob.posts_ig && rob.posts_ig.ok === false ? " (o robô disse: " + String(rob.posts_ig.erro || "").slice(0, 90) + ")" : "") });
     });
     if (horas(R.seo) > 30) probs.push({ tom: "aviso", t: "agente de SEO do YouTube sem relatório desde " + (R.seo ? horaBR(R.seo) : "nunca") });
-    if (dias(R.tiktok) > 10) probs.push({ tom: "aviso", t: "TikTok sem preencher desde " + dm(R.tiktok) + " (é à mão, na Semana a semana do CW Cast)" });
+    if (dias(R.tiktok) > 10) probs.push({ tom: "aviso", t: (R.tiktok ? "TikTok sem preencher desde " + dm(R.tiktok) : "TikTok nunca foi preenchido") + " (é à mão, na Semana a semana do CW Cast)" });
     const tom = probs.some((x) => x.tom === "critico") ? "critico" : probs.length ? "aviso" : "ok";
     const ult = [sg.ts, ig.ts, yt.ts].concat((R.ig_posts || []).map((c) => c.lido)).filter(Boolean).sort().pop();
     return { nome: "Números das redes", tom, larga: true, ts: ult,
