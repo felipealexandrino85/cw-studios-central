@@ -811,6 +811,7 @@ window.iniciarCast = function (CTX) {
      O YouTube fecha com 2 a 3 dias de atraso; anúncio e horas de anúncio também saem à parte. */
   var aviso = function (tom, t, txt) { return '<div class="irow"><span class="tag ' + tom + '">' + esc(t) + '</span><div class="itxt"><b>' + esc(txt[0]) + "</b><span>" + esc(txt[1]) + "</span></div></div>"; };
   var kp = function (l, v, sub, d, tom) { return '<div class="kpi' + (tom ? " " + tom : "") + '"><span>' + esc(l) + "</span><b>" + v + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + (d || "") + "</div>"; };
+  var dl = function (a, b) { return a.n && a.n === b.n ? dlt(a.s, b.s) : ""; };   // só compara semanas com os mesmos dias lidos
   function igTemTipo(de, ate) {   // só separa quando o Instagram já mandou o tipo AD em algum dia (sem isso, "orgânico" seria um chute)
     for (var d = de; d <= ate; d = add(d, 1)) { var i = S.ig_diario.get(d); if (i && i.views_tipo && i.views_tipo.AD != null) return true; }
     return false;
@@ -829,10 +830,10 @@ window.iniciarCast = function (CTX) {
     var ps = igPostsJanela(i7, fim), psA = igPostsJanela(ant, antF), mv = ps && ps.length ? med(ps.map(function (p) { return p.v; })) : null, mvA = psA && psA.length ? med(psA.map(function (p) { return p.v; })) : null;
     var html = '<p class="hint" style="margin-top:0">Semana fechada de ' + dm(i7) + " a " + dm(fim) + ", comparada com os 7 dias anteriores. O robô lê o Instagram todo dia de manhã; o dia de hoje entra amanhã.</p>";
     html += '<div class="kpis">' +
-      kp("Seguidores", segTot ? fN(segTot.total) : "—", (g.n ? sgn(g.s) + " em 7 dias" : "sem leitura") + (segTot ? " · em " + dm(segTot.d) : ""), g.n && gA.n ? dlt(g.s, gA.s) : "") +
-      kp(tipo ? "Views orgânicas" : "Views da conta", v.n ? fN(v.s) : "—", tipo ? "7 dias · sem anúncio" : "7 dias · inclui anúncio e stories", v.n && vA.n ? dlt(v.s, vA.s) : "") +
+      kp("Seguidores", segTot ? fN(segTot.total) : "—", (g.n ? sgn(g.s) + " em 7 dias" : "sem leitura") + (segTot ? " · em " + dm(segTot.d) : ""), dl(g, gA)) +
+      kp(tipo ? "Views orgânicas" : "Views da conta", v.n ? fN(v.s) : "—", tipo ? "7 dias · sem anúncio" : "7 dias · inclui anúncio e stories", dl(v, vA)) +
       (tipo ? kp("Views de anúncio", ad.n ? fN(ad.s) : "—", (function () { var p = pctAds(v.s, ad.s); return p == null ? "7 dias" : "7 dias · " + p + "% do total"; })(), "") : "") +
-      kp("Interações", it.n ? fN(it.s) : "—", "7 dias · curtidas, comentários, compart. e salvos", it.n && itA.n ? dlt(it.s, itA.s) : "") +
+      kp("Interações", it.n ? fN(it.s) : "—", "7 dias · curtidas, comentários, compart. e salvos", dl(it, itA)) +
       kp("Posts publicados", ps ? fN(ps.length) : "…", mv != null ? "mediana de " + fN(Math.round(mv)) + " views por post" : "7 dias", mv != null && mvA != null ? dlt(mv, mvA) : "") + "</div>";
     var lista = tipo ? IGM : IGM_SEM, k = lista.some(function (x) { return x[0] === st.rm; }) ? st.rm : "ganho", nome = lista.filter(function (x) { return x[0] === k; })[0][1];
     var dias = []; for (var i = 29; i >= 0; i--) { var d = add(fim, -i); dias.push({ d: d, v: igDia(d)[k] }); }
@@ -915,10 +916,10 @@ window.iniciarCast = function (CTX) {
     var hk = hOk ? "hOrg" : "horas", h = ytSoma(hk, i7, fim), hA = ytSoma(hk, ant, antF), ins = ytInscritos(), pa = pctAds(o.s, a.s);
     var html = '<p class="hint" style="margin-top:0">Semana fechada de ' + dm(i7) + " a " + dm(fim) + ", comparada com os 7 dias anteriores. O YouTube fecha os números com 2 a 3 dias de atraso, por isso o último dia é " + dm(fim) + ".</p>";
     html += '<div class="kpis">' +
-      kp("Inscritos", ins ? "~" + fN(ins.n) : "—", (ins ? "o YouTube arredonda o total · " : "") + (s.n ? sgn(s.s) + " em 7 dias (+" + fN(gn.s) + " / −" + fN(pd.s) + ")" : "sem leitura"), s.n && sA.n ? dlt(s.s, sA.s) : "") +
-      kp("Views orgânicas", o.n ? fN(o.s) : "—", "7 dias · sem anúncio", o.n && oA.n ? dlt(o.s, oA.s) : "") +
-      kp(hOk ? "Horas orgânicas" : "Horas assistidas", h.n ? fD(h.s) : "—", hOk ? "7 dias · sem anúncio" : "7 dias · inclui anúncio", h.n && hA.n ? dlt(h.s, hA.s) : "") +
-      kp("Views de anúncio", a.n ? fN(a.s) : "—", pa == null ? "7 dias" : "7 dias · " + pa + "% do total", a.n && aA.n ? dlt(a.s, aA.s) : "") + "</div>";
+      kp("Inscritos", ins ? "~" + fN(ins.n) : "—", (ins ? "o YouTube arredonda o total · " : "") + (s.n ? sgn(s.s) + " em 7 dias (+" + fN(gn.s) + " / −" + fN(pd.s) + ")" : "sem leitura"), dl(s, sA)) +
+      kp("Views orgânicas", o.n ? fN(o.s) : "—", "7 dias · sem anúncio", dl(o, oA)) +
+      kp(hOk ? "Horas orgânicas" : "Horas assistidas", h.n ? fD(h.s) : "—", hOk ? "7 dias · sem anúncio" : "7 dias · inclui anúncio", dl(h, hA)) +
+      kp("Views de anúncio", a.n ? fN(a.s) : "—", pa == null ? "7 dias" : "7 dias · " + pa + "% do total", dl(a, aA)) + "</div>";
     var lista = hOk ? YM : YM_SEM, k = lista.some(function (x) { return x[0] === st.ym; }) ? st.ym : "org", nome = lista.filter(function (x) { return x[0] === k; })[0][1];
     var dias = []; for (var i = 29; i >= 0; i--) { var d = add(fim, -i); dias.push({ d: d, v: ytDia(d)[k] }); }
     html += '<section class="card"><div class="cardhead"><h3>' + esc(nome) + ' por dia</h3><span class="quiet">últimos 30 dias</span></div>' +
